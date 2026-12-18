@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace MotionAI.Core;
+namespace MotionAI.DotNet;
 
 public sealed record BehaviorClip(string Id,long Revision,string Prompt,MotionClip Clip,byte[] Bytes);
 /// <summary>Frame-thread coordinator. Only transport and VRMA decode run on workers.</summary>

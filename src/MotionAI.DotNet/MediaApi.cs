@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Numerics;
 using System.Text.RegularExpressions;
 
-namespace MotionAI.Core;
+namespace MotionAI.DotNet;
 
 public sealed partial class MotionApiClient
 {

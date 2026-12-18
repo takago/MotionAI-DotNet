@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Diagnostics;
 using System.Collections.Concurrent;
 
-namespace MotionAI.Core;
+namespace MotionAI.DotNet;
 
 /// <summary>One sender and one receiver per WebSocket; stale pose snapshots are never queued.</summary>
 public sealed class EngineSocket : IDisposable

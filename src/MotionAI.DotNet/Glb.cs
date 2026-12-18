@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Text.Json;
 
-namespace MotionAI.Core;
+namespace MotionAI.DotNet;
 
 // Embedded GLB 2.0 only. No network or external buffer access.
 public sealed class Glb : IDisposable

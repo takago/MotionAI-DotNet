@@ -4,9 +4,10 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <PackageId>MotionAI.DotNet</PackageId>
     <AssemblyName>MotionAI.DotNet</AssemblyName>
-    <RootNamespace>MotionAI.Core</RootNamespace>
-    <Version>0.1.0</Version>
+    <RootNamespace>MotionAI.DotNet</RootNamespace>
+    <Version>0.2.0</Version>
     <Authors>TAKAGO LAB</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>

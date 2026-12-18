@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace MotionAI.Core;
+namespace MotionAI.DotNet;
 
 /// <summary>Application-thread supervisor. Each attempt owns a new socket, clock, revision and queues.
 /// The host must pause an interrupted behavior clip when PlaybackInterrupted is true.</summary>

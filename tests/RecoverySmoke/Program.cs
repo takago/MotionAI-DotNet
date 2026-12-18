@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using MotionAI.Core;
+using MotionAI.DotNet;
 
 // An in-process mock server; no AI server, API key or native XR runtime needed.
 if(args.Length!=1)throw new ArgumentException("Pass a known-good wave.vrma path");

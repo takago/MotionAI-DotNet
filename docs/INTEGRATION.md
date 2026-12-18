@@ -1,6 +1,6 @@
 # Integration and recovery
 
-MotionAI-DotNet was extracted from MotionAI-StereoKit v0.6.0-dev, which the maintainer subsequently released as v0.6.0. Existing motion math and protocol classes are retained. The namespace stays `MotionAI.Core` to avoid unrelated source churn. The .NET Standard 2.1 target uses System.Text.Json 10.0.16 and portable HTTP/GLB helpers; the .NET 10 target uses its runtime JSON implementation. Unity integration requires a dependency and IL2CPP/AOT audit (reflection-based JSON, managed DLL dependencies, linker preservation and transport support). Do not copy only one DLL and assume it works in Unity. No engine-side changes.
+MotionAI-DotNet was extracted from MotionAI-StereoKit v0.6.0-dev, which the maintainer subsequently released as v0.6.0. Existing motion math and protocol classes are retained. Since v0.2.0, the namespace is `MotionAI.DotNet`; update using directives when migrating from v0.1.0. The .NET Standard 2.1 target uses System.Text.Json 10.0.16 and portable HTTP/GLB helpers; the .NET 10 target uses its runtime JSON implementation. Unity integration requires a dependency and IL2CPP/AOT audit (reflection-based JSON, managed DLL dependencies, linker preservation and transport support). Do not copy only one DLL and assume it works in Unity. No engine-side changes.
 
 ## Thread ownership
 

@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 
-namespace MotionAI.Core;
+namespace MotionAI.DotNet;
 
 public sealed record GenerationRequest(string Input, string Model="ardy", float Duration=4, int Steps=4,
     long? Seed=null, string? Language=null, bool LowLatency=false, object? InitialPose=null, string? SessionId=null);

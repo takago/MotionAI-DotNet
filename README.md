@@ -13,10 +13,10 @@ A shared, platform-independent C# client library for [VRM-Motion-Engine](https:/
 dotnet build src/MotionAI.DotNet -c Release
 ```
 
-Reference `src/MotionAI.DotNet/MotionAI.DotNet.csproj` from a .NET application. The assembly is `MotionAI.DotNet`; the existing `MotionAI.Core` namespace is preserved for source compatibility.
+Reference `src/MotionAI.DotNet/MotionAI.DotNet.csproj` from a .NET application. The assembly is `MotionAI.DotNet`; the namespace is `MotionAI.DotNet` (breaking change from v0.1.0).
 
 ```csharp
-using MotionAI.Core;
+using MotionAI.DotNet;
 var clip = MotionClip.Read("wave.vrma");
 var player = new MotionPlayer();
 player.Play(clip);

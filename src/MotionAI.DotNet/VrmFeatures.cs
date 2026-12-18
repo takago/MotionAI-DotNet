@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace MotionAI.Core;
+namespace MotionAI.DotNet;
 
 /// <summary>Reports imported VRM extensions without implying the renderer implements them.</summary>
 public sealed record VrmFeatures(int MToonMaterials,int SpringChains,int ExpressionPresets,int MorphTargets)

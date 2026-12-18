@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace MotionAI.Core;
+namespace MotionAI.DotNet;
 
 /// <summary>Engine pose-stream-v1 serialization in VRM's right-handed canonical basis.</summary>
 public static class PoseWire

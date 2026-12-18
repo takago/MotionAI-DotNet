@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 
-namespace MotionAI.Core;
+namespace MotionAI.DotNet;
 
 public sealed class Skeleton
 {

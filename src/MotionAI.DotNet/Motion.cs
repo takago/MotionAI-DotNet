@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace MotionAI.Core;
+namespace MotionAI.DotNet;
 
 /// <summary>Rest-relative rotations in the right-handed VRM 1.0 basis, hip displacement normalized to 0.9m.</summary>
 public sealed class HumanoidPose
