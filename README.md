@@ -1,0 +1,27 @@
+# MotionAI-DotNet
+
+A shared, platform-independent C# client library for [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine), by **TAKAGO LAB** (MIT).
+
+- Local VRMA parsing, normalized humanoid poses, motion sampling, blending and playback.
+- REST/SSE motion generation and recognition, voice/capture request serialization.
+- Realtime pose WebSocket, ACK freshness, autonomous playback coordination and reconnection.
+- No Unity, StereoKit, Android, native renderer, device capture or AI model dependency.
+
+## Quick Start
+
+```sh
+dotnet build src/MotionAI.DotNet -c Release
+```
+
+Reference `src/MotionAI.DotNet/MotionAI.DotNet.csproj` from a .NET application. The assembly is `MotionAI.DotNet`; the existing `MotionAI.Core` namespace is preserved for source compatibility.
+
+```csharp
+using MotionAI.Core;
+var clip = MotionClip.Read("wave.vrma");
+var player = new MotionPlayer();
+player.Play(clip);
+player.Update(0.016f);
+HumanoidPose pose = player.Current;
+```
+
+See [integration and recovery](docs/INTEGRATION.md) for realtime use, platform boundaries and verification. The library targets .NET Standard 2.1 and .NET 10; Unity/IL2CPP and Android integration are future work. This development version requires build and runtime verification; no Unity integration or NuGet publication is claimed.
