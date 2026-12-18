@@ -12,7 +12,7 @@ public sealed class HumanoidPose
     {
         weight = Math.Clamp(weight,0,1);
         var pose = new HumanoidPose { HipsOffset = Vector3.Lerp(a.HipsOffset,b.HipsOffset,weight) };
-        foreach(var n in a.Rotations.Keys.Union(b.Rotations.Keys)) pose.Rotations[n] = Quaternion.Slerp(a.Rotation(n),b.Rotation(n),weight);
+        PoseInterpolation.MixRotations(a.Rotations,b.Rotations,pose.Rotations,Quaternion.Identity,weight,Quaternion.Slerp);
         return pose;
     }
 }
@@ -20,15 +20,12 @@ public sealed class HumanoidPose
 public sealed class Track<T>(float[] times, T[] values, bool step)
 {
     public float Duration => times[^1];
+    public int KeyCount => times.Length;
+    public bool IsStep => step;
+    public float GetTime(int index) => times[index];
+    public T GetValue(int index) => values[index];
     public T Sample(float time, Func<T,T,float,T> interpolate)
-    {
-        if(time <= times[0]) return values[0];
-        if(time >= times[^1]) return values[^1];
-        int index=Array.BinarySearch(times,time);
-        if(index>=0) return values[index];
-        index=~index;
-        return step ? values[index-1] : interpolate(values[index-1],values[index],(time-times[index-1])/(times[index]-times[index-1]));
-    }
+        => TrackSampling.Sample(times, values, step, time, interpolate);
 }
 
 public sealed class MotionClip

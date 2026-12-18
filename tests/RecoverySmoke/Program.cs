@@ -30,8 +30,12 @@ app.Map("/v1/motions/poses/realtime",async (HttpContext context)=>
             using var doc=JsonDocument.Parse(message.ToArray());var j=doc.RootElement;string type=EngineSocket.Text(j,"type");
             if(attempt==1&&Volatile.Read(ref drop)==1){ws.Abort();return;}
             if(type=="start")await Send(new {type="ready",version=1,session_id=id,features=new[]{"behavior-v1","behavior-prefetch-v1"}});
-            if(type=="pose"&&(attempt==1||Volatile.Read(ref allowAck2)==1))
-                await Send(new {type="pose_ready",session_id=id,seq=j.GetProperty("seq").GetInt64(),time=j.GetProperty("time").GetDouble()});
+            if(type=="pose")
+            {
+                long seq=j.GetProperty("seq").GetInt64();double time=j.GetProperty("time").GetDouble();
+                if(attempt==1||Volatile.Read(ref allowAck2)==1)await Send(new {type="pose_ready",session_id=id,seq,time});
+                else await Send(new {type="pose_ready",session_id=id,seq,time=time-.05}); // invalid echo must not re-arm behavior
+            }
             if(type=="behavior_state"&&EngineSocket.Text(j,"mode")=="autonomous")
             {
                 if(attempt>1)Interlocked.Exchange(ref rearmed,1);

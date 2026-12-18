@@ -1,4 +1,17 @@
+# Monorepo integration (0.3.0)
+
+- Integrate Unity and StereoKit adapters, minimal samples and optional full demos.
+- Generate standalone UPM and NuGet distribution artifacts.
+- Remove cross-repository submodule dependencies.
+- Preserve the previous SDK assembly name, Unity package ID and Android application ID.
+
 # Changelog
+
+## v0.3.0
+
+- Shared canonical VRMA read/write and progressive stream storage, generation/SSE protocol, PCM/WAV, typed pose frames, sparse blending, standard WebSocket connector and common ACK/recovery policy.
+- ACKs match transmitted sequence and sample time; a separate decode timeout avoids discarding a motion solely because parsing takes longer than the ACK deferral. Platform-specific TLS behavior stays outside the core.
+- Early integrated release: Unity Full Demo and StereoKit desktop operation confirmed by the maintainer; APK generated successfully. Android device execution and Unity player/IL2CPP remain unverified.
 
 ## v0.2.2
 

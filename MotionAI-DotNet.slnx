@@ -1,0 +1,13 @@
+<Solution>
+  <Project Path="adapters/StereoKit/MotionAI.StereoKit.csproj" />
+  <Project Path="demos/StereoKit/MotionAI.StereoKit.Demo/MotionAI.StereoKit.Demo.csproj" />
+  <Project Path="samples/StereoKit/BasicMotion/BasicMotion.csproj" />
+  <Project Path="src/MotionAI.DotNet/MotionAI.DotNet.csproj" />
+  <Project Path="tests/MotionAI.DotNet.ApiSmoke/MotionAI.DotNet.ApiSmoke.csproj" />
+  <Project Path="tests/MotionAI.DotNet.PoseSmoke/MotionAI.DotNet.PoseSmoke.csproj" />
+  <Project Path="tests/MotionAI.DotNet.Smoke/MotionAI.DotNet.Smoke.csproj" />
+  <Project Path="tests/RecoverySmoke/RecoverySmoke.csproj" />
+  <Project Path="tests/SettingsSmoke/SettingsSmoke.csproj" />
+  <Project Path="tests/UnityBridgeSmoke/UnityBridgeSmoke.csproj" />
+  <Project Path="tests/VoiceSmoke/VoiceSmoke.csproj" />
+</Solution>

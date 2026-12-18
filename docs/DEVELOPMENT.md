@@ -1,3 +1,5 @@
+> Earlier Core documentation; see root README and MIGRATION.md for current layout.
+
 # Development setup
 
 Use the Microsoft .NET 10 SDK. On Linux, the Makefile defaults to the standard user-local SDK at `~/.dotnet`; it never silently falls back to the distro SDK. `make setup` uses Microsoft's official [install script](https://learn.microsoft.com/dotnet/core/install/linux-scripted-manual) only if a compatible SDK is missing. It does not install OS-native prerequisites, which may need to be installed using the OS package manager. No sudo is used for SDK installation. `DOTNET_ROOT` can explicitly select another SDK installation.

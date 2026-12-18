@@ -3,6 +3,8 @@ using System.Numerics;
 namespace MotionAI.DotNet;
 
 /// <summary>Engine pose-stream-v1 serialization in VRM's right-handed canonical basis.</summary>
+public sealed record PoseFrame(string type,long seq,double time,Dictionary<string,float[]> rotations,float[] hipsOffset,Dictionary<string,float[]> positions);
+
 public static class PoseWire
 {
     public static IReadOnlyList<string> Body {get;}=Array.AsReadOnly("hips leftUpperLeg rightUpperLeg spine leftLowerLeg rightLowerLeg chest leftFoot rightFoot upperChest leftToes rightToes neck leftShoulder rightShoulder head leftUpperArm rightUpperArm leftLowerArm rightLowerArm leftHand rightHand".Split(' '));
@@ -13,9 +15,18 @@ public static class PoseWire
         foreach(var b in Body){var q=Quaternion.Normalize(pose.Rotation(b));result[b]=[q.X,q.Y,q.Z,q.W];}
         return result;
     }
-    public static object Initial(HumanoidPose p)=>new {rotations=Rotations(p),hipsOffset=new[]{0f,p.HipsOffset.Y,0f}};
-    public static object Frame(HumanoidPose p, IReadOnlyDictionary<string,Vector3> points,long seq,double time)=>new
-    {type="pose",seq,time,rotations=Rotations(p),hipsOffset=new[]{0f,p.HipsOffset.Y,0f},positions=Body.ToDictionary(b=>b,b=>Vec(points[b]))};
+    public static object Initial(HumanoidPose p,bool includeHorizontal=false)=>new {rotations=Rotations(p),hipsOffset=new[]{includeHorizontal?p.HipsOffset.X:0f,p.HipsOffset.Y,includeHorizontal?p.HipsOffset.Z:0f}};
+    public static bool IsOptionalBone(string n)=>n is "leftEye" or "rightEye" or "jaw" || HumanoidBones.Parents.ContainsKey(n)&&!Body.Contains(n);
+    public static PoseFrame Frame(HumanoidPose p,IReadOnlyDictionary<string,Vector3> points,long seq,double time,bool includeOptional=false)
+    {
+        var rotations=Rotations(p);var positions=Body.ToDictionary(b=>b,b=>Vec(points[b]));
+        if(includeOptional)foreach(var pair in points)
+        {
+            if(!IsOptionalBone(pair.Key)||!p.Rotations.ContainsKey(pair.Key))continue;
+            var q=Quaternion.Normalize(p.Rotation(pair.Key));rotations.Add(pair.Key,new[]{q.X,q.Y,q.Z,q.W});positions.Add(pair.Key,Vec(pair.Value));
+        }
+        return new PoseFrame("pose",seq,time,rotations,new[]{0f,p.HipsOffset.Y,0f},positions);
+    }
     public static void CompletePoints(Dictionary<string,Vector3> p)
     {
         void Fill(string n,string a,string b,float t){if(!p.ContainsKey(n)&&p.TryGetValue(a,out var x)&&p.TryGetValue(b,out var y))p[n]=Vector3.Lerp(x,y,t);}

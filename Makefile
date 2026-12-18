@@ -1,20 +1,65 @@
 include mk/dotnet.mk
-PROJECT := src/MotionAI.DotNet/MotionAI.DotNet.csproj
-VRMA ?=
-export VRMA
-.PHONY: build test recovery-test pack clean help
+CORE := src/MotionAI.DotNet/MotionAI.DotNet.csproj
+STEREO := adapters/StereoKit/MotionAI.StereoKit.csproj
+DEMO := demos/StereoKit/MotionAI.StereoKit.Demo/MotionAI.StereoKit.Demo.csproj
+SAMPLE := samples/StereoKit/BasicMotion/BasicMotion.csproj
+ASSETS := samples/StereoKit/assets
+VRM ?= $(ASSETS)/milo.vrm
+VRMA ?= $(ASSETS)/wave.vrma
+ANDROID_HOME ?= $(HOME)/Android/Sdk
+JAVA_HOME ?= $(HOME)/Android/jdk
+APK_PROJECT := demos/StereoKit/MotionAI.StereoKit.Demo.Android/MotionAI.StereoKit.Demo.Android.csproj
+APK := demos/StereoKit/MotionAI.StereoKit.Demo.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk
+export VRM VRMA ANDROID_HOME JAVA_HOME
+.PHONY: audit build test unity unity-audit stereokit demo run xr sample sample-stereokit pack release clean help setup-android android-check android-deps apk doctor-android
 build: sdk-check
-	"$(DOTNET)" build "$(PROJECT)" -c "$(CONFIGURATION)"
-test: sdk-check
+	"$(DOTNET)" build "$(CORE)" -c "$(CONFIGURATION)"
+stereokit: sdk-check
+	"$(DOTNET)" build "$(STEREO)" -c "$(CONFIGURATION)"
+demo: sdk-check
+	"$(DOTNET)" build "$(DEMO)" -c "$(CONFIGURATION)"
+sample: sdk-check
+	"$(DOTNET)" build "$(SAMPLE)" -c "$(CONFIGURATION)"
+run xr: sdk-check
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project "$(DEMO)" -- "$$VRM" "$$VRMA" --$(if $(filter xr,$@),xr,simulator)
+sample-stereokit: sdk-check
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project "$(SAMPLE)" -- "$$VRM" "$$VRMA" --$(if $(filter 1,$(XR)),xr,simulator)
+test: build demo sample
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/VoiceSmoke
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/SettingsSmoke
-	@if [[ -n "$$VRMA" ]]; then $(MAKE) recovery-test; else echo 'RecoverySmoke needs a VRMA fixture: make recovery-test VRMA=/path/to/wave.vrma'; fi
-recovery-test: sdk-check
-	@test -f "$$VRMA" || { echo 'Set VRMA to a known-good VRMA file.' >&2; exit 1; }
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/RecoverySmoke -- "$$VRMA"
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/UnityBridgeSmoke -- "$$VRMA"
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.Smoke -- "$$VRM" "$$VRMA"
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.ApiSmoke -- "$$VRMA"
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.PoseSmoke -- "$$VRMA"
+unity: sdk-check
+	python3 tools/unity_package.py build
+unity-audit:
+	UNITY_PROJECT="$(UNITY_PROJECT)" python3 tools/unity_package.py audit
 pack: sdk-check
-	"$(DOTNET)" pack "$(PROJECT)" -c "$(CONFIGURATION)"
+	"$(DOTNET)" pack "$(CORE)" -c Release -o dist/nuget
+	"$(DOTNET)" pack "$(STEREO)" -c Release -o dist/nuget
+audit:
+	python3 tools/release_audit.py
+release: audit pack
+	python3 tools/unity_package.py pack
 clean: sdk-check
-	"$(DOTNET)" clean "$(PROJECT)" -c "$(CONFIGURATION)"
+	"$(DOTNET)" clean MotionAI-DotNet.slnx -c "$(CONFIGURATION)"
+setup-android: setup
+	"$(DOTNET)" workload install android
+	@echo 'Set up JDK and Android SDK (see docs/StereoKit/ANDROID.md), then run make doctor-android.'
+android-check: sdk-check
+	@test -d "$$ANDROID_HOME" && test -x "$$JAVA_HOME/bin/java" || { echo 'Set ANDROID_HOME and JAVA_HOME (see docs/StereoKit/ANDROID.md).' >&2; exit 1; }
+android-deps: android-check
+	@test "$(ACCEPT_ANDROID_LICENSES)" = yes || { echo 'Review Android SDK licenses, then make android-deps ACCEPT_ANDROID_LICENSES=yes' >&2; exit 1; }
+	"$(DOTNET)" build "$(APK_PROJECT)" -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory="$$ANDROID_HOME" -p:JavaSdkDirectory="$$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True
+apk: android-check
+	"$(DOTNET)" publish "$(APK_PROJECT)" -c Release -p:AndroidSdkDirectory="$$ANDROID_HOME" -p:JavaSdkDirectory="$$JAVA_HOME"
+	python3 tools/check-apk.py "$(APK)"
+doctor-android: doctor
+	@printf 'ANDROID_HOME=%s\nJAVA_HOME=%s\n' "$$ANDROID_HOME" "$$JAVA_HOME"
+	"$(DOTNET)" workload list
+	"$$JAVA_HOME/bin/java" -version
+	@test -d "$$ANDROID_HOME"
 help:
-	@printf '%s\n' 'make setup     Install .NET 10 into ~/.dotnet if needed' 'make           Build library' 'make test      Voice/settings checks (+ recovery if VRMA is supplied)' 'make recovery-test VRMA=/path/to/wave.vrma' 'make pack      Create local NuGet package (no publication)' 'make clean     Clean library build' 'make doctor    Diagnose SDK' 'make help'
+	@printf '%s\n' 'make setup | build | test | unity | stereokit | sample | demo | run | xr | sample-stereokit | apk | release' 'make unity-audit UNITY_PROJECT=/path/to/project' 'make setup-android; make android-deps ACCEPT_ANDROID_LICENSES=yes (after license review)' 'make doctor | doctor-android | clean'

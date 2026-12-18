@@ -8,7 +8,15 @@ namespace MotionAI.DotNet;
 /// <summary>One sender and one receiver per WebSocket; stale pose snapshots are never queued.</summary>
 public sealed class EngineSocket : IDisposable
 {
-    readonly ClientWebSocket socket=new();
+    WebSocket socket=null!;
+    readonly double ackTimeout;
+    readonly Func<Uri,string,bool,CancellationToken,Task<WebSocket>> connect;
+    double capturedAt=-1; long sentCount;
+    public long SentCount=>Interlocked.Read(ref sentCount);
+    public long LastAcknowledgedSequence=>ackSeq;
+    public double AckSampleAge=>ackSeq<0?double.PositiveInfinity:Now-ackSample;
+    public double CaptureAge=>capturedAt<0?double.PositiveInfinity:Now-capturedAt;
+    public double AckTransit=>ackSeq<0?double.PositiveInfinity:ackAt-ackSample;
     readonly CancellationTokenSource life=new();
     readonly ConcurrentQueue<(JsonElement Json,double At)> incoming=new();
     readonly ConcurrentQueue<byte[]> controls=new();
@@ -19,7 +27,9 @@ public sealed class EngineSocket : IDisposable
     public double ReadyAge=>readyAt<0?0:Now-readyAt;
     public double SentHz {get {lock(gate){PruneSent(Now);return sentTimes.Count/2.0;}}}
     void PruneSent(double now){while(sentTimes.Count>0&&now-sentTimes.Peek()>2)sentTimes.Dequeue();}
-    byte[]? frame,state; double frameAt,stateAt;
+    byte[]? frame,state; double frameAt,stateAt,frameSample; long frameSeq;
+    readonly Dictionary<long,double> transmitted=new();
+    readonly Queue<(long Sequence,double Sample)> transmittedOrder=new();
     readonly Stopwatch clock=Stopwatch.StartNew();
     public double Now=>clock.Elapsed.TotalSeconds;
     public Task Completion {get;}
@@ -28,9 +38,9 @@ public sealed class EngineSocket : IDisposable
     public bool SupportsBehavior {get;private set;}
     public bool SupportsPrefetch {get;private set;}
     public string Status {get;private set;}="Connecting";
-    double ackAt=-100,ackSample=-100;long ackSeq=-1,sentSeq;
-    public double AckAge=>Now-ackAt;
-    public bool Fresh=>Ready&&!Completion.IsCompleted&&AckAge<1.25&&Now-ackSample<.85;
+    double ackAt=-100,ackSample=-100;long ackSeq=-1;
+    public double AckAge=>ackSeq<0?double.PositiveInfinity:Now-ackAt;
+    public bool Fresh=>Ready&&!Completion.IsCompleted&&PoseTiming.Fresh(Now,ackAt,ackSample,capturedAt,ackTimeout);
     public static Uri Address(string url,string path,bool allowHttp)
     {
         var u=new Uri(MotionApiClient.NormalizeBaseUrl(url)+path);
@@ -43,32 +53,42 @@ public sealed class EngineSocket : IDisposable
         if(skipTls)ws.Options.RemoteCertificateValidationCallback=(_,_,_,_)=>true;
         return ws;
     }
-    public EngineSocket(string url,string key,bool allowHttp,bool skipTls,bool recognize,string model,string output)
+    public static async Task<WebSocket> ConnectStandardAsync(Uri uri,string key,bool skipTls,CancellationToken ct)
     {
-        var address=Address(url,"/v1/motions/poses/realtime",allowHttp);
-        if(!string.IsNullOrWhiteSpace(key))socket.Options.SetRequestHeader("Authorization","Bearer "+key.Trim());
-        if(skipTls)socket.Options.RemoteCertificateValidationCallback=(_,_,_,_)=>true;
-        Completion=Task.Run(()=>Run(address,new {type="start",version=1,recognize,window=4,hop=2,model,output_language=output}));
+        var ws=Create(key,skipTls);
+        try{await ws.ConnectAsync(uri,ct).ConfigureAwait(false);return ws;}
+        catch{ws.Dispose();throw;}
     }
-    static byte[] Encode(object value){var bytes=JsonSerializer.SerializeToUtf8Bytes(value);if(bytes.Length>32768)throw new IOException("Pose message too large");return bytes;}
+    public EngineSocket(string url,string key,bool allowHttp,bool skipTls,bool recognize,string model,string output,double window=4,double hop=2,double ackTimeout=1.25,Func<Uri,string,bool,CancellationToken,Task<WebSocket>>? connect=null)
+    {
+        this.ackTimeout=Math.Clamp(ackTimeout,.5,3);this.connect=connect??ConnectStandardAsync;
+        var address=Address(url,"/v1/motions/poses/realtime",allowHttp);
+        Completion=Task.Run(()=>Run(address,key,skipTls,new {type="start",version=1,recognize,window,hop,model,output_language=output}));
+    }
+    static byte[] Encode(object value){var bytes=value is JsonElement element?System.Text.Encoding.UTF8.GetBytes(element.GetRawText()):JsonSerializer.SerializeToUtf8Bytes(value);if(bytes.Length>32768)throw new IOException("Pose message too large");return bytes;}
     public void Publish(object pose,long sequence,object? behavior)
     {
         var bytes=Encode(pose);var next=behavior==null?null:Encode(behavior);
-        lock(gate){frame=bytes;frameAt=Now;sentSeq=sequence;state=next;stateAt=Now;}
+        // The supervisor supplies the timestamp used to capture the pose.
+        double sample;
+        if(pose is PoseFrame typed){if(typed.seq!=sequence)throw new ArgumentException("Pose sequence mismatch");sample=typed.time;}
+        else{using var doc=JsonDocument.Parse(bytes);if(doc.RootElement.GetProperty("seq").GetInt64()!=sequence)throw new ArgumentException("Pose sequence mismatch");sample=doc.RootElement.GetProperty("time").GetDouble();}
+        if(double.IsNaN(sample)||double.IsInfinity(sample)||sample<0||sample>Now)throw new ArgumentException("Invalid pose sample time");
+        lock(gate){frame=bytes;frameAt=Now;capturedAt=frameAt;frameSeq=sequence;frameSample=sample;state=next;stateAt=Now;}
     }
     public void Ack(string id,long revision,string status)
     {if(controls.Count>=64)throw new IOException("Control queue full");controls.Enqueue(Encode(new {type="behavior_ack",id,revision,status}));}
     async Task Send(byte[] bytes,CancellationToken ct)=>await socket.SendAsync(new ArraySegment<byte>(bytes),WebSocketMessageType.Text,true,ct);
-    async Task Run(Uri uri,object hello)
+    async Task Run(Uri uri,string key,bool skipTls,object hello)
     {
         try
         {
-            using(var timeout=CancellationTokenSource.CreateLinkedTokenSource(life.Token)){timeout.CancelAfter(TimeSpan.FromSeconds(15));await socket.ConnectAsync(uri,timeout.Token);await Send(Encode(hello),timeout.Token);}
+            using(var timeout=CancellationTokenSource.CreateLinkedTokenSource(life.Token)){timeout.CancelAfter(TimeSpan.FromSeconds(15));socket=await connect(uri,(key??"").Trim(),skipTls,timeout.Token).ConfigureAwait(false);await Send(Encode(hello),timeout.Token);}
             var rx=Receive(life.Token);var tx=Transmit(life.Token);
             try{await await Task.WhenAny(rx,tx);}finally{life.Cancel();socket.Abort();try{await Task.WhenAll(rx,tx);}catch{}}
         }
         catch(OperationCanceledException)when(life.IsCancellationRequested){}
-        finally{socket.Dispose();}
+        finally{socket?.Dispose();}
     }
     async Task Transmit(CancellationToken ct)
     {
@@ -76,8 +96,8 @@ public sealed class EngineSocket : IDisposable
         while(!ct.IsCancellationRequested)
         {
             while(controls.TryDequeue(out var c))await Send(c,ct);
-            byte[]? f,s;double fa,sa;lock(gate){f=frame;fa=frameAt;frame=null;s=state;sa=stateAt;}
-            if(f!=null&&Now-fa<.5){await Send(f,ct);lock(gate){var at=Now;sentTimes.Enqueue(at);PruneSent(at);}}
+            byte[]? f,s;double fa,sa,sample;long seq;lock(gate){f=frame;fa=frameAt;seq=frameSeq;sample=frameSample;frame=null;s=state;sa=stateAt;}
+            if(f!=null&&Now-fa<.5){lock(gate){while(transmittedOrder.Count>0&&(Now-transmittedOrder.Peek().Sample>10||transmittedOrder.Count>=1024))transmitted.Remove(transmittedOrder.Dequeue().Sequence);transmitted[seq]=sample;transmittedOrder.Enqueue((seq,sample));}await Send(f,ct);Interlocked.Increment(ref sentCount);lock(gate){var at=Now;sentTimes.Enqueue(at);PruneSent(at);}}
             if(s!=null&&Now-sa<.75&&(Now-lastState>=.4||previous==null||!previous.AsSpan().SequenceEqual(s))){await Send(s,ct);lastState=Now;previous=s;}
             await Task.Delay(10,ct);
         }
@@ -103,10 +123,10 @@ public sealed class EngineSocket : IDisposable
             {
                 case "ready":
                     if(j.GetProperty("version").GetInt32()!=1)throw new IOException("Unsupported pose protocol");
-                    readyAt=Now;SessionId=Text(j,"session_id");Ready=!Completion.IsCompleted&&SessionId.Length>0;Status="Connected";
+                    readyAt=Now;SessionId=Text(j,"session_id");if(SessionId.Length==0)throw new IOException("Missing session ID");Ready=!Completion.IsCompleted;Status="Connected";
                     if(j.TryGetProperty("features",out var a)){var features=a.EnumerateArray().Select(x=>x.GetString()).ToArray();SupportsBehavior=features.Contains("behavior-v1");SupportsPrefetch=features.Contains("behavior-prefetch-v1");}break;
                 case "pose_ready":
-                    if(Ready&&Text(j,"session_id")==SessionId){long seq=j.GetProperty("seq").GetInt64();double t=j.GetProperty("time").GetDouble();long max;lock(gate)max=sentSeq;if(seq>ackSeq&&seq<=max&&t>=0&&t<=item.At){ackAt=item.At;ackSample=t;ackSeq=seq;}}break;
+                    if(Ready&&Text(j,"session_id")==SessionId){long seq=j.GetProperty("seq").GetInt64();double t=j.GetProperty("time").GetDouble();double sentAt;bool known;lock(gate)known=transmitted.TryGetValue(seq,out sentAt);if(known&&seq>ackSeq&&t>=0&&t<=item.At&&Math.Abs(t-sentAt)<.001){ackAt=item.At;ackSample=sentAt;ackSeq=seq;}}break;
                 case "error":throw new IOException("Engine pose protocol error: "+Text(j,"detail"));
             }
             yield return j;

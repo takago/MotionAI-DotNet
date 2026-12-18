@@ -1,0 +1,10 @@
+{
+  "name": "MotionAI.Demo.Runtime",
+  "references": [
+    "MotionAI.Runtime"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Newtonsoft.Json.dll"
+  ]
+}

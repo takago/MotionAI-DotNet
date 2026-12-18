@@ -9,6 +9,10 @@ public sealed class RecoveringSession : IDisposable
     readonly Func<EngineSocket> create;
     readonly Stopwatch clock=Stopwatch.StartNew();
     readonly bool recognize;
+    readonly double interval, ackWait;
+    public BehaviorSession? Behavior=>inner;
+    public long Sequence=>sequence;
+    public event Action<System.Text.Json.JsonElement>? Message;
     BehaviorSession? inner;
     double retryAt, nextPose;
     int failures;
@@ -28,11 +32,11 @@ public sealed class RecoveringSession : IDisposable
     public double CaptionAge=>inner?.CaptionAge??double.PositiveInfinity;
     public string RecognitionStatus=>!recognize?"Disabled":Socket?.Ready!=true?"Waiting for connection":
         inner!.CaptionAge>12&&Socket.ReadyAge>12?"No recent caption (inference may be busy): "+inner.RecognitionStatus:inner.RecognitionStatus;
-    public RecoveringSession(Func<EngineSocket> create,bool recognize)
-    {this.create=create??throw new ArgumentNullException(nameof(create));this.recognize=recognize;Start();}
+    public RecoveringSession(Func<EngineSocket> create,bool recognize,double sampleHz=20,double ackWait=.75)
+    {this.create=create??throw new ArgumentNullException(nameof(create));this.recognize=recognize;interval=1/Math.Clamp(sampleHz,5,60);this.ackWait=Math.Clamp(ackWait,0,1);Start();}
     void Start()
     {
-        try{inner=new BehaviorSession(create());sequence=0;nextPose=0;ConnectionStatus="Connecting";}
+        try{inner=new BehaviorSession(create(),ackWait);inner.Message+=j=>Message?.Invoke(j);sequence=0;nextPose=0;ConnectionStatus="Connecting";}
         catch(Exception e){Fail(e.Message);}
     }
     void Fail(string reason)
@@ -91,9 +95,10 @@ public sealed class RecoveringSession : IDisposable
         if(disposed||inner==null||!inner.Socket.Ready)return;
         var socket=inner.Socket;double t=socket.Now;if(t<nextPose)return;
         // Preserve phase where possible without sending a burst after a stall.
-        nextPose+=.05;if(nextPose<=t)nextPose=t+.05;
+        nextPose=PoseTiming.NextSampleDeadline(nextPose,t,interval);
         try{long seq=++sequence;socket.Publish(capture(seq,t),seq,inner.State(busy));}
         catch(Exception e){Fail(e.Message);}
     }
+    public void RejectActive(string reason)=>inner?.RejectActive(reason);
     public void Dispose(){if(disposed)return;disposed=true;desiredMode="off";inner?.Dispose();inner=null;ConnectionStatus="Disconnected";}
 }
