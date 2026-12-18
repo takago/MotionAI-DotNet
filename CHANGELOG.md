@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.2
+
+- Standard user-local .NET SDK, global.json and Makefile development commands. No runtime API changes.
+
 ## v0.2.1
 
 - Portable Engine settings JSON parser, size/type validation and serialization.

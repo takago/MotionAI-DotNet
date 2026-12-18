@@ -9,6 +9,8 @@ A shared, platform-independent C# client library for [VRM-Motion-Engine](https:/
 
 ## Quick Start
 
+On Linux, run `make setup` once if the SDK is missing, then `make` to build and `make test` for local checks. For all commands and SDK configuration see [development setup](docs/DEVELOPMENT.md). Standard .NET CLI commands also work:
+
 ```sh
 dotnet build src/MotionAI.DotNet -c Release
 ```
