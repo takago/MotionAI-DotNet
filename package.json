@@ -1,0 +1,30 @@
+{
+  "name": "jp.takago.motionai",
+  "version": "0.3.0",
+  "displayName": "MotionAI SDK for Unity",
+  "description": "MotionAI SDK: Humanoid animation, Engine integration and optional samples.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.1"
+  },
+  "samples": [
+    {
+      "displayName": "Quick Start",
+      "description": "Minimal offline Humanoid VRMA playback",
+      "path": "Samples~/QuickStart"
+    },
+    {
+      "displayName": "Full Demo",
+      "description": "Optional integrated Editor and runtime controls",
+      "path": "Samples~/FullDemo"
+    }
+  ],
+  "author": {
+    "name": "TAKAGO LAB",
+    "url": "https://github.com/takago"
+  },
+  "documentationUrl": "https://github.com/takago/MotionAI-DotNet",
+  "changelogUrl": "https://github.com/takago/MotionAI-DotNet/blob/main/CHANGELOG.md",
+  "licensesUrl": "https://github.com/takago/MotionAI-DotNet/blob/main/LICENSE"
+}
