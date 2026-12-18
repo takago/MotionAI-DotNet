@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.1
+
+- Portable Engine settings JSON parser, size/type validation and serialization.
+- No platform-dependent storage or UI; persistence is the caller’s responsibility.
+- Add settings smoke checks.
+
 ## v0.2.0
 
 - Rename the public namespace to MotionAI.DotNet (breaking source change).

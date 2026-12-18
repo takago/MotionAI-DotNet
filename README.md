@@ -25,3 +25,5 @@ HumanoidPose pose = player.Current;
 ```
 
 See [integration and recovery](docs/INTEGRATION.md) for realtime use, platform boundaries and verification. The library targets .NET Standard 2.1 and .NET 10; Unity/IL2CPP and Android integration are future work. This development version requires build and runtime verification; no Unity integration or NuGet publication is claimed.
+
+Portable `EngineConnectionSettings` parses bounded JSON and validates connection parameters. Applications own persistence and credential protection.
