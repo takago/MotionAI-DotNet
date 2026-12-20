@@ -4,7 +4,7 @@
 
 ## Quick start
 
-1. In Unity 6 Package Manager choose **Install package from git URL**: `https://github.com/takago/MotionAI-DotNet.git#upm-v0.5.0`.
+1. In Unity 6 Package Manager choose **Install package from git URL**: `https://github.com/takago/MotionAI-DotNet.git#upm-v0.6.0`.
 2. Select the package, open Samples, and import **Quick Start** or **Full Demo** as needed. The SDK alone is sufficient for your own projects. No .NET SDK installation is needed for the distributed UPM package.
 3. Use a Humanoid Animator or create a test humanoid via GameObject > MotionAI > Create test humanoid in Edit Mode. Capture a genuine T-pose. Quick Start uses the BasicMotion component and its bundled TextAsset. For Full Demo open Window > MotionAI > MotionAI Unity Demo, select the target, enter Play Mode and use Files > Load bundled test motion > Play. Configure Engine connection for AI features.
 

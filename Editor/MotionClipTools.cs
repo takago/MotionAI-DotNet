@@ -13,10 +13,36 @@ namespace MotionAI.Editor
         public static AnimationClip ToTransformClip(MotionData motion,HumanoidRig rig,int fps=30)
         {
             if(!rig.Calibrated)throw new InvalidOperationException("Capture a T-pose first");fps=Mathf.Clamp(fps,1,120);var clip=new AnimationClip{frameRate=fps,name="MotionAI"};int frames=Mathf.Max(1,Mathf.CeilToInt(motion.Duration*fps));if(frames>36000)throw new InvalidOperationException("Clip too long");
-            foreach(var b in rig.Bindings){if(b.bone==null)continue;string path=AnimationUtility.CalculateTransformPath(b.bone,rig.animator.transform);var curves=new[]{new AnimationCurve(),new AnimationCurve(),new AnimationCurve(),new AnimationCurve()};var pos=new[]{new AnimationCurve(),new AnimationCurve(),new AnimationCurve()};Quaternion prev=Quaternion.identity;
-                for(int i=0;i<=frames;i++){float t=motion.Duration*i/frames;var p=motion.Sample(t);var q=rig.LocalRotation(b,p);if(i>0&&Quaternion.Dot(prev,q)<0)q=new Quaternion(-q.x,-q.y,-q.z,-q.w);prev=q;curves[0].AddKey(t,q.x);curves[1].AddKey(t,q.y);curves[2].AddKey(t,q.z);curves[3].AddKey(t,q.w);if(b.name=="hips"&&p.HasHips){var v=rig.LocalHip(p);pos[0].AddKey(t,v.x);pos[1].AddKey(t,v.y);pos[2].AddKey(t,v.z);}}
-                string[] axis={"x","y","z","w"};for(int k=0;k<4;k++)SetCurve(clip,path,"localRotation."+axis[k],curves[k]);if(pos[0].length>0)for(int k=0;k<3;k++)SetCurve(clip,path,"localPosition."+axis[k],pos[k]);
-            }clip.EnsureQuaternionContinuity();return clip;
+            var tracks=new List<(BoneBinding Bone,string Path,AnimationCurve[] Rotation,AnimationCurve[] Position)>();
+            foreach(var b in rig.Bindings)
+            {
+                if(b.bone==null)continue;
+                var path=AnimationUtility.CalculateTransformPath(b.bone,rig.animator.transform);
+                var curves=new[]{new AnimationCurve(),new AnimationCurve(),new AnimationCurve(),new AnimationCurve()};
+                var pos=b.name=="hips"?new[]{new AnimationCurve(),new AnimationCurve(),new AnimationCurve()}:null;
+                tracks.Add((b,path,curves,pos));
+            }
+            var previous=new Quaternion[tracks.Count];
+            // Sample the whole pose once per frame, not once per bone per frame.
+            for(int i=0;i<=frames&&tracks.Count>0;i++)
+            {
+                float t=motion.Duration*i/frames;var p=motion.Sample(t);
+                for(int j=0;j<tracks.Count;j++)
+                {
+                    var track=tracks[j];var q=rig.LocalRotation(track.Bone,p);
+                    if(i>0&&Quaternion.Dot(previous[j],q)<0)q=new Quaternion(-q.x,-q.y,-q.z,-q.w);
+                    previous[j]=q;var c=track.Rotation;c[0].AddKey(t,q.x);c[1].AddKey(t,q.y);c[2].AddKey(t,q.z);c[3].AddKey(t,q.w);
+                    var pos=track.Position;
+                    if(pos!=null&&p.HasHips){var v=rig.LocalHip(p);pos[0].AddKey(t,v.x);pos[1].AddKey(t,v.y);pos[2].AddKey(t,v.z);}
+                }
+            }
+            string[] axis={"x","y","z","w"};
+            foreach(var track in tracks)
+            {
+                for(int k=0;k<4;k++)SetCurve(clip,track.Path,"localRotation."+axis[k],track.Rotation[k]);
+                if(track.Position!=null&&track.Position[0].length>0)for(int k=0;k<3;k++)SetCurve(clip,track.Path,"localPosition."+axis[k],track.Position[k]);
+            }
+            clip.EnsureQuaternionContinuity();return clip;
         }
         static void SetCurve(AnimationClip c,string path,string name,AnimationCurve curve){for(int i=0;i<curve.length;i++){AnimationUtility.SetKeyLeftTangentMode(curve,i,AnimationUtility.TangentMode.Linear);AnimationUtility.SetKeyRightTangentMode(curve,i,AnimationUtility.TangentMode.Linear);}AnimationUtility.SetEditorCurve(c,EditorCurveBinding.FloatCurve(path,typeof(Transform),name),curve);}
         // Sample an existing clip on an isolated copy of the calibrated avatar via Playables.
