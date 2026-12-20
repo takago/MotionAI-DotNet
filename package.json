@@ -1,6 +1,6 @@
 {
   "name": "jp.takago.motionai",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "displayName": "MotionAI SDK for Unity",
   "description": "MotionAI SDK: Humanoid animation, Engine integration and optional samples.",
   "unity": "6000.0",
