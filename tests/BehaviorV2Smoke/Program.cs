@@ -30,7 +30,7 @@ app.Map("/v1/motions/poses/realtime",async (HttpContext context)=>
             if(type=="start")
             {
                 if(j.GetProperty("behavior_version").GetInt32()!=2)throw new Exception("No v2 opt-in");
-                await Send(new {type="ready",version=1,session_id="v2-test",features=new[]{"behavior-v1","behavior-prefetch-v1","behavior-v2"}});
+                await Send(new {type="ready",version=1,session_id="v2-test",features=new[]{"behavior-v2"}});
             }
             if(type=="pose")await Send(new {type="pose_ready",session_id="v2-test",seq=j.GetProperty("seq").GetInt64(),time=j.GetProperty("time").GetDouble()});
             if(type=="behavior_state")
@@ -60,18 +60,19 @@ app.Map("/v1/motions/poses/realtime",async (HttpContext context)=>
     catch(Exception)when(context.RequestAborted.IsCancellationRequested||ws.State!=WebSocketState.Open){}
 });
 await app.StartAsync();string url=app.Urls.Single();
-using var session=new RecoveringSession(()=>new EngineSocket(url,"",false,false,true,"mg-motionllm-m2t","en",true),true);
+using var session=new RecoveringSession(()=>new EngineSocket(url,"",false,false,true,"mg-motionllm-m2t","en"),true);
 var pose=new HumanoidPose();var points=PoseWire.Body.ToDictionary(x=>x,x=>new Vector3(0,.9f,0));
 BehaviorClip? active=null;bool playing=false;int offers=0;
 void Assert(bool ok,string label){if(!ok)throw new Exception("FAIL: "+label);}
 void Tick()
 {
-    var result=session.Poll(playing,false);
+    var result=session.Poll(playing);
     if(result!=null)
     {
         offers++;active=result;
         var state=JsonSerializer.SerializeToElement(session.Behavior!.State(false));
         Assert(EngineSocket.Text(state,"client_phase")=="loading"&&EngineSocket.Text(state,"loading_id")==result.Id&&state.GetProperty("playing_id").ValueKind==JsonValueKind.Null,"reservation is not playback");
+        Assert(!session.ConfirmFinished(result),"cannot finish before start");
         playing=true;Assert(session.ConfirmStarted(result),"confirm start");Assert(session.ConfirmStarted(result),"idempotent start");
     }
     session.Publish((seq,t)=>PoseWire.Frame(pose,points,seq,t),playing);
@@ -82,7 +83,7 @@ async Task Until(Func<bool> done,string label)
     {if(Volatile.Read(ref serverError) is { } error)throw new Exception(error);if(watch.ElapsedMilliseconds>10000)throw new Exception("Timeout: "+label+" / "+session.Status);Tick();await Task.Delay(15);}
     Console.WriteLine("OK: "+label);
 }
-await Until(()=>session.Socket?.Fresh==true,"fresh pose ACK");Assert(session.Socket!.SupportsBehaviorV2,"v2 negotiated");
+await Until(()=>session.Socket?.Fresh==true,"fresh pose ACK");Assert(session.Socket!.SupportsBehavior,"v2 negotiated");
 session.SetMode("autonomous","wave");await Until(()=>active!=null,"clip offered");
 await Until(()=>Volatile.Read(ref startCount)>=2&&Volatile.Read(ref playingCount)>0&&session.Socket!.PendingBehaviorEvents==0,"start retransmitted and acknowledged");
 playing=false;Assert(session.ConfirmFinished(active!),"finish accepted");Assert(!session.ConfirmFinished(active!),"duplicate finish ignored");

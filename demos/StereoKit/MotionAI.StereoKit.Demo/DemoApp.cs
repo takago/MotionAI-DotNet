@@ -119,7 +119,7 @@ try
         try{Disconnect();
             string endpoint=url,key=engine.ApiKey,recModel=detailed?"mg-motionllm-m2dt":"mg-motionllm-m2t",output=outputLanguage;
             bool rec=recognize,allowHttp=engine.AllowInsecureRemoteHttp,skipTls=engine.SkipTlsVerification;
-            session=new RecoveringSession(()=>new EngineSocket(endpoint,key,allowHttp,skipTls,rec,recModel,output,true),rec);
+            session=new RecoveringSession(()=>new EngineSocket(endpoint,key,allowHttp,skipTls,rec,recModel,output),rec);
             sessionStatus=session.ConnectionStatus;}
         catch(Exception e){sessionStatus=e.Message;Console.Error.WriteLine(e);}
     }
@@ -158,7 +158,7 @@ try
                 if(ReferenceEquals(player.Clip,active.Clip)&&player.CompletedNaturally)session.ConfirmFinished(active);
                 else session.StopActive(active);
             }
-            var result=session.Poll(job!=null||capture!=null||player.Playing,false);
+            var result=session.Poll(job!=null||capture!=null||player.Playing);
             if(session.TakePlaybackInterrupted())player.Pause();
             if(result!=null)
             {

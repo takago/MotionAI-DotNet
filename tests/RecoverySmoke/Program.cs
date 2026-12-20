@@ -9,8 +9,7 @@ using Microsoft.Extensions.Logging;
 using MotionAI.DotNet;
 
 // An in-process mock server; no AI server, API key or native XR runtime needed.
-if(args.Length<1||args.Length>2||args.Length==2&&args[1]!="--v2-fallback")throw new ArgumentException("Pass a known-good wave.vrma path [--v2-fallback]");
-bool v2Fallback=args.Length==2;
+if(args.Length!=1)throw new ArgumentException("Pass a known-good wave.vrma path");
 string encoded=Convert.ToBase64String(File.ReadAllBytes(args[0]));
 int connections=0,drop=0,allowAck2=0,rearmed=0;
 var builder=WebApplication.CreateBuilder();
@@ -30,7 +29,12 @@ app.Map("/v1/motions/poses/realtime",async (HttpContext context)=>
             do{part=await ws.ReceiveAsync(new ArraySegment<byte>(buffer),context.RequestAborted);if(part.MessageType==WebSocketMessageType.Close)return;message.Write(buffer,0,part.Count);}while(!part.EndOfMessage);
             using var doc=JsonDocument.Parse(message.ToArray());var j=doc.RootElement;string type=EngineSocket.Text(j,"type");
             if(attempt==1&&Volatile.Read(ref drop)==1){ws.Abort();return;}
-            if(type=="start"){if(v2Fallback!= (j.TryGetProperty("behavior_version",out var requested)&&requested.GetInt32()==2))throw new Exception("Unexpected behavior opt-in");await Send(new {type="ready",version=1,session_id=id,features=v2Fallback?new[]{"behavior-v1","behavior-prefetch-v1"}:new[]{"behavior-v1","behavior-prefetch-v1","behavior-v2"}});}
+            if(type=="start")
+            {
+                if(j.GetProperty("behavior_version").GetInt32()!=2)throw new Exception("Missing behavior-v2 opt-in");
+                await Send(new {type="ready",version=1,session_id=id,features=new[]{"behavior-v2"}});
+            }
+            if(type=="behavior_ack")await Send(new {type="behavior_ack_received",event_seq=j.GetProperty("event_seq").GetInt64()});
             if(type=="pose")
             {
                 long seq=j.GetProperty("seq").GetInt64();double time=j.GetProperty("time").GetDouble();
@@ -47,16 +51,16 @@ app.Map("/v1/motions/poses/realtime",async (HttpContext context)=>
     catch(Exception) when(context.RequestAborted.IsCancellationRequested||ws.State!=WebSocketState.Open){}
 });
 await app.StartAsync();string url=app.Urls.Single();
-using var session=new RecoveringSession(()=>new EngineSocket(url,"",false,false,true,"mg-motionllm-m2t","en",v2Fallback),true);
+using var session=new RecoveringSession(()=>new EngineSocket(url,"",false,false,true,"mg-motionllm-m2t","en"),true);
 var pose=new HumanoidPose();var points=PoseWire.Body.ToDictionary(x=>x,x=>new Vector3(0,.9f,0));
 bool playing=false,interrupted=false;
-void Tick(){var result=session.Poll(playing,false);if(session.TakePlaybackInterrupted()){playing=false;interrupted=true;}if(result!=null){playing=true;if(!session.ConfirmStarted(result))throw new Exception("FAIL: start confirmation");}session.Publish((seq,t)=>PoseWire.Frame(pose,points,seq,t),playing);}
+void Tick(){var result=session.Poll(playing);if(session.TakePlaybackInterrupted()){playing=false;interrupted=true;}if(result!=null){playing=true;if(!session.ConfirmStarted(result))throw new Exception("FAIL: start confirmation");}session.Publish((seq,t)=>PoseWire.Frame(pose,points,seq,t),playing);}
 async Task Until(Func<bool> condition,string label,int timeout=10000)
 {
     var watch=System.Diagnostics.Stopwatch.StartNew();while(!condition()){if(watch.ElapsedMilliseconds>timeout)throw new Exception("FAIL: "+label+" / "+session.ConnectionStatus+" / "+session.Status);Tick();await Task.Delay(15);}Console.WriteLine("OK: "+label);
 }
 await Until(()=>session.Socket?.Fresh==true,"initial fresh ACK");
-if(session.Socket!.SupportsBehaviorV2)throw new Exception("FAIL: v1 compatibility");
+if(!session.Socket!.SupportsBehavior)throw new Exception("FAIL: behavior-v2 negotiation");
 session.SetMode("autonomous","wave");await Until(()=>playing,"initial behavior clip accepted");
 Interlocked.Exchange(ref drop,1);await Until(()=>interrupted,"interrupted playback on disconnect");
 await Until(()=>session.Socket?.SessionId=="test-2","new session handshake");

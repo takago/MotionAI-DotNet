@@ -31,7 +31,6 @@ namespace MotionAI
         public bool Connected=>Socket?.Ready==true&&!Socket.Completion.IsCompleted;
         public bool Running=>session!=null;
         public bool SupportsBehavior=>Socket?.SupportsBehavior==true;
-        public bool SupportsPrefetch=>Socket?.SupportsPrefetch==true;
         public bool IsFresh=>Socket?.Fresh==true;
         public double PoseAckAge=>Socket?.AckAge??double.PositiveInfinity;
         public double AcknowledgedPoseAge=>Socket?.AckSampleAge??double.PositiveInfinity;
@@ -101,7 +100,7 @@ namespace MotionAI
             {
                 if(activeRig==null||activeRig.CalibrationRevision!=calibrationRevision||activeAnimator==null||activeRig.animator!=activeAnimator||activeAnimator.avatar!=activeAvatar){Disconnect();Status="Avatar changed; reconnect pose session";return;}
                 var current=session;
-                var clip=current.Poll(player.IsBusy,false);
+                var clip=current.Poll(player.IsBusy);
                 if(session!=current)return;
                 if(current.TakePlaybackInterrupted())StopOwned();
                 if(clip!=null)

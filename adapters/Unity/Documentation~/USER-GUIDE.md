@@ -37,7 +37,7 @@ Demo exposes one project-wide “Generate from current pose” checkbox beside t
 ## Live recognition and autonomous behavior (experimental)
 
 1. In Play Mode, select a calibrated target. In Behavior, enable **Enable live motion recognition** before connecting.
-2. Click **Connect pose session** and wait for a fresh pose acknowledgement. The Engine must support `behavior-v1` and have its recognition and Motion LLM backends configured.
+2. Click **Connect pose session** and wait for a fresh pose acknowledgement. The Engine must support `behavior-v2` and have its recognition and Motion LLM backends configured.
 3. Select **Autonomous** (or **Recovery** for standing recovery), enter a behavior policy, and click **Apply behavior**. For example: `Keep dancing happily.`
 4. Keep Hold Last Pose enabled for transitions. Manual motion commands, starting voice input, and Stop turn autonomy off. Reapply the mode to resume. Disconnect explicitly when finished.
 

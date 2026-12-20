@@ -1,3 +1,8 @@
+## v0.5.0 — Behavior v2 only
+
+- Remove legacy behavior negotiation and ACK paths; keep pose protocol version 1 and recognition. Require explicit playback lifecycle callbacks.
+- Rebuild Unity and StereoKit clients against the shared SDK. Engine v0.16.0 recommended.
+
 # Monorepo integration (0.3.0)
 
 - Integrate Unity and StereoKit adapters, minimal samples and optional full demos.

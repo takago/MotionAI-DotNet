@@ -58,7 +58,7 @@ public sealed class RecoveringSession : IDisposable
         try{inner?.Interrupt();}catch(Exception e){Fail(e.Message);}
     }
     /// <summary>Call once per application frame, before Publish. No network waits.</summary>
-    public BehaviorClip? Poll(bool busy,bool completed)
+    public BehaviorClip? Poll(bool busy)
     {
         if(disposed)return null;
         if(inner==null)
@@ -71,8 +71,8 @@ public sealed class RecoveringSession : IDisposable
         {
             var socket=inner.Socket;
             if(socket.Completion.IsCompleted){Fail(socket.Completion.Exception?.GetBaseException().Message??"Socket closed");return null;}
-            var clip=inner.Poll(busy,completed);
-            if(socket.Completion.IsCompleted){PlaybackInterrupted|=hadActive&&!completed;Fail("Socket closed during poll");return null;}
+            var clip=inner.Poll(busy);
+            if(socket.Completion.IsCompleted){PlaybackInterrupted|=hadActive;Fail("Socket closed during poll");return null;}
             if(socket.Ready&&socket.ReadyAge>6&&socket.AckAge>6){Fail("No pose ACK for 6 seconds");return null;}
             ConnectionStatus=socket.Status;
             if(socket.Fresh)
@@ -81,12 +81,12 @@ public sealed class RecoveringSession : IDisposable
                 if(!busy&&desiredMode!="off"&&inner.Mode=="off")
                 {
                     if(socket.SupportsBehavior)inner.SetMode(desiredMode,desiredPolicy);
-                    else {desiredMode="off";LastFailure="Engine no longer advertises behavior support";}
+                    else {desiredMode="off";LastFailure="Engine no longer advertises behavior-v2";}
                 }
             }
             return clip;
         }
-        catch(Exception e){PlaybackInterrupted|=hadActive&&!completed;Fail(e.Message);return null;}
+        catch(Exception e){PlaybackInterrupted|=hadActive;Fail(e.Message);return null;}
     }
     public bool TakePlaybackInterrupted(){bool value=PlaybackInterrupted;PlaybackInterrupted=false;return value;}
     /// <summary>Captures the latest frame at up to 20 Hz; no old frames or ACKs are replayed across attempts.</summary>
