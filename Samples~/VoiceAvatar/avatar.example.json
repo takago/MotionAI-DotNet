@@ -1,0 +1,25 @@
+{
+  "motion": {
+    "baseUrl": "http://127.0.0.1:28003/v1",
+    "apiKey": "",
+    "generationModel": "ardy",
+    "recognitionModel": "mg-motionllm-m2t",
+    "language": "auto",
+    "outputLanguage": "ja",
+    "stream": true
+  },
+  "chat": {
+    "url": "wss://localhost:18765/v1/realtime",
+    "model": "YOUR_REALTIME_PROFILE",
+    "apiKey": "",
+    "voice": "",
+    "instructions": "日本語で自然に短く応答してください．",
+    "halfDuplex": false,
+    "gatewayExtensions": true,
+    "vadThreshold": 0.45,
+    "prefixPaddingMs": 1000,
+    "silenceDurationMs": 250,
+    "speechStartMs": 64,
+    "transcriptionLanguage": "ja"
+  }
+}
