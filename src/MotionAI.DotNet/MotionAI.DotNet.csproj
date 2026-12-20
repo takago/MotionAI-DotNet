@@ -7,7 +7,7 @@
     <PackageId>MotionAI.DotNet</PackageId>
     <AssemblyName>MotionAI.DotNet</AssemblyName>
     <RootNamespace>MotionAI.DotNet</RootNamespace>
-    <Version>0.7.0</Version>
+    <Version>0.7.1</Version>
     <Authors>TAKAGO LAB</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>

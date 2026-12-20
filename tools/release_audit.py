@@ -32,6 +32,7 @@ for p in files('.','*.csproj'):
         if p.is_relative_to(root/'adapters'): need(target.is_relative_to(core),'Adapter depends on non-Core project')
     if p in (core/'MotionAI.DotNet.csproj',root/'adapters/StereoKit/MotionAI.StereoKit.csproj'):
         need(tree.findtext('.//Version')==version,str(p)+' has unexpected release version')
+need((root/'adapters/Unity/package.json.meta').is_file(),'Missing UPM package.json.meta')
 package=json.loads((root/'adapters/Unity/package.json').read_text())
 need(package['name']=='jp.takago.motionai' and package['version']==version,'UPM identity/version mismatch')
 android=ET.parse(root/'demos/StereoKit/MotionAI.StereoKit.Demo.Android/MotionAI.StereoKit.Demo.Android.csproj')

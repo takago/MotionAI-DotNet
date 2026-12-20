@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.7.1 — Unity package metadata fix
+
+- Restore the historical package.json.meta and validate the immutable UPM asset tree before publication.
+- No runtime API or protocol changes.
+
 ## v0.7.0 — Optional UniVRM / UniGLTF demo integration
 
 - Add Milo placement and offline wave playback to the optional Unity Full Demo.

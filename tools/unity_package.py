@@ -224,6 +224,16 @@ def stage_full_demo_assets(package):
     # Let UniVRM generate its own ScriptedImporter metadata for Milo.
     shutil.copy2(CORE/'samples/StereoKit/assets/README.md',models/'ASSET-NOTICE.md')
 
+def validate_package_metadata(package):
+    missing=[]
+    for p in sorted(package.rglob('*')):
+        parts=p.relative_to(package).parts
+        # Unity ignores dotfiles and folders ending in ~ (including Samples~).
+        if any(part.startswith('.') or part.endswith('~') for part in parts):continue
+        if p.name.endswith('.meta'):continue
+        if not p.with_name(p.name+'.meta').is_file():missing.append('/'.join(parts))
+    need(not missing,'Missing Unity metadata in immutable package: '+', '.join(missing))
+
 def generate():
     global UNITY
     WORK.mkdir(exist_ok=True)
@@ -237,6 +247,7 @@ def generate():
         stage_full_demo_assets(UNITY)
         stage_dlls()
         stage_notices()
+        validate_package_metadata(UNITY)
         # Never commit staged DLLs to the source tree. Existing output is generator-owned.
         backup=Path(tmp)/'previous'
         if final.exists(): final.rename(backup)
