@@ -154,6 +154,75 @@ namespace MotionAI.Editor
             if(anim.avatar==null||!anim.avatar.isValid||!anim.avatar.isHuman){SetResult(T("Animator needs a valid Humanoid Avatar.","Animatorに有効なHumanoid Avatarが必要です．"),true);return;}
             SetTarget(Undo.AddComponent<MotionPlayer>(anim.gameObject));var rig=player.GetComponent<HumanoidRig>();Undo.RecordObject(rig,"Set Animator");rig.animator=anim;EditorUtility.SetDirty(rig);EditorSceneManager.MarkSceneDirty(anim.gameObject.scene);SetResult(T("Target: ","対象：")+player.name);
         }
+        // UniVRM / UniGLTF supply imported prefab assets. Keep this optional
+        // sample independent of their assemblies and of their package versions.
+        string DemoAssetPath(string name)
+        {
+            var script=AssetDatabase.GetAssetPath(MonoScript.FromScriptableObject(this));
+            if(string.IsNullOrEmpty(script))throw new InvalidOperationException(T("Cannot locate Full Demo assets.","Full Demoの素材を見つけられません．"));
+            return Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(script)),"Models",name).Replace('\\','/');
+        }
+        static bool HasExtension(string path,string extension)=>string.Equals(Path.GetExtension(path),extension,StringComparison.OrdinalIgnoreCase);
+        GameObject InstantiateImportedModel(string path)
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode||TargetLocked)throw new InvalidOperationException(T("Stop Play Mode and active operations first.","Play Modeと実行中の処理を停止してください．"));
+            if(PrefabStageUtility.GetCurrentPrefabStage()!=null)throw new InvalidOperationException(T("Exit Prefab Mode and open a scene first.","Prefab Modeを終了し，シーンを開いてください．"));
+            var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if(!scene.IsValid()||!scene.isLoaded)throw new InvalidOperationException(T("Open a loaded scene first.","シーンを開いてください．"));
+            if(string.IsNullOrEmpty(path)||!path.StartsWith("Assets/",StringComparison.Ordinal))throw new InvalidOperationException(T("Select an imported model under Assets in the Project window.","ProjectウィンドウのAssets内にあるインポート済みモデルを選択してください．"));
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(asset==null)throw new InvalidOperationException(T("No imported model prefab. Install UniVRM (VRM 1.0 / UniGLTF), reimport the asset and check Console.","モデルのPrefabがありません．UniVRM（VRM 1.0 / UniGLTF）を導入し，素材を再インポートしてConsoleを確認してください．"));
+            var root=PrefabUtility.InstantiatePrefab(asset,scene) as GameObject;
+            if(root==null)throw new InvalidOperationException(T("Could not instantiate the imported model.","インポート済みモデルを配置できませんでした．"));
+            return root;
+        }
+        void PlaceVrm(string path,bool isMilo)
+        {
+            if(!HasExtension(path,".vrm"))throw new InvalidOperationException(T("Select a .vrm asset in Project.","Projectで.vrm素材を選択してください．"));
+            var root=InstantiateImportedModel(path);
+            MotionPlayer target;
+            try
+            {
+                var animator=root.GetComponent<Animator>();
+                if(animator==null||animator.avatar==null||!animator.avatar.isValid||!animator.avatar.isHuman)
+                    throw new InvalidOperationException(T("Imported VRM needs a valid root Humanoid Animator. Check the UniVRM import settings.","インポートしたVRMのルートに有効なHumanoid Animatorが必要です．UniVRMの設定を確認してください．"));
+                animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+                target=root.GetComponent<MotionPlayer>()??root.AddComponent<MotionPlayer>();
+                var rig=target.GetComponent<HumanoidRig>();
+                rig.animator=animator;
+                // Milo is our VRM 1.0 rest-pose demo. For other models let
+                // the user verify +Z and the T-pose before calibration.
+                if(isMilo)rig.CaptureTPose();
+                if(isMilo&&!rig.Calibrated)throw new InvalidOperationException(T("Milo T-pose calibration failed.","MiloのTポーズ記録に失敗しました．"));
+            }
+            catch
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                throw;
+            }
+            Undo.RegisterCreatedObjectUndo(root,"Place MotionAI VRM");
+            EditorSceneManager.MarkSceneDirty(root.scene);
+            Selection.activeGameObject=root;
+            SetTarget(target);
+            SetResult(isMilo?T("Milo placed and calibrated. Save the scene, then enter Play Mode.","Miloを配置しTポーズを記録しました．シーンを保存し，Play Modeを開始してください．"):T("VRM placed. Verify +Z and the T-pose, then capture it.","VRMを配置しました．+Z向きとTポーズを確認し，記録してください．"));
+        }
+        void PlaceSelectedGltf()
+        {
+            var path=AssetDatabase.GetAssetPath(Selection.activeObject);
+            if(!HasExtension(path,".glb")&&!HasExtension(path,".gltf"))throw new InvalidOperationException(T("Select an imported .glb or .gltf asset in Project.","Projectでインポート済みの.glbまたは.gltfを選択してください．"));
+            var root=InstantiateImportedModel(path);
+            Undo.RegisterCreatedObjectUndo(root,"Place MotionAI scene model");
+            EditorSceneManager.MarkSceneDirty(root.scene);
+            Selection.activeGameObject=root;
+            SetResult(T("Scene model placed. Move, rotate or scale it with Unity tools.","シーン素材を配置しました．Unityの操作ツールで移動・回転・拡縮できます．"));
+        }
+        void LoadDemoWave()
+        {
+            var asset=AssetDatabase.LoadAssetAtPath<TextAsset>(DemoAssetPath("test-wave.bytes"));
+            if(asset==null)throw new InvalidOperationException(T("Demo motion missing. Reimport the Full Demo sample.","デモモーションがありません．Full Demoを再インポートしてください．"));
+            var bytes=asset.bytes;VrmaCodec.Validate(bytes);vrma=bytes;fileName="test-wave.vrma";
+            SetResult(T("Demo wave loaded. Enter Play Mode and select Play.","サンプル動作を読み込みました．Play Modeで再生してください．"));
+        }
         void TickPendingRequest()
         {
             if(Application.isPlaying||cancel!=null){double now=EditorApplication.timeSinceStartup;if(now>=nextRepaint){nextRepaint=now+.1;Repaint();}}
@@ -416,6 +485,12 @@ namespace MotionAI.Editor
                     if(next!=player)SetTarget(next);
                     if(IsScenePlayer(player))EditorGUILayout.LabelField(T("Target remembered in Edit Mode. Save the scene to keep it after restarting Unity.","Edit Modeの再生対象を記憶します．Unity再起動後も使うにはシーンを保存してください．"),EditorStyles.wordWrappedLabel);
                     else if(EditorPrefs.HasKey(Pref("targetGlobalId"))||SessionState.GetString(Pref("targetHierarchy"),"").Length>0){Notice(T("Saved target is not in a loaded scene. Open its scene or select another target.","保存した対象が開いているシーンにありません．シーンを開くか対象を選び直してください．"));if(Button(T("Restore saved target","保存した対象を復元")))TryAutoSelectTarget();}
+                    bool canPlace=!EditorApplication.isPlayingOrWillChangePlaymode;
+                    if(Button(T("Place Milo (VRM 1.0)","Miloを配置（VRM 1.0）"),!IsScenePlayer(player),canPlace))TryAction(()=>PlaceVrm(DemoAssetPath("milo.vrm"),true));
+                    if(Button(T("Place selected VRM","選択したVRMを配置"),false,canPlace))TryAction(()=>PlaceVrm(AssetDatabase.GetAssetPath(Selection.activeObject),false));
+                    if(Button(T("Place selected GLB / glTF (scene model)","選択したGLB / glTFを配置（シーン素材）"),false,canPlace))TryAction(PlaceSelectedGltf);
+                    EditorGUILayout.LabelField(T("VRM / glTF import is provided by UniVRM / UniGLTF (optional, MIT).", "VRM / glTFの読み込み：UniVRM / UniGLTF（任意導入・MIT）"),EditorStyles.wordWrappedLabel);
+                    if(Button(T("UniVRM installation and acknowledgments","UniVRMの導入・謝辞")))Application.OpenURL("https://vrm.dev/en/univrm1/install/");
                     if(!IsScenePlayer(player))
                     {
                         if(Button(T("Create test character","テスト用人型を作成"),true,!EditorApplication.isPlayingOrWillChangePlaymode))TryAction(()=>{SetTarget(TestHumanoid.CreateForStudio());SetResult(T("Test character created.","テスト用人型を作成しました．"));});
@@ -665,6 +740,7 @@ namespace MotionAI.Editor
                 using(new EditorGUI.DisabledScope(cancel!=null))
                 {
                     if(Button(T("Open VRMA…","VRMAを開く…"),true))TryAction(()=>{var path=EditorUtility.OpenFilePanel("VRMA","","vrma");if(!string.IsNullOrEmpty(path))LoadVrma(path);});
+                    if(Button(T("Load demo wave (offline)","サンプル動作を読み込む（オフライン）")))TryAction(LoadDemoWave);
                     if(Button(T("Load bundled test motion","同梱テストモーションを読み込む")))TryAction(()=>{var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/jp.takago.motionai/package.json");if(package==null)throw new IOException("Package path unavailable");LoadVrma(Path.Combine(package.resolvedPath,"Samples~","QuickStart","test-wave.vrma"));});
                     if(Button(T("Use latest generated motion","最新の生成モーションを使用"),false,IsScenePlayer(player)&&player.LastVrma!=null)){vrma=player.LastVrma;previousPlayerVrma=vrma;fileName=T("Last motion","最新モーション");SetResult(T("Latest motion selected.","最新モーションを選択しました．"));}
                 }
