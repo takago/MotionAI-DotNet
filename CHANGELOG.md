@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.8.1 — OpenAI-compatible gateway connection
+
+- Use GET /v1/models for connection checks in Unity and StereoKit; remove the /health requirement.
+- Recommend API base URLs ending in /v1 while retaining existing URL normalization.
+- Remove HealthAsync from the shared SDK and Unity adapter (breaking API change).
+- Keep Engine defaults and WebSocket diagnostics separate; update settings, documentation and tests.
+
 ## v0.8.0 — Continuous voice sample
 
 - Add a minimal StereoKit ContinuousVoice sample for repeated spoken motion commands, with VAD, bounded audio buffering, pose-conditioned prefetch and root motion.

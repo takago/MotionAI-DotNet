@@ -8,12 +8,12 @@ var fixture=File.ReadAllBytes(path);
 var original=MotionClip.Read(fixture);
 if(args.Contains("--live"))
 {
-    string endpoint=Environment.GetEnvironmentVariable("MOTION_API_BASE_URL")??"http://127.0.0.1:28003";
+    string endpoint=Environment.GetEnvironmentVariable("MOTION_API_BASE_URL")??"http://127.0.0.1:28003/v1";
     string key=Environment.GetEnvironmentVariable("MOTION_API_KEY")??throw new Exception("Set MOTION_API_KEY for live tests.");
     bool skipTls=Environment.GetEnvironmentVariable("MOTION_SKIP_TLS_VERIFICATION")=="1";
     if(skipTls)Console.Error.WriteLine("WARNING: Engine TLS certificate verification disabled.");
     using var live=new MotionApiClient(endpoint,key,Environment.GetEnvironmentVariable("MOTION_ALLOW_INSECURE_HTTP")=="1",skipTlsVerification:skipTls);
-    Console.WriteLine(await live.HealthAsync());Console.WriteLine(await live.ModelsAsync());
+    Console.WriteLine(await live.ModelsAsync());Console.WriteLine(await live.DefaultsAsync());
     var bytes=await live.GenerateStreamAsync(new("Wave the right hand",Duration:3,Language:"en"),p=>Console.WriteLine($"{p.Type}: {p.Chunks}"));
     Console.WriteLine($"Generated: {MotionClip.Read(bytes).Duration:F2} s");
     Console.WriteLine((await live.DescribeAsync(bytes,outputLanguage:"en")).Text);
@@ -23,6 +23,8 @@ void Assert(bool ok,string name){if(!ok)throw new Exception("FAIL: "+name);Conso
 async Task Throws<T>(Func<Task> action,string name) where T:Exception
 {try{await action();}catch(T){Console.WriteLine("OK: "+name);return;}throw new Exception("FAIL: "+name);}
 Assert(MotionApiClient.NormalizeBaseUrl("https://example.test/prefix/v1/motions/generations")=="https://example.test/prefix","URL prefix");
+foreach(var suffix in new[]{"", "/v1", "/v1/motions/generations"})
+    Assert(MotionApiClient.NormalizeBaseUrl("https://example.test/prefix"+suffix)=="https://example.test/prefix","Equivalent API base URL: "+suffix);
 await Throws<ArgumentException>(()=>{using var bad=new MotionApiClient("http://example.test","key");return Task.CompletedTask;},"remote HTTP blocked");
 await Throws<ArgumentException>(()=>{using var bad=new MotionApiClient("http://example.test","key",skipTlsVerification:true);return Task.CompletedTask;},"TLS opt-out does not allow remote HTTP");
 using(var custom=new HttpClientHandler())
@@ -38,7 +40,7 @@ using var client=new MotionApiClient("https://example.test/prefix/v1","secret",h
 {
     Assert(req.Headers.Authorization?.Scheme=="Bearer"&&req.Headers.Authorization?.Parameter=="secret","Bearer header");
     string route=req.RequestUri!.AbsolutePath;
-    if(route=="/prefix/health")return Json("{\"status\":\"ok\"}");
+    if(route=="/prefix/health")throw new Exception("Unexpected health request to gateway");
     if(route=="/prefix/v1/models")return Json("{\"data\":[{\"id\":\"ardy\"}]}");
     if(route=="/prefix/v1/motions/defaults")return Json("{\"steps\":4}");
     if(route=="/prefix/v1/motions/generations")
@@ -56,7 +58,6 @@ using var client=new MotionApiClient("https://example.test/prefix/v1","secret",h
     }
     throw new Exception("Unknown route: "+route);
 }));
-Assert((await client.HealthAsync()).GetProperty("status").GetString()=="ok","health");
 Assert((await client.ModelsAsync()).GetProperty("data").GetArrayLength()==1,"models");
 Assert((await client.DefaultsAsync()).GetProperty("steps").GetInt32()==4,"defaults");
 Assert((await client.GenerateAsync(request)).SequenceEqual(fixture),"REST binary");
@@ -70,10 +71,10 @@ foreach(var broken in new[]{Sse(final),Sse("[DONE]"),Sse("{\"type\":\"error\"}")
     await Throws<IOException>(async()=>{await bad.GenerateStreamAsync(request);},"reject invalid/incomplete SSE");
 }
 using(var bad=new MotionApiClient("https://example.test","secret",handler:new Mock((r,c)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized)))))
-    await Throws<MotionHttpException>(async()=>{await bad.HealthAsync();},"HTTP error");
+    await Throws<MotionHttpException>(async()=>{await bad.ModelsAsync();},"HTTP error");
 using(var slow=new MotionApiClient("https://example.test","secret",handler:new Mock(async(r,c)=>{await Task.Delay(Timeout.Infinite,c);return Json("{}");})))
 using(var cancel=new CancellationTokenSource(50))
-    await Throws<OperationCanceledException>(async()=>{await slow.HealthAsync(cancel.Token);},"cancel pending request");
+    await Throws<OperationCanceledException>(async()=>{await slow.ModelsAsync(cancel.Token);},"cancel pending request");
 using(var fragments=new FragmentedStream(Encoding.UTF8.GetBytes("data: 日本\r\ndata: 語\r\n\r\n")))
 {
     var lines=new List<string>();await foreach(var line in SseEvents.ReadAsync(fragments))lines.Add(line);

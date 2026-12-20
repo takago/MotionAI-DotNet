@@ -1,5 +1,5 @@
 {
-  "baseUrl": "http://127.0.0.1:28003",
+  "baseUrl": "http://127.0.0.1:28003/v1",
   "apiKey": "",
   "allowInsecureRemoteHttp": false,
   "skipTlsVerification": false,

@@ -109,7 +109,6 @@ public sealed partial class MotionApiClient : IDisposable
         using var r=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,deadline.Token).ConfigureAwait(false);Check(r);
         return ParseObject(await ReadBounded(r.Content,MaxJsonBytes,deadline.Token).ConfigureAwait(false));
     }
-    public Task<JsonElement> HealthAsync(CancellationToken ct=default)=>GetJsonAsync("/health",ct);
     public Task<JsonElement> ModelsAsync(CancellationToken ct=default)=>GetJsonAsync("/v1/models",ct);
     public Task<JsonElement> DefaultsAsync(CancellationToken ct=default)=>GetJsonAsync("/v1/motions/defaults",ct);
     public static Dictionary<string,object> GenerationPayload(GenerationRequest request,bool stream)

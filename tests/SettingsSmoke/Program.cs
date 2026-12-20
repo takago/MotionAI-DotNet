@@ -32,4 +32,5 @@ Reject("""{"baseUrl":"http://engine.example"}""", false);
 Parse("""{"baseUrl":"http://engine.example","allowInsecureRemoteHttp":true}""", false);
 Parse("""{"baseUrl":"http://127.0.0.1:28003"}""", false);
 Reject("""{"baseUrl":"https://engine.example"}""" + new string(' ', EngineConnectionSettings.MaxBytes));
+if(new EngineConnectionSettings().BaseUrl!="http://127.0.0.1:28003/v1")throw new Exception("Default API base URL");
 Console.WriteLine("SettingsSmoke OK");

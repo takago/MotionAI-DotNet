@@ -64,7 +64,6 @@ namespace MotionAI
                 ct.ThrowIfCancellationRequested();if(req.result!=UnityWebRequest.Result.Success)throw new MotionHttpException(req.responseCode,ErrorMessage(req),req.method+" "+req.url);pump?.Invoke();
             }catch{if(!op.isDone)req.Abort();throw;}
         }
-        public async Task<JObject> HealthAsync(CancellationToken ct=default){using(var r=Configure(UnityWebRequest.Get(root+"/health"))){await Send(r,ct);return JObject.Parse(r.downloadHandler.text);}}
         public async Task<JObject> DefaultsAsync(CancellationToken ct=default){using(var r=Configure(UnityWebRequest.Get(root+"/v1/motions/defaults"))){await Send(r,ct);return JObject.Parse(r.downloadHandler.text);}}
         public async Task<JObject> ModelsAsync(CancellationToken ct=default){using(var r=Configure(UnityWebRequest.Get(root+"/v1/models"))){await Send(r,ct);return JObject.Parse(r.downloadHandler.text);}}
         public Uri PoseSocketUri()=>SocketUri("/v1/motions/poses/realtime");

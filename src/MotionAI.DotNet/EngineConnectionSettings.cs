@@ -6,7 +6,7 @@ namespace MotionAI.DotNet;
 public sealed class EngineConnectionSettings
 {
     public const int MaxBytes = 64 * 1024;
-    public string BaseUrl { get; set; } = "http://127.0.0.1:28003";
+    public string BaseUrl { get; set; } = "http://127.0.0.1:28003/v1";
     public string ApiKey { get; set; } = "";
     public bool AllowInsecureRemoteHttp { get; set; }
     public bool SkipTlsVerification { get; set; }

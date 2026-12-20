@@ -4,7 +4,7 @@
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用するためのオープンソース.NET SDKです．ヒューマノイドのモーション生成・認識・ストリーミング・再生，姿勢を条件とした生成，自律動作に対応します．UnityとStereoKitは描画環境に依存しない共通Coreを利用します．
 
-**v0.8.0 — 開発版・behavior-v2専用．** GitサブモジュールやAIモデルの重みは含みません．
+**v0.8.1 — 開発版・behavior-v2専用．** GitサブモジュールやAIモデルの重みは含みません．
 
 ## デモ
 
@@ -17,7 +17,7 @@
 Package Managerで **Install package from git URL** を選択し，以下を指定します．
 
 ```text
-https://github.com/takago/MotionAI-DotNet.git#upm-v0.8.0
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.8.1
 ```
 
 自作アプリにはSDKだけで十分です．配布済みUPMパッケージの利用に.NET SDKの別途導入は不要です．必要に応じてSamplesから **Quick Start**（オフライン再生）または **Full Demo** をImportします．Full Demoは Window > MotionAI > MotionAI Unity Demo から開きます．Humanoid Animator（またはEdit Modeで作成したテスト用Humanoid）を使い，Tポーズを記録してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
@@ -29,7 +29,7 @@ Full Demoでは，[UniVRM / UniGLTF](https://github.com/vrm-c/UniVRM)（MIT）�
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
-git checkout v0.8.0
+git checkout v0.8.1
 make setup
 make sample-stereokit
 make run
@@ -41,7 +41,7 @@ make run
 
 ## Engineとの接続
 
-オフラインVRMA再生にはサーバは不要です．AI機能には設定済みのEngineが必要です．自律動作・姿勢復帰にはbehavior-v2（Engine v0.16.0以降を推奨）が必要ですが，姿勢ストリームのプロトコルはv1のままです．TLS証明書検証を有効にし，APIキーをGitに登録しないでください．[統合ガイド](docs/INTEGRATION.md)，[behavior-v2](docs/BEHAVIOR-V2.md)を参照してください．
+オフラインVRMA再生にはサーバは不要です．AI機能には設定済みのEngineが必要です．API Base URLはOpenAI互換の `/v1` までを推奨します（例：`https://gateway.example/v1`）．接続確認は `/v1/models` を使用し，Engine標準設定は別途確認します．`/health` は不要です．自律動作・姿勢復帰にはbehavior-v2（Engine v0.16.0以降を推奨）が必要ですが，姿勢ストリームのプロトコルはv1のままです．TLS証明書検証を有効にし，APIキーをGitに登録しないでください．[統合ガイド](docs/INTEGRATION.md)，[behavior-v2](docs/BEHAVIOR-V2.md)を参照してください．
 
 ## SDKの開発
 

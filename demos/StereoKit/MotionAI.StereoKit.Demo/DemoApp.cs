@@ -204,14 +204,19 @@ try
         Interlocked.Exchange(ref progress,"");engineStatus=operation+"...";description="";
         job=Task.Run(async ()=>
         {
-            using var client=new MotionApiClient(endpoint,key,allowHttp,skipTlsVerification:skipTls);
+            using var client=new MotionApiClient(endpoint,key,allowHttp,requestTimeout:operation is "Check" or "Defaults" ? TimeSpan.FromSeconds(30) : null,skipTlsVerification:skipTls);
             if(operation=="Check")
             {
-                var health=await client.HealthAsync(ct);var models=await client.ModelsAsync(ct);
-                string state=health.TryGetProperty("status",out var h)?h.GetString()??"unknown":"unknown";
-                string ids=models.TryGetProperty("data",out var a)&&a.ValueKind==JsonValueKind.Array?string.Join(", ",a.EnumerateArray().Select(x=>x.GetProperty("id").GetString())):"";
-                return new JobResult($"Engine: {state}",ids);
+                var models=await client.ModelsAsync(ct);
+                if(!models.TryGetProperty("data",out var a)||a.ValueKind!=JsonValueKind.Array)
+                    throw new IOException("Endpoint reachable, but response is not a model list.");
+                string ids=string.Join(", ",a.EnumerateArray()
+                    .Where(x=>x.ValueKind==JsonValueKind.Object&&x.TryGetProperty("id",out var id)&&id.ValueKind==JsonValueKind.String)
+                    .Select(x=>x.GetProperty("id").GetString()));
+                return new JobResult($"Connected: {a.GetArrayLength()} models (generation and WebSockets not tested)",ids);
             }
+            if(operation=="Defaults")
+                return new JobResult("Engine defaults received",(await client.DefaultsAsync(ct)).ToString());
             if(operation=="Recognize")
             {
                 var result=await client.DescribeAsync(input,recModel,output,ct);
@@ -279,7 +284,7 @@ try
         if(showEngine)
         {
             UI.WindowBegin("MotionAI Engine",ref enginePanel,new Vec2(.43f,0));
-            UI.Label("Engine base URL");
+            UI.Label("API Base URL (/v1)");
             UI.PushEnabled(!ImportBusy()&&job==null&&capture==null&&session==null);
             UI.Input("engine-url",ref url);
             string keyInput=engine.ApiKey;
@@ -305,6 +310,7 @@ try
             if(engine.SkipTlsVerification)UI.Text("WARNING: TLS certificate verification disabled",TextAlign.TopLeft);
             UI.PushEnabled(!ImportBusy()&&job==null);
             if(UI.Button("Check connection"))StartJob("Check");
+            if(UI.Button("Read Engine defaults"))StartJob("Defaults");
             UI.Label("Motion prompt");UI.Input("prompt",ref prompt);
             UI.Label("Model / input language");UI.Input("model",ref model);UI.Input("language",ref language);
             UI.Label($"Duration: {duration:F1}s");UI.HSlider("duration",ref duration,.5f,20f,.5f);

@@ -4,7 +4,7 @@
 
 Open-source .NET SDK for [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). Generate, recognize, stream and replay humanoid motions, including pose-conditioned generation and autonomous behavior. Unity and StereoKit adapters share a renderer-independent Core.
 
-**v0.8.0 — early development; behavior-v2 only.** No Git submodules or AI model weights are included.
+**v0.8.1 — early development; behavior-v2 only.** No Git submodules or AI model weights are included.
 
 ## Demos
 
@@ -17,7 +17,7 @@ Milo in two environments using the shared SDK and VRM-Motion-Engine. Left: Stere
 In Package Manager, choose **Install package from git URL**:
 
 ```text
-https://github.com/takago/MotionAI-DotNet.git#upm-v0.8.0
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.8.1
 ```
 
 The SDK alone is sufficient for your application; no separate .NET SDK is needed for the published UPM package. Optionally import **Quick Start** (offline playback) or **Full Demo** under Samples. For Full Demo, open Window > MotionAI > MotionAI Unity Demo. Use a Humanoid Animator (or create a test humanoid in Edit Mode) and capture a T-pose. See the [Unity guide](adapters/Unity/README.md).
@@ -29,7 +29,7 @@ The Full Demo supports optional VRM 1.0 and GLB/glTF placement via [UniVRM / Uni
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
-git checkout v0.8.0
+git checkout v0.8.1
 make setup
 make sample-stereokit
 make run
@@ -41,7 +41,7 @@ For continuous spoken motion commands, try `make sample-voice` ([Continuous Voic
 
 ## Engine connection
 
-Offline VRMA playback needs no server. AI functions need a reachable, configured Engine. Autonomous/recovery modes require behavior-v2 (Engine v0.16.0 or later recommended); pose streaming remains protocol v1. Keep TLS verification enabled and API keys out of Git. See [integration](docs/INTEGRATION.md) and [behavior-v2](docs/BEHAVIOR-V2.md).
+Offline VRMA playback needs no server. AI functions need a reachable, configured Engine. Use an OpenAI-compatible API base URL ending in `/v1` (for example `https://gateway.example/v1`). Connection checks use `/v1/models`; Engine defaults are checked separately. No `/health` endpoint is required. Autonomous/recovery modes require behavior-v2 (Engine v0.16.0 or later recommended); pose streaming remains protocol v1. Keep TLS verification enabled and API keys out of Git. See [integration](docs/INTEGRATION.md) and [behavior-v2](docs/BEHAVIOR-V2.md).
 
 ## SDK development
 
