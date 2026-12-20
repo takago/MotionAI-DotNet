@@ -126,6 +126,7 @@ public sealed class MotionPlayer
     public MotionClip? Clip { get; private set; }
     public float Time { get; private set; }
     public bool Playing { get; private set; }
+    public bool CompletedNaturally { get; private set; }
     public bool Loop { get; set; } = true;
     public float Speed { get; set; } = 1;
     public bool RootMotion { get; set; }
@@ -134,19 +135,19 @@ public sealed class MotionPlayer
     HumanoidPose from=new(); float fadeDuration,fadeTime;
     public void Play(MotionClip clip,float fade=.3f)
     {
-        Clip=clip; Time=0; from=Current; fadeTime=0; fadeDuration=Math.Max(0,fade); Playing=true;
+        Clip=clip; Time=0; from=Current; fadeTime=0; fadeDuration=Math.Max(0,fade); CompletedNaturally=false; Playing=true;
         if(fadeDuration==0) Current=clip.Sample(0);
     }
-    public void Pause()=>Playing=false;
+    public void Pause(){if(Playing)CompletedNaturally=false;Playing=false;}
     public void Resume(){if(Clip!=null){if(Time>=Clip.Duration) Play(Clip,0);else Playing=true;}}
-    public void Stop(){Playing=false;Clip=null;Time=0;Current=new();Travel=Vector3.Zero;}
-    public void Seek(float time){if(Clip==null)return; Time=Math.Clamp(time,0,Clip.Duration);fadeTime=fadeDuration;Current=Clip.Sample(Time);}
+    public void Stop(){Playing=false;CompletedNaturally=false;Clip=null;Time=0;Current=new();Travel=Vector3.Zero;}
+    public void Seek(float time){if(Clip==null)return; CompletedNaturally=false; Time=Math.Clamp(time,0,Clip.Duration);fadeTime=fadeDuration;Current=Clip.Sample(Time);}
     public void Update(float dt)
     {
         if(!Playing || Clip==null || !PortableMath.IsFinite(dt) || dt<=0)return;
         var clip=Clip; float advance=dt*Math.Clamp(Speed,0,4); float next=Time+advance; int cycles=0;
         if(Loop && clip.Duration>0 && next>=clip.Duration){cycles=(int)(next/clip.Duration);next%=clip.Duration;}
-        else if(next>=clip.Duration){next=clip.Duration;Playing=false;}
+        else if(next>=clip.Duration){next=clip.Duration;Playing=false;CompletedNaturally=Time<clip.Duration||clip.Duration<=0;}
         var target=clip.Sample(next);
         if(RootMotion)
         {

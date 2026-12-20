@@ -81,7 +81,7 @@ public sealed class RecoveringSession : IDisposable
                 if(!busy&&desiredMode!="off"&&inner.Mode=="off")
                 {
                     if(socket.SupportsBehavior)inner.SetMode(desiredMode,desiredPolicy);
-                    else {desiredMode="off";LastFailure="Engine no longer advertises behavior-v1";}
+                    else {desiredMode="off";LastFailure="Engine no longer advertises behavior support";}
                 }
             }
             return clip;
@@ -99,6 +99,12 @@ public sealed class RecoveringSession : IDisposable
         try{long seq=++sequence;socket.Publish(capture(seq,t),seq,inner.State(busy));}
         catch(Exception e){Fail(e.Message);}
     }
-    public void RejectActive(string reason)=>inner?.RejectActive(reason);
+    public bool ConfirmStarted(BehaviorClip clip)
+    {try{return inner?.ConfirmStarted(clip)==true;}catch(Exception e){Fail(e.Message);return false;}}
+    public bool ConfirmFinished(BehaviorClip clip)
+    {try{return inner?.ConfirmFinished(clip)==true;}catch(Exception e){Fail(e.Message);return false;}}
+    public bool StopActive(BehaviorClip clip)
+    {try{return inner?.StopActive(clip)==true;}catch(Exception e){Fail(e.Message);return false;}}
+    public void RejectActive(string reason){try{inner?.RejectActive(reason);}catch(Exception e){Fail(e.Message);}}
     public void Dispose(){if(disposed)return;disposed=true;desiredMode="off";inner?.Dispose();inner=null;ConnectionStatus="Disconnected";}
 }

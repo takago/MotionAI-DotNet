@@ -7,6 +7,12 @@
 
 # Changelog
 
+## v0.4.0
+
+- Negotiate Engine behavior-v2 with v1 fallback. Separate decode/reservation, confirmed playback and terminal state; use session-scoped event sequences, pose boundaries, state sequences and receipt-based retries.
+- Distinguish natural StereoKit completion from pause/stop; report Unity playback lifecycle from the owned player. Retain reconnect and manual interruption semantics.
+- Add behavior-v2 mock transport smoke test. Build and runtime validation pending.
+
 ## v0.3.0
 
 - Shared canonical VRMA read/write and progressive stream storage, generation/SSE protocol, PCM/WAV, typed pose frames, sparse blending, standard WebSocket connector and common ACK/recovery policy.

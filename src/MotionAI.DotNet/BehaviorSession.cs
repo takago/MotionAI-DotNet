@@ -18,6 +18,20 @@ public sealed class BehaviorSession : IDisposable
     public string NextPrompt {get;private set;}="";
     public BehaviorClip? Active {get;private set;}
     Task<BehaviorClip>? pending;
+    bool started;
+    public bool ActiveStarted=>Active!=null&&started;
+    public string Phase=>ActiveStarted?"playing":Active!=null||pending!=null?"loading":"idle";
+    object? lastTerminal;
+    long stateSequence;
+    (long Revision,string Mode,string Policy,bool Busy,string? Loading,string? Playing,string Reason,object? Terminal)? previousState;
+    readonly HashSet<(string Id,long Revision)> retired=new();
+    readonly Queue<(string Id,long Revision)> retiredOrder=new();
+    void Retire(string id,long rev)
+    {
+        if(!retired.Add((id,rev)))return;
+        retiredOrder.Enqueue((id,rev));
+        if(retiredOrder.Count>256)retired.Remove(retiredOrder.Dequeue());
+    }
     string pendingId="";long pendingRevision;double pendingAt;
     readonly double ackWait;
 
@@ -38,30 +52,76 @@ public sealed class BehaviorSession : IDisposable
     public double StageAge=>stageAt<0?0:Socket.Now-stageAt;
     public event Action<JsonElement>? Message;
     public BehaviorSession(EngineSocket socket,double ackWait=.75){Socket=socket;this.ackWait=Math.Clamp(ackWait,0,1);}
-    void Reject(string id,long rev,string reason){Rejected++;LastRejection=reason;LastRejectedAckAge=Socket.AckAge;LastRejectedPoseAge=Socket.AckSampleAge;Socket.Ack(id,rev,"rejected");}
-    public void RejectActive(string reason){if(Active!=null){Reject(Active.Id,Active.Revision,reason);Active=null;}}
+    void RecordRejection(string reason){Rejected++;LastRejection=reason;LastRejectedAckAge=Socket.AckAge;LastRejectedPoseAge=Socket.AckSampleAge;}
+    void Reject(string id,long rev,string reason){RecordRejection(reason);Retire(id,rev);Socket.Ack(id,rev,"rejected");}
+    void Terminal(BehaviorClip clip,string status)
+    {
+        long seq=Socket.LastCapturedSequence;double time=Socket.Now;
+        lastTerminal=new {id=clip.Id,revision=clip.Revision,status,session_id=Socket.SessionId,pose_seq=seq,pose_time=time};
+        Retire(clip.Id,clip.Revision);Active=null;started=false;
+        Socket.Ack(clip.Id,clip.Revision,status,seq,time);
+    }
+    // A returned clip is only reserved. The host confirms after starting its actual player.
+    public bool ConfirmStarted(BehaviorClip clip)
+    {
+        if(!ReferenceEquals(Active,clip)||clip.Revision!=Revision||Socket.Completion.IsCompleted)return false;
+        if(started)return true;
+        started=true;Socket.Ack(clip.Id,clip.Revision,"started");return true;
+    }
+    public bool ConfirmFinished(BehaviorClip clip)
+    {
+        if(!ReferenceEquals(Active,clip)||clip.Revision!=Revision||(!started&&Socket.SupportsBehaviorV2))return false;
+        Terminal(clip,"finished");Finished++;return true;
+    }
+    public bool StopActive(BehaviorClip clip)
+    {
+        if(!ReferenceEquals(Active,clip))return false;
+        Terminal(clip,"stopped");return true;
+    }
+    public void RejectActive(string reason){if(Active!=null){RecordRejection(reason);Terminal(Active,"rejected");}}
 
     public void SetMode(string mode,string policy)
     {
         if(mode is not ("off" or "recovery" or "autonomous"))throw new ArgumentException("Invalid behavior mode");
-        if(mode!="off"&&!Socket.SupportsBehavior)throw new InvalidOperationException("Engine does not advertise behavior-v1");
+        if(mode!="off"&&!Socket.SupportsBehavior)throw new InvalidOperationException("Engine does not advertise behavior support");
         Interrupt();Mode=mode;Policy=policy;Status=mode;NextPrompt="";LastError="";
     }
     public void Interrupt()
     {
-        if(Active!=null){Socket.Ack(Active.Id,Active.Revision,"stopped");Active=null;}
+        if(Active!=null)Terminal(Active,"stopped");
         if(pending!=null){Reject(pendingId,pendingRevision,"mode_changed");Observe(pending);pending=null;}
         Revision++;Mode="off";BehaviorStatus=null;stageAt=-1;
+        if(Socket.SupportsBehaviorV2){Caption="";captionAt=-1;RecognitionStatus="Waiting for caption";}
     }
     static void Observe(Task task)=>_=task.ContinueWith(t=>{_=t.Exception;},TaskScheduler.Default);
-    public object? State(bool busy)=>Socket.SupportsBehavior?new {type="behavior_state",mode=Mode,policy=Policy,revision=Revision,busy=busy||Active!=null||pending!=null,playing_id=Socket.SupportsPrefetch?Active?.Id:null}:null;
+    public object? State(bool busy)
+    {
+        if(!Socket.SupportsBehavior)return null;
+        bool occupied=busy||Active!=null||pending!=null;
+        if(!Socket.SupportsBehaviorV2)return new {type="behavior_state",mode=Mode,policy=Policy,revision=Revision,busy=occupied,playing_id=Socket.SupportsPrefetch?Active?.Id:null};
+        string? loading=Phase=="loading"?(Active?.Id??pendingId):null;
+        string? playing=ActiveStarted?Active?.Id:null;
+        string reason=loading!=null?"engine_loading":playing!=null?"engine_playback":busy?"other_motion":"";
+        var key=(Revision,Mode,Policy,occupied,loading,playing,reason,lastTerminal);
+        if(previousState==null||!previousState.Value.Equals(key)){stateSequence++;previousState=key;}
+        return new {type="behavior_state",mode=Mode,policy=Policy,revision=Revision,busy=occupied,
+            state_seq=stateSequence,client_phase=Phase,loading_id=loading,playing_id=playing,busy_reason=reason,last_terminal=lastTerminal};
+    }
     public BehaviorClip? Poll(bool busy,bool completed)
     {
-        if(Active!=null&&completed){Socket.Ack(Active.Id,Active.Revision,"finished");Active=null;Finished++;}
+        if(Active!=null&&completed)
+        {
+            // Preserve the old Poll completion API for v1; v2 requires explicit start.
+            if(!ConfirmFinished(Active))RejectActive("completion_without_start");
+        }
         foreach(var j in Socket.Drain())
         {
             string type=EngineSocket.Text(j,"type");Message?.Invoke(j);
-            if(type=="caption"){Caption=EngineSocket.Text(j,"text");captionAt=Socket.Now;RecognitionStatus="Caption received";}
+            if(type=="caption")
+            {
+                if(!Socket.SupportsBehaviorV2||!j.TryGetProperty("revision",out var captionRevision)||captionRevision.TryGetInt64(out long cr)&&cr==Revision)
+                {Caption=EngineSocket.Text(j,"text");captionAt=Socket.Now;RecognitionStatus="Caption received";}
+            }
             if(type=="recognition_error"){RecognitionStatus=EngineSocket.Text(j,"detail");LastError="recognition: "+RecognitionStatus;}
             if(type is "behavior_status" or "behavior_error")
             {
@@ -72,7 +132,7 @@ public sealed class BehaviorSession : IDisposable
             }
             if(type!="behavior_motion")continue;
             string id=EngineSocket.Text(j,"id");long rev=j.GetProperty("revision").GetInt64();if(id.Length==0)throw new IOException("Missing behavior motion id");
-            if(Active?.Id==id||pending!=null&&pendingId==id)continue;
+            if(retired.Contains((id,rev))||Active?.Id==id&&Active.Revision==rev||pending!=null&&pendingId==id&&pendingRevision==rev)continue;
             if(!Socket.Ready||Mode=="off"||rev!=Revision||busy||Active!=null||pending!=null){Reject(id,rev,"mode_revision_or_player_busy");continue;}
             string encoded=EngineSocket.Text(j,"vrma"),prompt=EngineSocket.Text(j,"prompt");pendingId=id;pendingRevision=rev;pendingAt=Socket.Now;deferred=false;
             pending=Task.Run(()=>{if(encoded.Length>11184812)throw new IOException("Behavior motion too large");var bytes=Convert.FromBase64String(encoded);if(bytes.Length>8*1024*1024)throw new IOException("Behavior motion too large");return new BehaviorClip(id,rev,prompt,MotionClip.Read(bytes,"behavior.vrma"),bytes);});
@@ -86,7 +146,7 @@ public sealed class BehaviorSession : IDisposable
         {Reject(pendingId,pendingRevision,decision==2?"pose_ack_stale":"mode_revision_or_player_busy");Observe(pending);pending=null;return null;}
         if(decision==0){if(!deferred){Deferred++;deferred=true;}return null;}
         if(!pending.IsCompleted)return null;
-        try{Active=pending.GetAwaiter().GetResult();Accepted++;if(deferred)Recovered++;return Active;}
+        try{Active=pending.GetAwaiter().GetResult();started=false;Accepted++;if(deferred)Recovered++;return Active;}
         catch(Exception e){Status=e.Message;Reject(pendingId,pendingRevision,"invalid_motion: "+e.Message);return null;}
         finally{pending=null;}
     }

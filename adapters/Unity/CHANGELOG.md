@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.0
+
+- Confirm owned playback start and natural completion through the shared behavior-v2 coordinator; preserve v1 fallback. Unity runtime validation pending.
+
 ## v0.3.0 (integrated SDK; follows the standalone Unity v0.4.7 series)
 
 - Adopt MotionAI-DotNet for canonical VRMA and progressive playback, VRMA export, typed pose frames, generation/SSE, live pose recovery and behavior state. No full keyframe copies in normal playback and no Newtonsoft round-trip for internal pose/SSE paths. Preserve Unity MonoBehaviour, native UnityWebRequest/microphone/Animator integration and public editing APIs.

@@ -28,6 +28,7 @@ test: build demo sample
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/VoiceSmoke
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/SettingsSmoke
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/RecoverySmoke -- "$$VRMA"
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/BehaviorV2Smoke -- "$$VRMA"
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/UnityBridgeSmoke -- "$$VRMA"
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.Smoke -- "$$VRM" "$$VRMA"
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.ApiSmoke -- "$$VRMA"

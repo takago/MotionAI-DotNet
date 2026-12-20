@@ -73,7 +73,7 @@ namespace MotionAI
         internal Task<System.Net.WebSockets.WebSocket> ConnectSocketAsync(bool voice,CancellationToken ct)
         {return EngineWebSocket.ConnectAsync(voice?VoiceSocketUri():PoseSocketUri(),token,VerifyTlsCertificate,ct);}
         internal MotionAI.DotNet.EngineSocket CreatePoseSocket(bool recognize,string model,string output,double window,double hop,double ackTimeout)
-            =>new MotionAI.DotNet.EngineSocket(root,token,AllowInsecureRemoteHttp,!VerifyTlsCertificate,recognize,model,output,window,hop,ackTimeout,(uri,key,skip,ct)=>EngineWebSocket.ConnectAsync(uri,key,!skip,ct));
+            =>new MotionAI.DotNet.EngineSocket(root,token,AllowInsecureRemoteHttp,!VerifyTlsCertificate,recognize,model,output,true,window,hop,ackTimeout,(uri,key,skip,ct)=>EngineWebSocket.ConnectAsync(uri,key,!skip,ct));
         // No microphone, avatar or pose data needed for a ready-message probe.
         public async Task<JObject> CheckWebSocketAsync(bool voice,CancellationToken ct=default)
         {

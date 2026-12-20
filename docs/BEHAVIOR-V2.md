@@ -1,0 +1,9 @@
+# Behavior v2 (experimental)
+
+The bundled Unity and StereoKit adapters in MotionAI-DotNet v0.4.0 request `behavior_version: 2` at pose-session start. Engine v0.15.0 advertises `behavior-v2`; older Engines fall back to v1. The pose protocol remains version 1. Existing external hosts using the original EngineSocket constructor keep v1 semantics; opt in with the new `behaviorV2: true` overload after implementing the explicit lifecycle API.
+
+- Decode/reservation is loading, not playback. Hosts call `ConfirmStarted(clip)` after the player accepts the exact offered clip, and `ConfirmFinished(clip)` only on natural completion. Use `StopActive(clip)` for interruption and `RejectActive(reason)` on failure. `Poll(busy, completed)` is retained, but v2 hosts must confirm start first. The Unity and StereoKit demos use the explicit lifecycle API.
+- The terminal boundary uses the last captured pose sequence and the current session stopwatch time. The next pose sample is strictly later. State snapshots have monotonic `state_seq`; lifecycle messages retain their `event_seq` until the Engine acknowledges receipt. They are never carried across connections.
+- Temporary busy conditions do not increment revision. A mode/policy change or manual interruption invalidates the old clip; a reconnect owns a fresh socket, revision and queues. Generation, voice, TLS and native XR integration are unchanged.
+
+Validation commands: `make test`, or run the `tests/BehaviorV2Smoke` and `tests/RecoverySmoke` projects with a valid VRMA. `RecoverySmoke -- <wave.vrma> --v2-fallback` additionally exercises a v2-capable host against a v1-only Engine. The new smoke test covers negotiation, loading vs playing, dropped event receipts, duplicate delivery, terminal boundaries and natural completion. Run Unity Full Demo and StereoKit/Android against both Engine v0.14.8 and v0.15.0 before release. Build and runtime tests were not executed in the patch authoring environment.

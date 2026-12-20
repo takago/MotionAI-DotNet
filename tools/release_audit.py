@@ -21,9 +21,9 @@ for p in files('.','*.csproj'):
         need(target.is_relative_to(root) and target.is_file(),str(p)+' has an invalid ProjectReference: '+str(target))
         if p.is_relative_to(root/'adapters'): need(target.is_relative_to(core),'Adapter depends on non-Core project')
     if p in (core/'MotionAI.DotNet.csproj',root/'adapters/StereoKit/MotionAI.StereoKit.csproj'):
-        need(tree.findtext('.//Version')=='0.3.0',str(p)+' has unexpected release version')
+        need(tree.findtext('.//Version')=='0.4.0',str(p)+' has unexpected release version')
 package=json.loads((root/'adapters/Unity/package.json').read_text())
-need(package['name']=='jp.takago.motionai' and package['version']=='0.3.0','UPM identity/version mismatch')
+need(package['name']=='jp.takago.motionai' and package['version']=='0.4.0','UPM identity/version mismatch')
 need(set(package['dependencies'])=={'com.unity.nuget.newtonsoft-json'},'Unexpected Unity package dependencies')
 for x in package['samples']:
     src=x['path'].replace('Samples~/','')

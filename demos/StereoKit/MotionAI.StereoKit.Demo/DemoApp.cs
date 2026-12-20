@@ -119,7 +119,7 @@ try
         try{Disconnect();
             string endpoint=url,key=engine.ApiKey,recModel=detailed?"mg-motionllm-m2dt":"mg-motionllm-m2t",output=outputLanguage;
             bool rec=recognize,allowHttp=engine.AllowInsecureRemoteHttp,skipTls=engine.SkipTlsVerification;
-            session=new RecoveringSession(()=>new EngineSocket(endpoint,key,allowHttp,skipTls,rec,recModel,output),rec);
+            session=new RecoveringSession(()=>new EngineSocket(endpoint,key,allowHttp,skipTls,rec,recModel,output,true),rec);
             sessionStatus=session.ConnectionStatus;}
         catch(Exception e){sessionStatus=e.Message;Console.Error.WriteLine(e);}
     }
@@ -153,9 +153,18 @@ try
         if(session==null)return;
         try
         {
-            var result=session.Poll(job!=null||capture!=null||player.Playing,session.Active!=null&&!player.Playing);
+            if(session.Active is { } active && (!ReferenceEquals(player.Clip,active.Clip)||!player.Playing))
+            {
+                if(ReferenceEquals(player.Clip,active.Clip)&&player.CompletedNaturally)session.ConfirmFinished(active);
+                else session.StopActive(active);
+            }
+            var result=session.Poll(job!=null||capture!=null||player.Playing,false);
             if(session.TakePlaybackInterrupted())player.Pause();
-            if(result!=null){clip=result.Clip;motionBytes=result.Bytes;loop=false;player.Loop=false;player.Play(clip);status=result.Prompt;}
+            if(result!=null)
+            {
+                try{clip=result.Clip;motionBytes=result.Bytes;loop=false;player.Loop=false;player.Play(clip);if(!session.ConfirmStarted(result))player.Pause();status=result.Prompt;}
+                catch(Exception e){session.RejectActive("playback: "+e.Message);player.Pause();status=e.Message;}
+            }
             sessionStatus=session.ConnectionStatus;
         }
         catch(Exception e){Disconnect();sessionStatus=e.Message;Console.Error.WriteLine(e);}
@@ -163,6 +172,9 @@ try
     void PublishSession()
     {
         if(session==null)return;
+        // Called after player.Update and avatar.Apply: use the actual final-pose boundary.
+        if(session.Active is { } active && ReferenceEquals(player.Clip,active.Clip)&&player.CompletedNaturally)
+            session.ConfirmFinished(active);
         session.Publish((seq,t)=>avatar.CaptureFrame(seq,t,player.Travel),job!=null||capture!=null||player.Playing);
         if(session.TakePlaybackInterrupted())player.Pause();
     }

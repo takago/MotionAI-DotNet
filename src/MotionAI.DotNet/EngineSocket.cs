@@ -10,6 +10,7 @@ public sealed class EngineSocket : IDisposable
 {
     WebSocket socket=null!;
     readonly double ackTimeout;
+    readonly bool behaviorV2Requested;
     readonly Func<Uri,string,bool,CancellationToken,Task<WebSocket>> connect;
     double capturedAt=-1; long sentCount;
     public long SentCount=>Interlocked.Read(ref sentCount);
@@ -20,6 +21,11 @@ public sealed class EngineSocket : IDisposable
     readonly CancellationTokenSource life=new();
     readonly ConcurrentQueue<(JsonElement Json,double At)> incoming=new();
     readonly ConcurrentQueue<byte[]> controls=new();
+    // Session-scoped reliable controls. Only the transmitter sends WebSocket messages.
+    readonly SortedDictionary<long,(byte[] Bytes,double SentAt)> reliable=new();
+    long eventSequence;
+    public int PendingBehaviorEvents {get {lock(gate)return reliable.Count;}}
+    public long LastCapturedSequence {get {lock(gate)return frameSeq;}}
     readonly object gate=new();
     readonly Queue<double> sentTimes=new();
     int disposed;
@@ -36,6 +42,7 @@ public sealed class EngineSocket : IDisposable
     public bool Ready {get;private set;}
     public string? SessionId {get;private set;}
     public bool SupportsBehavior {get;private set;}
+    public bool SupportsBehaviorV2 {get;private set;}
     public bool SupportsPrefetch {get;private set;}
     public string Status {get;private set;}="Connecting";
     double ackAt=-100,ackSample=-100;long ackSeq=-1;
@@ -59,11 +66,15 @@ public sealed class EngineSocket : IDisposable
         try{await ws.ConnectAsync(uri,ct).ConfigureAwait(false);return ws;}
         catch{ws.Dispose();throw;}
     }
+    // Preserve the v0.3 constructor for external hosts which still use the v1 lifecycle API.
     public EngineSocket(string url,string key,bool allowHttp,bool skipTls,bool recognize,string model,string output,double window=4,double hop=2,double ackTimeout=1.25,Func<Uri,string,bool,CancellationToken,Task<WebSocket>>? connect=null)
+        :this(url,key,allowHttp,skipTls,recognize,model,output,false,window,hop,ackTimeout,connect){}
+    public EngineSocket(string url,string key,bool allowHttp,bool skipTls,bool recognize,string model,string output,bool behaviorV2,double window=4,double hop=2,double ackTimeout=1.25,Func<Uri,string,bool,CancellationToken,Task<WebSocket>>? connect=null)
     {
+        behaviorV2Requested=behaviorV2;
         this.ackTimeout=Math.Clamp(ackTimeout,.5,3);this.connect=connect??ConnectStandardAsync;
         var address=Address(url,"/v1/motions/poses/realtime",allowHttp);
-        Completion=Task.Run(()=>Run(address,key,skipTls,new {type="start",version=1,recognize,window,hop,model,output_language=output}));
+        Completion=Task.Run(()=>Run(address,key,skipTls,behaviorV2Requested?(object)new {type="start",version=1,behavior_version=2,recognize,window,hop,model,output_language=output}:new {type="start",version=1,recognize,window,hop,model,output_language=output}));
     }
     static byte[] Encode(object value){var bytes=value is JsonElement element?System.Text.Encoding.UTF8.GetBytes(element.GetRawText()):JsonSerializer.SerializeToUtf8Bytes(value);if(bytes.Length>32768)throw new IOException("Pose message too large");return bytes;}
     public void Publish(object pose,long sequence,object? behavior)
@@ -76,8 +87,38 @@ public sealed class EngineSocket : IDisposable
         if(double.IsNaN(sample)||double.IsInfinity(sample)||sample<0||sample>Now)throw new ArgumentException("Invalid pose sample time");
         lock(gate){frame=bytes;frameAt=Now;capturedAt=frameAt;frameSeq=sequence;frameSample=sample;state=next;stateAt=Now;}
     }
-    public void Ack(string id,long revision,string status)
-    {if(controls.Count>=64)throw new IOException("Control queue full");controls.Enqueue(Encode(new {type="behavior_ack",id,revision,status}));}
+    public void Ack(string id,long revision,string status)=>Ack(id,revision,status,LastCapturedSequence,Now);
+    public void Ack(string id,long revision,string status,long poseSeq,double poseTime)
+    {
+        if(Completion.IsCompleted)return;
+        if(!SupportsBehaviorV2)
+        {
+            if(status=="started")return;
+            if(controls.Count>=64)throw new IOException("Control queue full");
+            controls.Enqueue(Encode(new {type="behavior_ack",id,revision,status}));return;
+        }
+        lock(gate)
+        {
+            if(reliable.Count>=64)throw new IOException("Behavior event receipt queue full");
+            long seq=++eventSequence;
+            reliable.Add(seq,(Encode(new {type="behavior_ack",id,revision,status,event_seq=seq,pose_seq=poseSeq,pose_time=poseTime}),-100));
+        }
+    }
+    async Task TransmitReliable(CancellationToken ct)
+    {
+        List<byte[]> due=new();
+        lock(gate)
+        {
+            if(reliable.Count==0)return;
+            double now=Now;
+            foreach(var seq in reliable.Keys.ToArray())
+            {
+                var item=reliable[seq];if(now-item.SentAt<.4)continue;
+                reliable[seq]=(item.Bytes,now);due.Add(item.Bytes);
+            }
+        }
+        foreach(var bytes in due)await Send(bytes,ct);
+    }
     async Task Send(byte[] bytes,CancellationToken ct)=>await socket.SendAsync(new ArraySegment<byte>(bytes),WebSocketMessageType.Text,true,ct);
     async Task Run(Uri uri,string key,bool skipTls,object hello)
     {
@@ -98,6 +139,7 @@ public sealed class EngineSocket : IDisposable
             while(controls.TryDequeue(out var c))await Send(c,ct);
             byte[]? f,s;double fa,sa,sample;long seq;lock(gate){f=frame;fa=frameAt;seq=frameSeq;sample=frameSample;frame=null;s=state;sa=stateAt;}
             if(f!=null&&Now-fa<.5){lock(gate){while(transmittedOrder.Count>0&&(Now-transmittedOrder.Peek().Sample>10||transmittedOrder.Count>=1024))transmitted.Remove(transmittedOrder.Dequeue().Sequence);transmitted[seq]=sample;transmittedOrder.Enqueue((seq,sample));}await Send(f,ct);Interlocked.Increment(ref sentCount);lock(gate){var at=Now;sentTimes.Enqueue(at);PruneSent(at);}}
+            await TransmitReliable(ct);
             if(s!=null&&Now-sa<.75&&(Now-lastState>=.4||previous==null||!previous.AsSpan().SequenceEqual(s))){await Send(s,ct);lastState=Now;previous=s;}
             await Task.Delay(10,ct);
         }
@@ -124,7 +166,9 @@ public sealed class EngineSocket : IDisposable
                 case "ready":
                     if(j.GetProperty("version").GetInt32()!=1)throw new IOException("Unsupported pose protocol");
                     readyAt=Now;SessionId=Text(j,"session_id");if(SessionId.Length==0)throw new IOException("Missing session ID");Ready=!Completion.IsCompleted;Status="Connected";
-                    if(j.TryGetProperty("features",out var a)){var features=a.EnumerateArray().Select(x=>x.GetString()).ToArray();SupportsBehavior=features.Contains("behavior-v1");SupportsPrefetch=features.Contains("behavior-prefetch-v1");}break;
+                    if(j.TryGetProperty("features",out var a)){var features=a.EnumerateArray().Select(x=>x.GetString()).ToArray();SupportsBehaviorV2=behaviorV2Requested&&features.Contains("behavior-v2");SupportsBehavior=SupportsBehaviorV2||features.Contains("behavior-v1");SupportsPrefetch=features.Contains("behavior-prefetch-v1");}break;
+                case "behavior_ack_received":
+                    if(SupportsBehaviorV2&&j.TryGetProperty("event_seq",out var receipt)&&receipt.TryGetInt64(out long eventSeq)){lock(gate)reliable.Remove(eventSeq);}break;
                 case "pose_ready":
                     if(Ready&&Text(j,"session_id")==SessionId){long seq=j.GetProperty("seq").GetInt64();double t=j.GetProperty("time").GetDouble();double sentAt;bool known;lock(gate)known=transmitted.TryGetValue(seq,out sentAt);if(known&&seq>ackSeq&&t>=0&&t<=item.At&&Math.Abs(t-sentAt)<.001){ackAt=item.At;ackSample=sentAt;ackSeq=seq;}}break;
                 case "error":throw new IOException("Engine pose protocol error: "+Text(j,"detail"));
