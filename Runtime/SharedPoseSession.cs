@@ -20,7 +20,7 @@ namespace MotionAI
         Core.BehaviorSession Behavior=>session?.Behavior;
         Core.EngineSocket Socket=>session?.Socket;
         MotionPlayer player; HumanoidRig activeRig; Animator activeAnimator; Avatar activeAvatar;
-        int calibrationRevision; Vector3 origin; Quaternion basis; bool ownsMotion,completed,sessionRecognizes;
+        int calibrationRevision; Vector3 origin; Quaternion basis; bool ownsMotion,sessionRecognizes;
         TaskCompletionSource<bool> lifetime;
         public BehaviorMode mode=>session?.Mode=="autonomous"?BehaviorMode.Autonomous:session?.Mode=="recovery"?BehaviorMode.Recovery:BehaviorMode.Off;
         public string Policy {get;private set;}="";
@@ -59,9 +59,14 @@ namespace MotionAI
         void Awake(){player=GetComponent<MotionPlayer>();player.ManualMotionRequested+=Manual;player.PlaybackFinished+=Finished;}
         void OnDisable()=>Disconnect();
         void OnDestroy(){Disconnect();if(player!=null){player.ManualMotionRequested-=Manual;player.PlaybackFinished-=Finished;}}
-        void Finished(){if(ownsMotion)completed=true;}
-        void StopOwned(){if(!ownsMotion)return;ownsMotion=false;completed=false;player.StopEngineMotion();}
-        void Manual(){if(session==null)return;session.Interrupt();ownsMotion=false;completed=false;Policy="";LastModeChange="manual_motion_or_stop";}
+        void Finished()
+        {
+            if(!ownsMotion)return;
+            ownsMotion=false;var current=session;var clip=current?.Active;
+            if(clip!=null&&!current.ConfirmFinished(clip)&&ReferenceEquals(current.Active,clip))current.RejectActive("completion_without_start");
+        }
+        void StopOwned(){if(!ownsMotion)return;ownsMotion=false;player.StopEngineMotion();}
+        void Manual(){if(session==null)return;session.Interrupt();ownsMotion=false;Policy="";LastModeChange="manual_motion_or_stop";}
         public void SetBehavior(BehaviorMode value,string policy="")
         {
             if(session==null)throw new InvalidOperationException("Connect pose session first");
@@ -96,11 +101,18 @@ namespace MotionAI
             {
                 if(activeRig==null||activeRig.CalibrationRevision!=calibrationRevision||activeAnimator==null||activeRig.animator!=activeAnimator||activeAnimator.avatar!=activeAvatar){Disconnect();Status="Avatar changed; reconnect pose session";return;}
                 var current=session;
-                bool finished=completed;completed=false;if(finished)ownsMotion=false;
-                var clip=current.Poll(player.IsBusy,finished);
+                var clip=current.Poll(player.IsBusy,false);
                 if(session!=current)return;
                 if(current.TakePlaybackInterrupted())StopOwned();
-                if(clip!=null){try{player.PlayEngineClip(clip.Clip,clip.Bytes,clip.Prompt);ownsMotion=true;}catch(Exception e){current.RejectActive("playback: "+e.Message);Failed?.Invoke(e.Message);}}
+                if(clip!=null)
+                {
+                    try
+                    {
+                        ownsMotion=true;player.PlayEngineClip(clip.Clip,clip.Bytes,clip.Prompt);
+                        if(!ownsMotion||!current.ConfirmStarted(clip))StopOwned();
+                    }
+                    catch(Exception e){current.RejectActive("playback: "+e.Message);StopOwned();Failed?.Invoke(e.Message);}
+                }
                 current.Publish((seq,t)=>activeRig.CaptureWireFrame(seq,t,origin,basis),player.IsBusy);
                 Status=current.ConnectionStatus;
             }
