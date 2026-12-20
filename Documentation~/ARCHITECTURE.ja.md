@@ -17,13 +17,13 @@ SSEの途中チャンク再生は実験機能です．FusionVRM v0.43.0に合わ
 1. MotionAI Unity Demoで接続URLと通常のモーションキーを設定します．管理者キーは不要です．入力言語 `auto`，出力言語 `ja` が既定です．日本語生成にはEngine側でMotion LLMが設定済みであることが必要です．英語で試す場合は `en` を指定してください．旧Engineとの通信は未検証です．
 2. Play Modeで対象を選び，必要ならTポーズを事前に記録します．「姿勢セッションを接続」を押すと22ボーンと取得可能な指・目・顎の現在姿勢を既定20 Hzで送ります．連続認識は初期OFFです．利用する場合は接続前にチェックしてください．接続先，モデル，認識設定を変える場合は切断して再接続します．
 3. 「現在の姿勢から生成する」を有効にして生成すると，新鮮なACKがある場合に `session_id` を指定します．接続前やACKが古い場合は従来の明示姿勢を使います．現在姿勢を自動選択する生成では，セッション期限切れによるHTTP 409の場合に一度だけ明示姿勢に切り替えて再送します．明示的な開始姿勢では水平移動を除き，目標姿勢では水平成分を保持します．連続生成の先読みには先行クリップの予測終端姿勢を優先します．
-4. 連続認識を有効にして接続し，Engineが `behavior-v1` を通知した場合，自律モードを適用できます．Recovery（立位復帰）またはAutonomous（自律行動）と行動指針を選択します．Engineが準備したVRMAを一回再生し，完了ACKを返します．`playing_id` を通知してEngine側の先読みを利用します．手動再生や停止は自律モードをOFFにします．行動の質と連続性はEngine側の推論や実際の姿勢に依存します．
+4. 連続認識を有効にして接続し，Engineが `behavior-v2` を通知した場合，自律モードを適用できます．Recovery（立位復帰）またはAutonomous（自律行動）と行動指針を選択します．Engineが準備したVRMAを一回再生し，完了ACKを返します．`playing_id` を通知してEngine側の先読みを利用します．手動再生や停止は自律モードをOFFにします．行動の質と連続性はEngine側の推論や実際の姿勢に依存します．
 5. 「音声ファイルからVRMAを生成」はWAVファイルをEngineのVoice APIに送ります．生成したVRMAを既存の再生・保存ボタンで扱います．マイク連続入力はモーションタブの音声モードで利用できます．映像キャプチャは未実装です．
 
 セッションはキャラクターごとに独立します．座標は接続時のルート位置・方向を基準にし，腰の高さ0.9 mに正規化します．不足する任意ボーンは近傍から近似します．ユニフォームスケールの標準Humanoidを想定しており，回転軸・ルート移動・認識精度は実機検証が必要です．WebSocketはネイティブ環境向けでWebGLは対象外です．切断時には自動再接続しません．モーションの生成と認識用に通常のAPIキーだけを使用し，管理設定はEngineのWebUIで行ってください．
 
 - [共通姿勢仕様](https://github.com/takago/VRM-Motion-Engine/blob/main/docs/pose-stream-v1.md)
-- [自律モーション仕様](https://github.com/takago/VRM-Motion-Engine/blob/main/docs/behavior-v1.md)
+- [自律モーション仕様](https://github.com/takago/VRM-Motion-Engine/blob/main/docs/behavior-v2.md)
 - [REST API](https://github.com/takago/VRM-Motion-Engine/blob/main/docs/api.md)
 
 
