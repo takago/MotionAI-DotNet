@@ -7,7 +7,7 @@ VOICE_SAMPLE := samples/StereoKit/ContinuousVoice/ContinuousVoice.csproj
 VOICE_CONFIG ?= engine.json
 MIC ?= default
 export VOICE_CONFIG MIC
-ASSETS := samples/StereoKit/assets
+ASSETS := samples/Shared/assets
 VRM ?= $(ASSETS)/milo.vrm
 VRMA ?= $(ASSETS)/wave.vrma
 ANDROID_HOME ?= $(HOME)/Android/Sdk
@@ -33,6 +33,7 @@ sample-voice: sdk-check
 test: sdk-check
 	"$(DOTNET)" build MotionAI-DotNet.slnx -c "$(CONFIGURATION)"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/VoiceSmoke
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/UChatSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/SettingsSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/RecoverySmoke -- "$$VRMA"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/BehaviorV2Smoke -- "$$VRMA"
@@ -71,3 +72,5 @@ doctor-android: doctor
 	@test -d "$$ANDROID_HOME"
 help:
 	@printf '%s\n' 'make setup | build | test | unity | stereokit | sample | demo | run | xr | sample-stereokit | sample-voice' 'make audit | pack | release (local packages only) | apk' 'make unity-audit UNITY_PROJECT=/path/to/project' 'make setup-android; make android-deps ACCEPT_ANDROID_LICENSES=yes (after license review)' 'make doctor | doctor-android | clean'
+
+include mk/voiceavatar.mk

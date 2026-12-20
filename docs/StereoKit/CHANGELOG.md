@@ -1,5 +1,12 @@
 > Migrated reference from the former StereoKit repository. Use the root README and Makefile for current build instructions.
 
+## v0.9.0 — development
+
+- Organize shared code by Motion, Audio, UChat and Avatar while preserving existing APIs.
+- Add experimental Realtime chat, streamed audio, motion tools and VoiceAvatar examples.
+- No new native AEC dependency. Hardware and interoperability checks are required before release.
+
+
 # Changelog
 
 ## v0.8.4-dev

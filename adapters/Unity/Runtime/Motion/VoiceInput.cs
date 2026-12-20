@@ -31,7 +31,8 @@ namespace MotionAI
                          FrameSamples=MotionAI.DotNet.VoicePcmEncoder.FrameSamples,
                          FrameBytes=MotionAI.DotNet.VoicePcmEncoder.FrameBytes;
         readonly MotionAI.DotNet.VoicePcmEncoder inner;
-        public VoicePcmEncoder(int sourceRate,int channels){inner=new MotionAI.DotNet.VoicePcmEncoder(sourceRate,channels);}
+        public VoicePcmEncoder(int sourceRate,int channels):this(sourceRate,channels,Rate){}
+        public VoicePcmEncoder(int sourceRate,int channels,int targetRate){inner=new MotionAI.DotNet.VoicePcmEncoder(sourceRate,channels,targetRate);}
         public void Feed(float[] data,Action<byte[]> emit)=>inner.Feed(data,emit);
         public static byte[] Wav(byte[] pcm)=>MotionAI.DotNet.VoicePcmEncoder.Wav(pcm);
     }
@@ -75,13 +76,13 @@ namespace MotionAI
     // Unity microphone APIs must be called from the Unity main thread (Play Mode).
     sealed class MicrophoneCapture:IDisposable
     {
-        readonly string device; readonly int requestedRate;
+        readonly string device; readonly int requestedRate,targetRate;
         AudioClip clip; VoicePcmEncoder encoder; int position,writePosition,safetySamples; bool started;
         double lastPoll,lastAdvance; readonly System.Diagnostics.Stopwatch clock=System.Diagnostics.Stopwatch.StartNew();
         public float Level {get;private set;}
         float peakEver,rms;long capturedSamples;
         public VoiceCaptureStats Snapshot(VoiceFrameBuffer buffer=null)=>new VoiceCaptureStats{Device=device??"System default",SampleRate=clip.frequency,Channels=clip.channels,CapturedSamples=capturedSamples,Level=Level,Peak=peakEver,Rms=rms,WritePosition=writePosition,BufferSamples=clip.samples,NetworkActive=buffer!=null,SentFrames=buffer?.Sent??0,QueuedFrames=buffer?.Count??0};
-        public MicrophoneCapture(string device,int requestedRate){this.device=string.IsNullOrEmpty(device)?null:device;this.requestedRate=requestedRate;}
+        public MicrophoneCapture(string device,int requestedRate,int targetRate=16000){this.device=string.IsNullOrEmpty(device)?null:device;this.requestedRate=requestedRate;this.targetRate=targetRate;}
         public async Task StartAsync(CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
@@ -92,7 +93,7 @@ namespace MotionAI
             Microphone.GetDeviceCaps(device,out int min,out int max);
             int rate=SelectRate(requestedRate,AudioSettings.outputSampleRate,min,max);
             clip=Microphone.Start(device,true,8,rate);if(clip==null)throw new IOException("Microphone could not start at "+rate+" Hz; try a different capture rate/device and check Unity Audio settings");started=true;
-            encoder=new VoicePcmEncoder(clip.frequency,clip.channels);
+            encoder=new VoicePcmEncoder(clip.frequency,clip.channels,targetRate);
             safetySamples=Math.Max(1,clip.frequency*40/1000); // keep a short distance from the native write head
             double deadline=clock.Elapsed.TotalSeconds+5;
             while(true){ct.ThrowIfCancellationRequested();writePosition=Microphone.GetPosition(device);if(writePosition>=safetySamples&&writePosition<clip.samples)break;if(clock.Elapsed.TotalSeconds>deadline)throw new TimeoutException("Microphone write position did not advance at "+rate+" Hz; check device, Unity Audio, Play Mode pause/focus and permissions");await Task.Delay(20,ct);}

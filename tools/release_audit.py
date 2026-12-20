@@ -56,7 +56,7 @@ for p in files('.','*.md'):
         if re.match(r'https?://|#|mailto:',link):continue
         target=link.split('#')[0]
         need(not target or (p.parent/target).exists(),'Broken documentation link: '+str(p)+': '+link)
-b=(root/'samples/StereoKit/assets/milo.vrm').read_bytes()
+b=(root/'samples/Shared/assets/milo.vrm').read_bytes()
 n=struct.unpack_from('<I',b,12)[0]
 meta=json.loads(b[20:20+n])['extensions']['VRMC_vrm']['meta']
 print('Milo VRM metadata:',json.dumps(meta,ensure_ascii=False))

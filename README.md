@@ -4,7 +4,11 @@
 
 Open-source .NET SDK for [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). Generate, recognize, stream and replay humanoid motions, including pose-conditioned generation and autonomous behavior. Unity and StereoKit adapters share a renderer-independent Core.
 
-**v0.8.1 — early development; behavior-v2 only.** No Git submodules or AI model weights are included.
+**v0.9.0 — early development; behavior-v2 only.** No Git submodules or AI model weights are included.
+
+## VoiceAvatar (experimental)
+
+Optional **uChatEngine** streams voice/text through an OpenAI-compatible Realtime endpoint and connects function calls to MotionAI. Configure `samples/Shared/avatar.example.json`, then use `make voiceavatar-stereokit`, `make voiceavatar-xr` or `make voiceavatar-unity`. See [VoiceAvatar](docs/VOICEAVATAR.md) and [uChatEngine](docs/UCHAT.md). Use headphones or half duplex; AEC is not included.
 
 ## Demos
 
@@ -17,7 +21,7 @@ Milo in two environments using the shared SDK and VRM-Motion-Engine. Left: Stere
 In Package Manager, choose **Install package from git URL**:
 
 ```text
-https://github.com/takago/MotionAI-DotNet.git#upm-v0.8.1
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.0
 ```
 
 The SDK alone is sufficient for your application; no separate .NET SDK is needed for the published UPM package. Optionally import **Quick Start** (offline playback) or **Full Demo** under Samples. For Full Demo, open Window > MotionAI > MotionAI Unity Demo. Use a Humanoid Animator (or create a test humanoid in Edit Mode) and capture a T-pose. See the [Unity guide](adapters/Unity/README.md).
@@ -29,7 +33,7 @@ The Full Demo supports optional VRM 1.0 and GLB/glTF placement via [UniVRM / Uni
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
-git checkout v0.8.1
+git checkout v0.9.0
 make setup
 make sample-stereokit
 make run
@@ -64,4 +68,4 @@ Install `dist/Unity/package.json` from disk for Unity SDK development. NuGet pac
 
 ## Status and license
 
-The maintainer previously confirmed Unity Full Demo and StereoKit desktop operation and APK generation. Recheck each release; Android hardware and Unity player/IL2CPP/AOT support remain unverified. APIs may change. Code is MIT licensed; bundled assets and dependencies have separate terms ([asset notes](samples/StereoKit/assets/README.md)).
+The maintainer previously confirmed Unity Full Demo and StereoKit desktop operation and APK generation. Recheck each release; Android hardware and Unity player/IL2CPP/AOT support remain unverified. APIs may change. Code is MIT licensed; bundled assets and dependencies have separate terms ([asset notes](samples/Shared/assets/README.md)).

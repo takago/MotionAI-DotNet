@@ -10,7 +10,7 @@
 Run the deterministic mock HTTP checks without an Engine:
 
 ```bash
-dotnet run --project tests/MotionAI.DotNet.ApiSmoke -- samples/StereoKit/assets/wave.vrma
+dotnet run --project tests/MotionAI.DotNet.ApiSmoke -- samples/Shared/assets/wave.vrma
 ```
 
 This covers URL normalization, Bearer authorization, binary generation, fragmented SSE (including UTF-8), missing final/DONE, duplicate final, HTTP errors, cancellation, multipart recognition, and in-memory decoding.
@@ -20,7 +20,7 @@ An optional live test uses real inference (one generation and one recognition):
 ```bash
 export MOTION_API_BASE_URL=https://your-engine.example
 read -rsp 'Engine key: ' MOTION_API_KEY; echo; export MOTION_API_KEY
-dotnet run --project tests/MotionAI.DotNet.ApiSmoke -- samples/StereoKit/assets/wave.vrma --live
+dotnet run --project tests/MotionAI.DotNet.ApiSmoke -- samples/Shared/assets/wave.vrma --live
 unset MOTION_API_KEY
 ```
 

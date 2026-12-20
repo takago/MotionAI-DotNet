@@ -150,18 +150,38 @@ public sealed class MotionPlayer
     public HumanoidPose Current { get; private set; } = new();
     public Vector3 Travel { get; private set; }
     HumanoidPose from=new(); float fadeDuration,fadeTime;
+    StreamingMotion? streaming;
+    bool streamingComplete;
+    public void PlayStreaming(StreamingMotion source,float fade=.3f)
+    {
+        if(source.Frames<2)throw new ArgumentException("Streaming motion needs at least two frames");
+        streaming=source;streamingComplete=false;Clip=null;Time=0;from=Current;fadeTime=0;fadeDuration=Math.Max(0,fade);CompletedNaturally=false;Playing=true;Loop=false;
+        if(fadeDuration==0)Current=source.Sample(0);
+    }
+    public void CompleteStreaming(){if(streaming==null)throw new InvalidOperationException("No streaming motion");streamingComplete=true;}
+    void UpdateStreaming(float dt)
+    {
+        var source=streaming!;
+        float next=Math.Min(source.Duration,Time+dt*Math.Clamp(Speed,0,4));
+        var target=source.Sample(next);
+        if(RootMotion){var delta=target.HipsOffset-source.Sample(Time).HipsOffset;Travel+=new Vector3(delta.X,0,delta.Z);}
+        Time=next;fadeTime+=dt;Current=fadeDuration>0&&fadeTime<fadeDuration?HumanoidPose.Mix(from,target,fadeTime/fadeDuration):target;
+        if(streamingComplete&&Time>=source.Duration){Playing=false;CompletedNaturally=true;}
+    }
     public void Play(MotionClip clip,float fade=.3f)
     {
-        Clip=clip; Time=0; from=Current; fadeTime=0; fadeDuration=Math.Max(0,fade); CompletedNaturally=false; Playing=true;
+        streaming=null;streamingComplete=false;Clip=clip; Time=0; from=Current; fadeTime=0; fadeDuration=Math.Max(0,fade); CompletedNaturally=false; Playing=true;
         if(fadeDuration==0) Current=clip.Sample(0);
     }
     public void Pause(){if(Playing)CompletedNaturally=false;Playing=false;}
-    public void Resume(){if(Clip!=null){if(Time>=Clip.Duration) Play(Clip,0);else Playing=true;}}
-    public void Stop(){Playing=false;CompletedNaturally=false;Clip=null;Time=0;Current=new();Travel=Vector3.Zero;}
+    public void Resume(){if(streaming!=null){if(!streamingComplete||Time<streaming.Duration)Playing=true;return;}if(Clip!=null){if(Time>=Clip.Duration) Play(Clip,0);else Playing=true;}}
+    public void Stop(){streaming=null;streamingComplete=false;Playing=false;CompletedNaturally=false;Clip=null;Time=0;Current=new();Travel=Vector3.Zero;}
     public void Seek(float time){if(Clip==null)return; CompletedNaturally=false; Time=Math.Clamp(time,0,Clip.Duration);fadeTime=fadeDuration;Current=Clip.Sample(Time);}
     public void Update(float dt)
     {
-        if(!Playing || Clip==null || !PortableMath.IsFinite(dt) || dt<=0)return;
+        if(!Playing || !PortableMath.IsFinite(dt) || dt<=0)return;
+        if(streaming!=null){UpdateStreaming(dt);return;}
+        if(Clip==null)return;
         var clip=Clip; float advance=dt*Math.Clamp(Speed,0,4); float next=Time+advance; int cycles=0;
         if(Loop && clip.Duration>0 && next>=clip.Duration){cycles=(int)(next/clip.Duration);next%=clip.Duration;}
         else if(next>=clip.Duration){next=clip.Duration;Playing=false;CompletedNaturally=Time<clip.Duration||clip.Duration<=0;}

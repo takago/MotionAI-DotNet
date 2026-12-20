@@ -27,8 +27,8 @@ for(int i=0;i<args.Length;i++)
     else positional.Add(args[i]);
 }
 if(positional.Count is not (0 or 2))throw new ArgumentException("Provide both VRM and VRMA paths, or neither for bundled samples.");
-var avatarPath=Path.GetFullPath(positional.Count==0?"samples/StereoKit/assets/milo.vrm":positional[0]);
-var motionPath=Path.GetFullPath(positional.Count==0?"samples/StereoKit/assets/wave.vrma":positional[1]);
+var avatarPath=Path.GetFullPath(positional.Count==0?"samples/Shared/assets/milo.vrm":positional[0]);
+var motionPath=Path.GetFullPath(positional.Count==0?"samples/Shared/assets/wave.vrma":positional[1]);
 if(new FileInfo(motionPath).Length>MotionApiClient.MaxVrmaBytes)throw new IOException("Motion file exceeds 32 MiB.");
 var motionBytes=File.ReadAllBytes(motionPath);var clip=MotionClip.Read(motionBytes,Path.GetFileName(motionPath));
 EngineConnectionSettings engine;

@@ -31,7 +31,7 @@ Outputs:
 - `dist/Unity/` (the generated UPM tree)
 - `demos/StereoKit/MotionAI.StereoKit.Demo.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk` (development signing, if built)
 
-`make release` only builds local packages. It does not run tests, create tags, upload assets, or publish to nuget.org. `make unity` and `make release` may download pinned third-party license notices; do not skip a failed notice check. Verify generated DLL hashes in `Runtime/Plugins/MotionAI-DotNet/manifest.json`, source commit, package versions, samples, license notices, and absence of credentials. Review the bundled [asset authorization](../samples/StereoKit/assets/README.md). The APK filename check alone does not prove the absence of secrets.
+`make release` only builds local packages. It does not run tests, create tags, upload assets, or publish to nuget.org. `make unity` and `make release` may download pinned third-party license notices; do not skip a failed notice check. Verify generated DLL hashes in `Runtime/Plugins/MotionAI-DotNet/manifest.json`, source commit, package versions, samples, license notices, and absence of credentials. Review the bundled [asset authorization](../samples/Shared/assets/README.md). The APK filename check alone does not prove the absence of secrets.
 
 ## 3. Publish
 

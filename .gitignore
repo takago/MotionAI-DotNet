@@ -19,3 +19,8 @@ Logs/
 
 __pycache__/
 *.pyc
+
+# Local VoiceAvatar settings
+avatar.json
+avatar.local.json
+avatar.json.*.tmp

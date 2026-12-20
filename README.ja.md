@@ -4,7 +4,11 @@
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用するためのオープンソース.NET SDKです．ヒューマノイドのモーション生成・認識・ストリーミング・再生，姿勢を条件とした生成，自律動作に対応します．UnityとStereoKitは描画環境に依存しない共通Coreを利用します．
 
-**v0.8.1 — 開発版・behavior-v2専用．** GitサブモジュールやAIモデルの重みは含みません．
+**v0.9.0 — 開発版・behavior-v2専用．** GitサブモジュールやAIモデルの重みは含みません．
+
+## VoiceAvatar（開発版）
+
+付加機能 **uChatEngine** はOpenAI互換Realtime APIで音声・テキスト対話を行い，ツール呼び出しでモーションを制御します．`samples/Shared/avatar.example.json` を設定して `make voiceavatar-stereokit`，`make voiceavatar-xr` または `make voiceavatar-unity` を実行してください．[VoiceAvatar](docs/VOICEAVATAR.md)，[uChatEngine](docs/UCHAT.md)を参照してください．AECは含みません．ヘッドセットまたは半二重モードを使用してください．
 
 ## デモ
 
@@ -17,7 +21,7 @@
 Package Managerで **Install package from git URL** を選択し，以下を指定します．
 
 ```text
-https://github.com/takago/MotionAI-DotNet.git#upm-v0.8.1
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.0
 ```
 
 自作アプリにはSDKだけで十分です．配布済みUPMパッケージの利用に.NET SDKの別途導入は不要です．必要に応じてSamplesから **Quick Start**（オフライン再生）または **Full Demo** をImportします．Full Demoは Window > MotionAI > MotionAI Unity Demo から開きます．Humanoid Animator（またはEdit Modeで作成したテスト用Humanoid）を使い，Tポーズを記録してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
@@ -29,7 +33,7 @@ Full Demoでは，[UniVRM / UniGLTF](https://github.com/vrm-c/UniVRM)（MIT）�
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
-git checkout v0.8.1
+git checkout v0.9.0
 make setup
 make sample-stereokit
 make run
@@ -64,4 +68,4 @@ Unity SDKの開発では `dist/Unity/package.json` をディスクから導入�
 
 ## 開発状況・ライセンス
 
-従来版のUnity Full Demo，StereoKitデスクトップ動作，APK生成は開発者が確認しています．各リリースで再確認してください．Android実機およびUnity Player・IL2CPP/AOTの動作は未確認です．APIは変更される場合があります．コードはMITライセンスで，同梱素材と外部依存には個別の条件があります（[素材について](samples/StereoKit/assets/README.md)）．
+従来版のUnity Full Demo，StereoKitデスクトップ動作，APK生成は開発者が確認しています．各リリースで再確認してください．Android実機およびUnity Player・IL2CPP/AOTの動作は未確認です．APIは変更される場合があります．コードはMITライセンスで，同梱素材と外部依存には個別の条件があります（[素材について](samples/Shared/assets/README.md)）．

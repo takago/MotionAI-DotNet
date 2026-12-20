@@ -80,7 +80,7 @@ PluginImporter:
   assetBundleName:
   assetBundleVariant:
 ''')
-    manifest={'core_commit':git(CORE,'rev-parse','HEAD'),'core_source_sha256':hashlib.sha256(b''.join(p.read_bytes() for p in sorted((CORE/PROJECT.parent).glob('*.cs')))).hexdigest(),'target':'netstandard2.1','dlls':{p.name:sha(dest/p.name) for p in dlls},'sources':runtime,'status':'Development; Unity dependency/AOT audit required'}
+    manifest={'core_commit':git(CORE,'rev-parse','HEAD'),'core_source_sha256':hashlib.sha256(b''.join(p.read_bytes() for p in sorted(p for p in (CORE/PROJECT.parent).rglob('*.cs') if not {'bin','obj'}.intersection(p.relative_to(CORE/PROJECT.parent).parts)))).hexdigest(),'target':'netstandard2.1','dlls':{p.name:sha(dest/p.name) for p in dlls},'sources':runtime,'status':'Development; Unity dependency/AOT audit required'}
     write(dest/'manifest.json',json.dumps(manifest,indent=2)+'\n')
     write(dest/'manifest.json.meta','fileFormatVersion: 2\nguid: '+meta_guid('manifest.json')+'\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
     for folder in (dest.parent,dest):
@@ -215,14 +215,14 @@ def stage_full_demo_assets(package):
     """Keep Milo and the offline test motion canonical in their source folders."""
     models=package/'Samples~/FullDemo/Models'
     models.mkdir(parents=True,exist_ok=True)
-    shutil.copy2(CORE/'samples/StereoKit/assets/milo.vrm',models/'milo.vrm')
+    shutil.copy2(CORE/'samples/Shared/assets/milo.vrm',models/'milo.vrm')
     shutil.copy2(CORE/'samples/Unity/QuickStart/test-wave.bytes',models/'test-wave.bytes')
     # A distinct Unity GUID avoids collisions if Quick Start is also imported.
     write(models/'test-wave.bytes.meta',
           'fileFormatVersion: 2\nguid: 72fd9f9cbace4e67ba357d16de5ca02d\n'
           'TextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
     # Let UniVRM generate its own ScriptedImporter metadata for Milo.
-    shutil.copy2(CORE/'samples/StereoKit/assets/README.md',models/'ASSET-NOTICE.md')
+    shutil.copy2(CORE/'samples/Shared/assets/README.md',models/'ASSET-NOTICE.md')
 
 def validate_package_metadata(package):
     missing=[]
@@ -245,6 +245,7 @@ def generate():
         shutil.copytree(CORE/'samples/Unity',UNITY/'Samples~')
         shutil.copytree(CORE/'demos/Unity/FullDemo',UNITY/'Samples~/FullDemo')
         stage_full_demo_assets(UNITY)
+        shutil.copy2(CORE/'samples/Shared/avatar.example.json',UNITY/'Samples~/VoiceAvatar/avatar.example.json')
         stage_dlls()
         stage_notices()
         validate_package_metadata(UNITY)
