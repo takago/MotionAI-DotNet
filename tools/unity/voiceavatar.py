@@ -2,7 +2,7 @@
 """Create a private, generator-owned Unity project. No changes to user projects."""
 import argparse, json, os, pathlib, shutil, subprocess, sys
 ROOT=pathlib.Path(__file__).resolve().parents[2]
-p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','build','run']);p.add_argument('--editor',default=os.environ.get('UNITY_EDITOR',''));p.add_argument('--vrm',default=str(ROOT/'samples/Shared/assets/milo.vrm'));p.add_argument('--univrm',default=os.environ.get('UNIVRM_VERSION','v0.125.0'));p.add_argument('--config',default=os.environ.get('AVATAR_CONFIG','avatar.json'));a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','build','run']);p.add_argument('--editor',default=os.environ.get('UNITY_EDITOR',''));p.add_argument('--vrm',default=str(ROOT/'samples/Shared/assets/milo.vrm'));p.add_argument('--univrm',default=os.environ.get('UNIVRM_VERSION','v0.131.4'));p.add_argument('--config',default=os.environ.get('AVATAR_CONFIG','avatar.json'));a=p.parse_args()
 project=ROOT/'dist'/'VoiceAvatarUnity'; marker=project/'.motionai-generated'; package=ROOT/'dist'/'Unity'
 if project.exists() and not marker.is_file():sys.exit('Refusing to modify unrecognized project: '+str(project))
 if not a.editor or not pathlib.Path(a.editor).is_file():sys.exit('Set UNITY_EDITOR to the Unity 6 Editor executable.')
@@ -16,7 +16,17 @@ if a.action in ('prepare','build','run'):
     shutil.copy2(pathlib.Path(a.vrm).resolve(),assets/'Avatar.vrm');shutil.copy2(ROOT/'samples/Unity/VoiceAvatar/VoiceAvatar.cs',assets/'VoiceAvatar.cs')
     dest=assets/'Editor';dest.mkdir(exist_ok=True);shutil.copy2(ROOT/'tools/unity/Editor/VoiceAvatarBuilder.cs',dest/'VoiceAvatarBuilder.cs')
     manifest=project/'Packages'/'manifest.json'; data=json.loads(manifest.read_text());deps=data.setdefault('dependencies',{})
-    deps['jp.takago.motionai']='file:'+str(package.resolve());deps['com.vrmc.gltf']='https://github.com/vrm-c/UniVRM.git?path=/Assets/UniGLTF#'+a.univrm;deps['com.vrmc.vrm']='https://github.com/vrm-c/UniVRM.git?path=/Assets/VRM10#'+a.univrm
+    deps['jp.takago.motionai']='file:'+str(package.resolve());deps['com.vrmc.gltf']='https://github.com/vrm-c/UniVRM.git?path=/Packages/UniGLTF#'+a.univrm;deps['com.vrmc.vrm']='https://github.com/vrm-c/UniVRM.git?path=/Packages/VRM10#'+a.univrm
+    # Test Framework is a Unity core package. Prefer the installed editor version.
+    if 'com.unity.test-framework' not in deps:
+        builtins=pathlib.Path(editor).parent/'Data'/'Resources'/'PackageManager'/'BuiltInPackages'
+        tf=builtins/'com.unity.test-framework'/'package.json'
+        if tf.is_file():
+            deps['com.unity.test-framework']=json.loads(tf.read_text())['version']
+        elif os.environ.get('UNITY_TEST_FRAMEWORK_VERSION'):
+            deps['com.unity.test-framework']=os.environ['UNITY_TEST_FRAMEWORK_VERSION']
+        else:
+            print('Test Framework version not found in Editor; relying on package dependencies.',file=sys.stderr)
     manifest.write_text(json.dumps(data,indent=2)+'\n')
 if a.action in ('build','run'):
     output.parent.mkdir(parents=True,exist_ok=True);env=dict(os.environ,VOICEAVATAR_BUILD=str(output));log=ROOT/'dist'/'unity-voiceavatar.log'

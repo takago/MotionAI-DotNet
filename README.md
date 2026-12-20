@@ -8,6 +8,8 @@ Open-source .NET SDK for [VRM-Motion-Engine](https://github.com/takago/VRM-Motio
 
 ## VoiceAvatar (experimental)
 
+**Build and run:** [Desktop guide](docs/VOICEAVATAR.md) · [Quest guide](docs/VOICEAVATAR-QUEST.md) · [日本語](docs/VOICEAVATAR.ja.md). For standalone Quest (experimental), build with `make voiceavatar-apk` even without a headset; install and configure later with `make voiceavatar-install` and `make voiceavatar-config`. Quest hardware testing is pending.
+
 Optional **uChatEngine** streams voice/text through an OpenAI-compatible Realtime endpoint and connects function calls to MotionAI. Configure `samples/Shared/avatar.example.json`, then use `make voiceavatar-stereokit`, `make voiceavatar-xr` or `make voiceavatar-unity`. See [VoiceAvatar](docs/VOICEAVATAR.md) and [uChatEngine](docs/UCHAT.md). Use headphones or half duplex; AEC is not included.
 
 ## Demos

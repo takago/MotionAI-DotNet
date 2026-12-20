@@ -49,6 +49,7 @@ DemoMicrophone? microphone=null;
 RecoveringSession? session=null; LiveCapture? capture=null;
 try
 {
+    var uiFont=new StereoKitUiFont();
     var avatar=new VrmAvatar(avatarPath);
     if(Option("--yaw") is string yawArg)avatar.YawDegrees=float.Parse(yawArg,System.Globalization.CultureInfo.InvariantCulture);
     var player=new MotionPlayer(); player.Play(clip,0);
@@ -245,6 +246,7 @@ try
     }
     SK.Run(()=>
     {
+        using var fontScope=uiFont.Push();
         double now=clock.Elapsed.TotalSeconds; float dt=(float)Math.Clamp(now-last,0,.1);last=now;
         if(exitRequested?.Invoke()==true){microphone?.Cancel();SK.Quit();return;}
         if(microphone!=null){if(cancellation?.IsCancellationRequested==true)microphone.Cancel();else microphone.Poll();if(microphone.Completion.IsCompleted)microphone=null;}

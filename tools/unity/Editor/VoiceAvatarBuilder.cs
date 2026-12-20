@@ -26,10 +26,22 @@ public static class VoiceAvatarBuilder
         foreach(var mesh in root.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
             if(mesh.sharedMesh==null)continue;for(int i=0;i<mesh.sharedMesh.blendShapeCount;i++){string n=mesh.sharedMesh.GetBlendShapeName(i).ToLowerInvariant();if(n=="aa"||n=="a"||n.EndsWith("_a")||n.EndsWith(".a")){chat.mouthMesh=mesh;chat.mouthBlendShape=i;break;}}if(chat.mouthMesh!=null)break;
         }
-        var camera=new GameObject("Camera").AddComponent<Camera>();camera.tag="MainCamera";camera.gameObject.AddComponent<AudioListener>();camera.transform.position=new Vector3(0,1.2f,3.2f);camera.transform.LookAt(new Vector3(0,.95f,0));camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.12f,.14f,.17f);camera.fieldOfView=40;
-        var light=new GameObject("Key Light").AddComponent<Light>();light.type=LightType.Directional;light.intensity=1.3f;light.transform.rotation=Quaternion.Euler(35,-30,0);RenderSettings.ambientLight=new Color(.65f,.65f,.65f);
+        var camera=new GameObject("Camera").AddComponent<Camera>();camera.tag="MainCamera";camera.gameObject.AddComponent<AudioListener>();camera.transform.position=new Vector3(0,1.2f,3.2f);camera.transform.LookAt(new Vector3(0,.95f,0));camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.12f,.14f,.17f);camera.fieldOfView=40;camera.allowMSAA=true;
+        if(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline==null)camera.renderingPath=RenderingPath.Forward;
+        var light=new GameObject("Key Light").AddComponent<Light>();light.type=LightType.Directional;light.intensity=.8f;light.transform.rotation=Quaternion.Euler(35,-30,0);RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;RenderSettings.ambientIntensity=1;RenderSettings.ambientLight=new Color(.35f,.35f,.35f);
+        voice.viewCamera=camera;voice.keyLight=light;
+        // A persistent material reference ensures the unlit shader is included in the player.
+        const string gridPath="Assets/VoiceAvatar/FloorGrid.mat";
+        var gridTemplate=AssetDatabase.LoadAssetAtPath<Material>(gridPath);
+        if(gridTemplate==null){
+            var shader=Shader.Find("Unlit/Color");
+            if(shader==null)throw new InvalidOperationException("Floor grid unlit shader not found");
+            gridTemplate=new Material(shader);AssetDatabase.CreateAsset(gridTemplate,gridPath);
+        }
+        voice.gridMaterial=gridTemplate;EditorUtility.SetDirty(voice);AssetDatabase.SaveAssets();
         const string scenePath="Assets/VoiceAvatar/VoiceAvatar.unity";EditorSceneManager.SaveScene(scene,scenePath);EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(scenePath,true)};
-        PlayerSettings.productName="VoiceAvatar";PlayerSettings.companyName="TAKAGO LAB";PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=800;
+        PlayerSettings.productName="VoiceAvatar";PlayerSettings.companyName="TAKAGO LAB";PlayerSettings.defaultScreenWidth=1920;PlayerSettings.defaultScreenHeight=1080;
+        PlayerSettings.fullScreenMode=FullScreenMode.Windowed;PlayerSettings.resizableWindow=true;
         var target=EditorUserBuildSettings.activeBuildTarget;
         if(target!=BuildTarget.StandaloneLinux64&&target!=BuildTarget.StandaloneWindows64)throw new InvalidOperationException("Use Linux64 or Win64 build target");
         string output=Environment.GetEnvironmentVariable("VOICEAVATAR_BUILD")??throw new InvalidOperationException("VOICEAVATAR_BUILD missing");Directory.CreateDirectory(Path.GetDirectoryName(output));

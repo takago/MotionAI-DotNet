@@ -8,6 +8,8 @@
 
 ## VoiceAvatar（開発版）
 
+**ビルド・実行：** [PC版・共通設定](docs/VOICEAVATAR.ja.md) ｜ [Quest単体版（実験的対応）](docs/VOICEAVATAR-QUEST.ja.md)．Questがなくても `make voiceavatar-apk` でビルドでき，後日 `make voiceavatar-install` と `make voiceavatar-config` で起動できます．Quest実機確認は未完了です．
+
 付加機能 **uChatEngine** はOpenAI互換Realtime APIで音声・テキスト対話を行い，ツール呼び出しでモーションを制御します．`samples/Shared/avatar.example.json` を設定して `make voiceavatar-stereokit`，`make voiceavatar-xr` または `make voiceavatar-unity` を実行してください．[VoiceAvatar](docs/VOICEAVATAR.md)，[uChatEngine](docs/UCHAT.md)を参照してください．AECは含みません．ヘッドセットまたは半二重モードを使用してください．
 
 ## デモ

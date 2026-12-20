@@ -1,12 +1,230 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using MotionAI;
+using MotionAI.DotNet.Avatar;
 
 [RequireComponent(typeof(UnityVoiceAvatar))]
 public sealed class VoiceAvatar : MonoBehaviour
 {
+    public Camera viewCamera;
+    public Light keyLight;
+    // Serialized template in the generated scene retains the unlit shader in the player.
+    public Material gridMaterial;
+    GameObject gridObject;
+    Mesh gridMesh;
+    Material[] gridMaterials;
+    int gridBuiltSize;
+    bool gridUnavailable;
+    static readonly int[] GridSizes={10,20,40};
+    static readonly string[] GridSizeLabels={"10 m","20 m","40 m"};
     UnityVoiceAvatar avatar;
+    AvatarViewSettings view;
+    string configPath,viewStatus="";
+    Vector3 viewOrigin;
+    bool showView=true;
     string text="";
-    void Awake()=>avatar=GetComponent<UnityVoiceAvatar>();
+    Vector2 settingsScroll;
+    [Serializable] sealed class DisplaySettings
+    {
+        public int width=1920,height=1080,msaa=8;
+        public bool fullscreen=false;
+        public void Normalize()
+        {
+            width=Mathf.Clamp(width,640,7680);height=Mathf.Clamp(height,480,4320);
+            if(msaa!=0&&msaa!=2&&msaa!=4&&msaa!=8)msaa=8;
+        }
+    }
+    DisplaySettings display=new DisplaySettings();
+    string displayStatus="";
+    float displayChangeUntil;
+    static readonly int[] Widths={1280,1920,2560,3840};
+    static readonly int[] Heights={720,1080,1440,2160};
+    static readonly string[] Resolutions={"1280 x 720","1920 x 1080","2560 x 1440","3840 x 2160"};
+    static readonly int[] Samples={0,2,4,8};
+    string DisplayPath=>Path.ChangeExtension(Path.GetFullPath(configPath),".display.json");
+    bool DisplayChanging=>Time.realtimeSinceStartup<displayChangeUntil;
+    bool Builtin=>GraphicsSettings.currentRenderPipeline==null;
+    void LoadDisplay()
+    {
+        bool saved=false;
+        try {
+            if(File.Exists(DisplayPath)) {
+                var file=new FileInfo(DisplayPath);
+                if(file.Length>8192)throw new FormatException("Display settings too large");
+                var data=JsonUtility.FromJson<DisplaySettings>(File.ReadAllText(DisplayPath));
+                if(data==null||data.width<640||data.height<480)throw new FormatException("Invalid display settings");
+                display=data;display.Normalize();saved=true;
+            }
+        } catch(Exception e) {display=new DisplaySettings();displayStatus="Display settings: "+e.GetType().Name+"; defaults used";}
+        ApplyQuality();
+        // Preserve Unity's explicit command-line screen options when supplied.
+        bool cli=Array.Exists(Environment.GetCommandLineArgs(),a=>a=="-screen-width"||a=="-screen-height"||a=="-screen-fullscreen"||a=="-window-mode");
+        if(saved&&!cli&&!Application.isEditor)ApplyResolution();
+        else {display.width=Screen.width;display.height=Screen.height;display.fullscreen=Screen.fullScreen;display.Normalize();}
+    }
+    void ApplyQuality()
+    {
+        display.Normalize();
+        QualitySettings.globalTextureMipmapLimit=0;
+        QualitySettings.anisotropicFiltering=AnisotropicFiltering.ForceEnable;
+        if(Builtin) {
+            QualitySettings.antiAliasing=display.msaa;
+            if(viewCamera!=null)viewCamera.allowMSAA=display.msaa!=0;
+        }
+    }
+    void ApplyResolution()
+    {
+        display.Normalize();
+        if(Application.isEditor)return;
+        Screen.SetResolution(display.width,display.height,display.fullscreen?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
+        // Unity applies the request after the current frame; let the window settle before saving.
+        displayChangeUntil=Time.realtimeSinceStartup+.5f;
+    }
+    void CaptureWindowSize()
+    {
+        if(!Screen.fullScreen&&!DisplayChanging) {display.width=Screen.width;display.height=Screen.height;display.Normalize();}
+    }
+    void SaveDisplay()
+    {
+        if(DisplayChanging)return;
+        CaptureWindowSize();display.fullscreen=Screen.fullScreen;display.Normalize();
+        string path=DisplayPath;
+        if(string.Equals(path,Path.GetFullPath(configPath),StringComparison.OrdinalIgnoreCase))throw new IOException("Display path equals connection config");
+        string tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try {
+            using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            using(var writer=new StreamWriter(f))writer.WriteLine(JsonUtility.ToJson(display,true));
+            if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);
+        } finally {if(File.Exists(tmp))File.Delete(tmp);}
+    }
+    void DisplayPanel()
+    {
+        GUILayout.Space(12);GUILayout.Label("Display settings (Unity)");
+        GUILayout.Label("Actual: "+Screen.width+" x "+Screen.height+(Screen.fullScreen?" (fullscreen)":" (windowed)"));
+        bool enabled=GUI.enabled;
+        GUI.enabled=enabled&&!Application.isEditor&&!DisplayChanging;
+        bool fullscreen=GUILayout.Toggle(display.fullscreen,"Fullscreen (borderless)");
+        if(fullscreen!=display.fullscreen){CaptureWindowSize();display.fullscreen=fullscreen;ApplyResolution();displayStatus="Unsaved display changes";}
+        for(int row=0;row<2;row++){
+            GUILayout.BeginHorizontal();
+            for(int col=0;col<2;col++){
+                int i=row*2+col;
+                if(GUILayout.Button(Resolutions[i])){display.width=Widths[i];display.height=Heights[i];ApplyResolution();displayStatus="Unsaved display changes";}
+            }
+            GUILayout.EndHorizontal();
+        }
+        if(GUILayout.Button("Desktop resolution")){var native=Screen.currentResolution;display.width=native.width;display.height=native.height;ApplyResolution();displayStatus="Unsaved display changes";}
+        GUI.enabled=enabled&&Builtin;
+        GUILayout.Label("MSAA: "+(display.msaa==0?"Off":display.msaa+"x"));
+        GUILayout.BeginHorizontal();
+        foreach(int sample in Samples)if(GUILayout.Button(sample==0?"Off":sample+"x")){display.msaa=sample;ApplyQuality();displayStatus="Unsaved display changes";}
+        GUILayout.EndHorizontal();
+        GUI.enabled=enabled;
+        if(!Builtin)GUILayout.Label("MSAA is controlled by the active render pipeline.");
+        if(Application.isEditor)GUILayout.Label("Window size controls are available in the desktop player.");
+        GUI.enabled=enabled&&!DisplayChanging&&!Application.isEditor;
+        if(GUILayout.Button("Save display")){try{SaveDisplay();displayStatus="Display saved";}catch(Exception e){displayStatus="Display save failed: "+e.GetType().Name;}}
+        if(GUILayout.Button("Reset display")){display=new DisplaySettings();ApplyQuality();ApplyResolution();displayStatus="Display defaults (not saved)";}
+        GUI.enabled=enabled;
+        if(DisplayChanging)GUILayout.Label("Applying display...");
+        if(displayStatus.Length>0)GUILayout.Label(displayStatus);
+    }
+    void Update()
+    {
+        // Also reflect changes made by the window manager or Unity shortcuts.
+        if(!DisplayChanging&&!Application.isEditor)display.fullscreen=Screen.fullScreen;
+    }
+    void Awake()
+    {
+        avatar=GetComponent<UnityVoiceAvatar>();
+        configPath=Environment.GetEnvironmentVariable("AVATAR_CONFIG")??avatar.settingsPath;
+        view=AvatarViewSettings.Load(configPath,false,out viewStatus);
+        viewOrigin=transform.position;
+        if(viewCamera==null)viewCamera=Camera.main;
+        ApplyView();
+        ApplyGrid();
+        LoadDisplay();
+    }
+    void ApplyView()
+    {
+        view.Normalize();
+        if(keyLight!=null){
+            keyLight.intensity=view.KeyLight;
+            RenderSettings.ambientMode=AmbientMode.Flat;
+            RenderSettings.ambientIntensity=1;
+            RenderSettings.ambientLight=new Color(view.Ambient,view.Ambient,view.Ambient);
+        }
+        if(viewCamera!=null){
+            // Orbit the original stage, not the actual avatar transform. Motion and
+            // the pose session's reference frame remain unchanged.
+            viewCamera.transform.position=viewOrigin+Quaternion.Euler(0,-view.Yaw,0)*new Vector3(0,view.Height,view.Distance);
+            viewCamera.transform.LookAt(viewOrigin+Vector3.up*.95f);
+        }
+    }
+    void ApplyGrid()
+    {
+        if(!view.ShowGrid||!isActiveAndEnabled){if(gridObject!=null)gridObject.SetActive(false);return;}
+        if(gridObject==null){
+            Shader shader=gridMaterial!=null?gridMaterial.shader:Shader.Find("Unlit/Color");
+            if(shader==null||!shader.isSupported){if(!gridUnavailable)Debug.LogWarning("VoiceAvatar floor grid: unlit shader unavailable");gridUnavailable=true;return;}
+            gridUnavailable=false;
+            gridObject=new GameObject("VoiceAvatar Floor Grid");
+            // Independent world-space stage object; never parent to moving avatar.
+            gridObject.transform.position=viewOrigin+Vector3.down*.005f;
+            gridMesh=new Mesh { name="VoiceAvatar 1m Floor Grid" };
+            gridObject.AddComponent<MeshFilter>().sharedMesh=gridMesh;
+            var renderer=gridObject.AddComponent<MeshRenderer>();
+            renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
+            gridMaterials=new Material[3];
+            for(int i=0;i<3;i++){
+                var mat=gridMaterial!=null?new Material(gridMaterial):new Material(shader);
+                byte gray=AvatarFloorGrid.Gray(i);mat.color=new Color32(gray,gray,gray,255);gridMaterials[i]=mat;
+            }
+            renderer.sharedMaterials=gridMaterials;
+        }
+        if(gridBuiltSize!=view.GridSize){
+            var lines=AvatarFloorGrid.Build(view.GridSize);
+            var vertices=new List<Vector3>(lines.Length*4);
+            var indices=new[]{new List<int>(),new List<int>(),new List<int>()};
+            foreach(var line in lines){
+                var a=new Vector3(line.X1,0,line.Z1);var b=new Vector3(line.X2,0,line.Z2);
+                var side=Vector3.Cross(Vector3.up,(b-a).normalized)*(AvatarFloorGrid.Width(line.Kind)*.5f);
+                int n=vertices.Count;
+                vertices.Add(a-side);vertices.Add(b-side);vertices.Add(b+side);vertices.Add(a+side);
+                // Both sides visible, including a low camera. No collision or shadow geometry.
+                indices[line.Kind].AddRange(new[]{n,n+1,n+2,n,n+2,n+3,n,n+2,n+1,n,n+3,n+2});
+            }
+            gridMesh.Clear();gridMesh.SetVertices(vertices);gridMesh.subMeshCount=3;
+            for(int i=0;i<3;i++)gridMesh.SetTriangles(indices[i],i,false);
+            gridMesh.RecalculateBounds();gridBuiltSize=view.GridSize;
+        }
+        gridObject.SetActive(true);
+    }
+    void OnEnable(){if(view!=null)ApplyGrid();}
+    void OnDisable(){if(gridObject!=null)gridObject.SetActive(false);}
+    void OnDestroy()
+    {
+        if(gridObject!=null)Destroy(gridObject);
+        if(gridMesh!=null)Destroy(gridMesh);
+        if(gridMaterials!=null)foreach(var material in gridMaterials)if(material!=null)Destroy(material);
+    }
+    void GridPanel()
+    {
+        GUILayout.Space(6);GUILayout.Label("Floor grid (1 m)");
+        bool visible=GUILayout.Toggle(view.ShowGrid,"Show floor grid");
+        int current=Array.IndexOf(GridSizes,view.GridSize);
+        int selected=GUILayout.SelectionGrid(Mathf.Max(0,current),GridSizeLabels,3);
+        if(visible!=view.ShowGrid||selected!=current){view.ShowGrid=visible;view.GridSize=GridSizes[selected];ApplyGrid();viewStatus="Unsaved changes";}
+        if(gridUnavailable&&view.ShowGrid)GUILayout.Label("Floor grid shader unavailable");
+    }
+    static float Slider(string label,float value,float min,float max)
+    {
+        GUILayout.Label(label+": "+value.ToString("F2"));
+        return GUILayout.HorizontalSlider(value,min,max);
+    }
     void OnGUI()
     {
         GUILayout.BeginArea(new Rect(12,12,380,Screen.height-24),GUI.skin.box);
@@ -14,7 +232,22 @@ public sealed class VoiceAvatar : MonoBehaviour
         if(GUILayout.Button(avatar.Running?"Disconnect":"Connect")){if(avatar.Running)avatar.StopChat();else _=avatar.StartChatAsync();}
         avatar.Muted=GUILayout.Toggle(avatar.Muted,"Mute microphone");
         if(GUILayout.Button("Interrupt response"))avatar.Interrupt();
+        showView=GUILayout.Toggle(showView,"View settings");
         text=GUILayout.TextField(text);if(GUILayout.Button("Send")&&avatar.SendText(text))text="";
         GUILayout.Label("You: "+avatar.UserText);GUILayout.Label("Avatar: "+avatar.AssistantText);GUILayout.EndArea();
+        if(!showView)return;
+        // A separate panel keeps conversation controls unchanged.
+        GUILayout.BeginArea(new Rect(Mathf.Max(12,Screen.width-312),12,300,Mathf.Max(100,Screen.height-24)),GUI.skin.box);
+        settingsScroll=GUILayout.BeginScrollView(settingsScroll);
+        GUILayout.Label("View settings");
+        float k=Slider("Key light",view.KeyLight,0,2), a=Slider("Ambient light",view.Ambient,0,1), d=Slider("Camera distance (m)",view.Distance,.7f,6), h=Slider("Camera height (m)",view.Height,0,2.5f), y=Slider("View yaw (deg)",view.Yaw,-180,180);
+        if(k!=view.KeyLight||a!=view.Ambient||d!=view.Distance||h!=view.Height||y!=view.Yaw){view.KeyLight=k;view.Ambient=a;view.Distance=d;view.Height=h;view.Yaw=y;ApplyView();viewStatus="Unsaved changes";}
+        GridPanel();
+        if(GUILayout.Button("Save view")){try{view.Save(configPath);viewStatus="View saved";}catch(Exception e){viewStatus="Save failed: "+e.GetType().Name;}}
+        if(GUILayout.Button("Reset view")){view=AvatarViewSettings.Defaults();ApplyView();ApplyGrid();viewStatus="Defaults (not saved)";}
+        if(viewStatus.Length>0)GUILayout.Label(viewStatus);
+        DisplayPanel();
+        GUILayout.EndScrollView();
+        GUILayout.EndArea();
     }
 }

@@ -42,6 +42,7 @@ int dropped = 0;
 
 try
 {
+    var uiFont = new StereoKitUiFont();
     var avatar = new VrmAvatar(args[0]);
     var player = new MotionPlayer { Loop = false, RootMotion = true };
     var panel = new global::StereoKit.Pose(new Vec3(.45f, .12f, -.9f), Quat.Identity);
@@ -152,6 +153,7 @@ try
 
     SK.Run(() =>
     {
+        using var fontScope = uiFont.Push();
         double now = clock.Elapsed.TotalSeconds;
         player.Update((float)Math.Clamp(now - last, 0, .1));
         last = now;

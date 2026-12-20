@@ -24,7 +24,7 @@ public sealed class AvatarSession : IDisposable
     Task? job;
     bool disposed;
     string lastError="";
-    public string MotionStatus=>job!=null&&!job.IsCompleted?"generating":lastError.Length>0?lastError:motion.Status;
+    public string MotionStatus=>lastError.Length>0?lastError:motion.Status;
     public AvatarSession(UChatEngine chat,IAvatarMotion motion)
     {
         this.chat=chat;this.motion=motion;
