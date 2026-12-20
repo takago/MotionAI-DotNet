@@ -6,9 +6,9 @@
 
 Demo settings are automatically saved per project in EditorPrefs. Tokens survive assembly reloads within the Editor session using SessionState. To retain a token across Editor restarts, explicitly enable the unencrypted remember option; use only a restricted token. Clear saved token removes the entered and stored token. A blank token falls back to `MOTION_API_KEY`.
 
-The API Base URL accepts an explicit port, proxy prefix, `/v1`, or known full Engine endpoint. The resolved URL is displayed; HTTP errors include the method and URL. Connection check falls back from `/health` on 404/405 to `/v1/models`. A successful model listing does not establish that Engine-specific routes work.
+Use the OpenAI-compatible API Base URL ending in `/v1`, e.g. `https://gateway.example/v1`. Root URLs, explicit ports, proxy prefixes and known full Engine endpoints remain accepted. The resolved API base URL is displayed; HTTP errors include the method and URL. Check connection requests only `/v1/models`; Read Engine defaults separately requests `/v1/motions/defaults`. A successful model listing does not establish that Engine-specific routes or WebSockets work.
 
-Connection and model-list results appear immediately below the check buttons. Expand Response / error details to inspect or copy the response. A reachable model listing or degraded health is a warning; healthy Engine status does not prove authentication or generation. Each diagnostic request has a 30-second timeout and can be cancelled locally. Changing the URL, token or LAN HTTP setting clears the previous result.
+Connection results appear immediately below the check button. Expand Response / error details to inspect or copy the response. A valid model list is a successful connectivity check; it does not prove authentication enforcement or generation. Each diagnostic request has a 30-second timeout and can be cancelled locally. Changing the URL, token or LAN HTTP setting clears the previous result.
 
 ### TLS diagnostics
 

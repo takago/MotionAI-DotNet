@@ -7,7 +7,7 @@ namespace MotionAI
     public sealed class MotionConnectionSettings:ScriptableObject
     {
         public const string ResourcePath="MotionAI/Connection";
-        public string baseUrl="http://127.0.0.1:28003";
+        public string baseUrl="http://127.0.0.1:28003/v1";
         public bool verifyTlsCertificate=true;
         public bool allowTrustedLanHttp;
         public static MotionConnectionSettings Load()=>Resources.Load<MotionConnectionSettings>(ResourcePath);

@@ -11,10 +11,10 @@ namespace MotionAI.Editor
 {
     public sealed class MotionStudio:EditorWindow
     {
-        [SerializeField] MotionPlayer player;[SerializeField] AnimationClip clip;string inputLanguage="auto",outputLanguage="ja",policy="";bool liveRecognition;BehaviorMode behaviorMode;string url="http://127.0.0.1:28003",prompt="Wave your right hand and then lower it",status="Ready",description="";float duration=4;int steps=4;bool sse,progressive,lan,fromPose=true;byte[] vrma;CancellationTokenSource cancel;bool japanese,rememberKey,verifyTls=true;[NonSerialized] string key="";
+        [SerializeField] MotionPlayer player;[SerializeField] AnimationClip clip;string inputLanguage="auto",outputLanguage="ja",policy="";bool liveRecognition;BehaviorMode behaviorMode;string url="http://127.0.0.1:28003/v1",prompt="Wave your right hand and then lower it",status="Ready",description="";float duration=4;int steps=4;bool sse,progressive,lan,fromPose=true;byte[] vrma;CancellationTokenSource cancel;bool japanese,rememberKey,verifyTls=true;[NonSerialized] string key="";
         enum ConnectionState { Idle, Connecting, Success, Warning, Failure, Cancelled }
         ConnectionState connectionState;
-        bool healthVerified;
+        bool modelsVerified;
         string connectionSummary="",connectionDetails="",connectionTarget="";
         bool showConnectionDetails;
         enum Page { Motion, Files, Behavior, Connection }
@@ -35,7 +35,7 @@ namespace MotionAI.Editor
         int voiceSampleRate;
         byte[] localMicWav;
         string voiceDevice="",voiceState="",voiceJob="",voiceTranscript="",voicePrompt="",voiceError="";
-        const string DefaultUrl="http://127.0.0.1:28003";
+        const string DefaultUrl="http://127.0.0.1:28003/v1";
         string Pref(string name)=>"jp.takago.motionai.studio."+Application.dataPath+"."+name;
         void LoadSettings()
         {
@@ -269,49 +269,29 @@ namespace MotionAI.Editor
         {
             connectionDetails+=(connectionDetails.Length==0?"":"\n\n")+"GET "+path+"\n"+response.ToString();
         }
-        async void RunConnection(bool modelsOnly)
+        async void RunConnection()
         {
             if(cancel!=null)return;
             var c=new CancellationTokenSource();cancel=c;
             connectionTarget="";connectionDetails="";connectionScroll=Vector2.zero;showConnectionDetails=false;
-            if(!modelsOnly)healthVerified=false;
-            connectionKind=modelsOnly?T("Models","モデル一覧"):T("Health","接続確認");operationName=connectionKind;operationStarted=EditorApplication.timeSinceStartup;operationError=false;streamStatus="";status=T("Connecting...","接続中...");
+            modelsVerified=false;
+            connectionKind=T("Connection / models","接続確認・モデル一覧");operationName=connectionKind;operationStarted=EditorApplication.timeSinceStartup;operationError=false;streamStatus="";status=T("Connecting...","接続中...");
             connectionDeadline=EditorApplication.timeSinceStartup+35;
             ConnectionResult(ConnectionState.Connecting,T("Connecting...","接続中..."));
             try
             {
                 var client=Client();client.TimeoutSeconds=30;
-                connectionTarget=client.BaseUrl+(modelsOnly?"/v1/models":"/health");
+                connectionTarget=client.BaseUrl+"/v1/models";
                 Repaint();
-                if(!modelsOnly)
-                {
-                    try
-                    {
-                        var health=await client.HealthAsync(c.Token);c.Token.ThrowIfCancellationRequested();
-                        RecordConnectionResponse(connectionTarget,health);
-                        var healthStatus=health.Value<string>("status");
-                        bool engineShape=health["backends"] is JObject;
-                        if(healthStatus=="ok"&&engineShape)
-                        {healthVerified=true;ConnectionResult(ConnectionState.Success,T("Connected: Engine reports healthy. Generation and authentication are not tested.","接続成功：Engineは正常です．生成・認証は未確認です．"));}
-                        else if(healthStatus=="degraded"||healthStatus=="unavailable")
-                            ConnectionResult(ConnectionState.Warning,T("Server reachable, but backend status: ","サーバに接続しましたが，バックエンド状態：")+healthStatus);
-                        else
-                            ConnectionResult(ConnectionState.Warning,T("Health endpoint reachable; Engine health not verified.","ヘルスチェックに応答しましたが，Engineの正常性は未確認です．"));
-                        return;
-                    }
-                    catch(MotionHttpException e)when(e.StatusCode==404||e.StatusCode==405)
-                    {
-                        connectionDetails=e.Message;
-                        connectionTarget=client.BaseUrl+"/v1/models";connectionDeadline=EditorApplication.timeSinceStartup+35;
-                        ConnectionResult(ConnectionState.Connecting,T("Checking model list (health endpoint unavailable)...","ヘルスチェックがないため，モデル一覧を確認中..."));
-                    }
-                }
                 var models=await client.ModelsAsync(c.Token);c.Token.ThrowIfCancellationRequested();
                 RecordConnectionResponse(connectionTarget,models);
                 if(models["data"] is JArray entries)
-                    ConnectionResult(ConnectionState.Warning,T("Model listing reachable (", "モデル一覧に接続しました（")+entries.Count+T(" models). Engine generation and authentication are not verified.","件）．Engineの生成・認証は未確認です．"));
+                {
+                    modelsVerified=true;
+                    ConnectionResult(ConnectionState.Success,T("Connected: model list received (", "接続成功：モデル一覧を取得しました（")+entries.Count+T(" models). Engine generation and WebSockets are not tested.","件）．Engineの生成・WebSocket通信は未確認です．"));
+                }
                 else
-                    ConnectionResult(ConnectionState.Warning,T("Endpoint reachable, but response is not a model list.","応答はありますが，モデル一覧の形式ではありません．"));
+                    ConnectionResult(ConnectionState.Failure,T("Endpoint reachable, but response is not a model list.","応答はありますが，モデル一覧の形式ではありません．"));
             }
             catch(OperationCanceledException){if(connectionState!=ConnectionState.Failure)ConnectionResult(ConnectionState.Cancelled,T("Connection check cancelled.","接続確認を中断しました．"));}
             catch(Exception e)
@@ -435,7 +415,7 @@ namespace MotionAI.Editor
             {
                 GUILayout.Label(Application.isPlaying?"Play Mode":"Edit Mode",EditorStyles.miniBoldLabel,GUILayout.Width(75));
                 GUILayout.FlexibleSpace();
-                var connectionLabel=connectionState==ConnectionState.Connecting?T("Connecting…","接続中…"):connectionState==ConnectionState.Failure?T("Connection error","接続エラー"):healthVerified?T("Connected","接続済み"):connectionState==ConnectionState.Warning?T("Check result","接続結果あり"):T("Not checked","接続未確認");
+                var connectionLabel=connectionState==ConnectionState.Connecting?T("Connecting…","接続中…"):connectionState==ConnectionState.Failure?T("Connection error","接続エラー"):modelsVerified?T("Connected","接続済み"):connectionState==ConnectionState.Warning?T("Check result","接続結果あり"):T("Not checked","接続未確認");
                 if(GUILayout.Button(connectionLabel,EditorStyles.miniButton))Go(Page.Connection);
             }
         }
@@ -891,8 +871,8 @@ namespace MotionAI.Editor
             {
                 using(new EditorGUI.DisabledScope(cancel!=null))
                 {
-                    EditorGUILayout.LabelField("API Base URL",EditorStyles.miniLabel);url=EditorGUILayout.TextField(url);
-                    try{var resolved=MotionApiClient.NormalizeBaseUrl(url);if(resolved!=url)EditorGUILayout.LabelField(T("Resolved: ","接続先：")+resolved,EditorStyles.wordWrappedLabel);}catch(ArgumentException){Notice(T("Enter a valid HTTP(S) base URL.","有効なHTTP(S) URLを入力してください．"),MessageType.Warning);}
+                    EditorGUILayout.LabelField("API Base URL (/v1)",EditorStyles.miniLabel);url=EditorGUILayout.TextField(url);
+                    try{var resolved=MotionApiClient.NormalizeBaseUrl(url)+"/v1";if(resolved!=url)EditorGUILayout.LabelField(T("Resolved: ","接続先：")+resolved,EditorStyles.wordWrappedLabel);}catch(ArgumentException){Notice(T("Enter a valid HTTP(S) base URL.","有効なHTTP(S) URLを入力してください．"),MessageType.Warning);}
                     EditorGUILayout.LabelField("Bearer token",EditorStyles.miniLabel);key=EditorGUILayout.PasswordField(key);
                     bool remember=EditorGUILayout.ToggleLeft(T("Remember token (unencrypted)","キーを永続保存（暗号化なし）"),rememberKey);
                     if(remember&&!rememberKey)remember=EditorUtility.DisplayDialog(T("Save API token?","APIキーを保存しますか？"),T("EditorPrefs is not encrypted. Use a restricted motion token.","EditorPrefsに平文で保存します．権限を限定したモーションキーを使用してください．"),T("Save","保存"),T("Cancel","キャンセル"));
@@ -909,9 +889,8 @@ namespace MotionAI.Editor
                     if(!verifyTls)Notice(T("TLS verification is OFF. Development only.","TLS証明書の検証が無効です．開発・診断専用です．"),MessageType.Warning);
                 }
                 bool changed=oldUrl!=url||oldKey!=key||oldLan!=lan||oldVerify!=verifyTls;
-                if(changed){SetResult(T("Connection settings changed; check again.","接続設定を変更しました．再確認してください．"));connectionState=ConnectionState.Idle;healthVerified=false;connectionDetails="";connectionTarget="";engineDefaults="";if(IsScenePlayer(player)&&Application.isPlaying){player.GetComponent<SharedPoseSession>()?.Disconnect();player.ClearStudioConnection();}}
-                if(Button(T("Check connection","接続確認"),true,cancel==null))RunConnection(false);
-                if(Button(T("Check models","モデル一覧確認"),false,cancel==null))RunConnection(true);
+                if(changed){SetResult(T("Connection settings changed; check again.","接続設定を変更しました．再確認してください．"));connectionState=ConnectionState.Idle;modelsVerified=false;connectionDetails="";connectionTarget="";engineDefaults="";if(IsScenePlayer(player)&&Application.isPlaying){player.GetComponent<SharedPoseSession>()?.Disconnect();player.ClearStudioConnection();}}
+                if(Button(T("Check connection","接続確認"),true,cancel==null))RunConnection();
                 if(Button(T("Check voice WebSocket","音声WebSocket確認"),false,cancel==null))RunSocketCheck(true);
                 if(Button(T("Check pose WebSocket","姿勢WebSocket確認"),false,cancel==null))RunSocketCheck(false);
                 DrawConnectionResult();

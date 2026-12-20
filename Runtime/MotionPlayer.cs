@@ -13,7 +13,7 @@ namespace MotionAI
     [DefaultExecutionOrder(10000),DisallowMultipleComponent,RequireComponent(typeof(HumanoidRig))]
     public sealed class MotionPlayer:MonoBehaviour
     {
-        public string baseUrl="http://127.0.0.1:28003";
+        public string baseUrl="http://127.0.0.1:28003/v1";
         [Tooltip("Use the local connection fields instead of the optional shared runtime profile. Studio operations always use the Studio connection.")]
         public bool useStandaloneConnectionOverride;
         public string generationModel="ardy",recognitionModel="mg-motionllm-m2t";
