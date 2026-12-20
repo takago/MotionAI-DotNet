@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.7.2 — Unity 6.4 compatibility
+
+- Use the non-obsolete object search overload in the Full Demo on Unity 6.4 and later; retain the Unity 6.0–6.3 path.
+- No runtime API or protocol changes.
+
 ## v0.7.1 — Unity package metadata fix
 
 - Restore the historical package.json.meta and validate the immutable UPM asset tree before publication.

@@ -4,14 +4,14 @@
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用するためのオープンソース.NET SDKです．ヒューマノイドのモーション生成・認識・ストリーミング・再生，姿勢を条件とした生成，自律動作に対応します．UnityとStereoKitは描画環境に依存しない共通Coreを利用します．
 
-**v0.7.1 — 開発版・behavior-v2専用．** GitサブモジュールやAIモデルの重みは含みません．
+**v0.7.2 — 開発版・behavior-v2専用．** GitサブモジュールやAIモデルの重みは含みません．
 
 ## Unity 6
 
 Package Managerで **Install package from git URL** を選択し，以下を指定します．
 
 ```text
-https://github.com/takago/MotionAI-DotNet.git#upm-v0.7.1
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.7.2
 ```
 
 自作アプリにはSDKだけで十分です．配布済みUPMパッケージの利用に.NET SDKの別途導入は不要です．必要に応じてSamplesから **Quick Start**（オフライン再生）または **Full Demo** をImportします．Full Demoは Window > MotionAI > MotionAI Unity Demo から開きます．Humanoid Animator（またはEdit Modeで作成したテスト用Humanoid）を使い，Tポーズを記録してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
@@ -27,7 +27,7 @@ Full Demoでは，[UniVRM / UniGLTF](https://github.com/vrm-c/UniVRM)（MIT）�
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
-git checkout v0.7.1
+git checkout v0.7.2
 make setup
 make sample-stereokit
 make run

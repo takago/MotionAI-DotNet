@@ -79,7 +79,15 @@ namespace MotionAI.Editor
             var candidate=go.GetComponentInParent<MotionPlayer>(true);
             return IsScenePlayer(candidate)?candidate:null;
         }
-        static MotionPlayer[] ScenePlayers()=>Array.FindAll(UnityEngine.Object.FindObjectsByType<MotionPlayer>(FindObjectsInactive.Exclude,FindObjectsSortMode.None),IsScenePlayer);
+        static MotionPlayer[] ScenePlayers()
+        {
+#if UNITY_6000_4_OR_NEWER
+            var players=UnityEngine.Object.FindObjectsByType<MotionPlayer>(FindObjectsInactive.Exclude);
+#else
+            var players=UnityEngine.Object.FindObjectsByType<MotionPlayer>(FindObjectsInactive.Exclude,FindObjectsSortMode.None);
+#endif
+            return Array.FindAll(players,IsScenePlayer);
+        }
         // Store scene identity, not a transient Unity instance ID. Session fallback
         // supports new/unsaved scene objects across an Edit -> Play -> Edit reload.
         void RememberTarget()
