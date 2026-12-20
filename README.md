@@ -4,17 +4,19 @@
 
 Open-source .NET SDK for [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). Generate, recognize, stream and replay humanoid motions, including pose-conditioned generation and autonomous behavior. Unity and StereoKit adapters share a renderer-independent Core.
 
-**v0.6.0 — early development; behavior-v2 only.** No Git submodules or AI model weights are included.
+**v0.7.0 — early development; behavior-v2 only.** No Git submodules or AI model weights are included.
 
 ## Unity 6
 
 In Package Manager, choose **Install package from git URL**:
 
 ```text
-https://github.com/takago/MotionAI-DotNet.git#upm-v0.6.0
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.7.0
 ```
 
 The SDK alone is sufficient for your application; no separate .NET SDK is needed for the published UPM package. Optionally import **Quick Start** (offline playback) or **Full Demo** under Samples. For Full Demo, open Window > MotionAI > MotionAI Unity Demo. Use a Humanoid Animator (or create a test humanoid in Edit Mode) and capture a T-pose. See the [Unity guide](adapters/Unity/README.md).
+
+The Full Demo supports optional VRM 1.0 and GLB/glTF placement via [UniVRM / UniGLTF](https://github.com/vrm-c/UniVRM), including the shared Milo avatar. We gratefully acknowledge the VRM Consortium and the UniVRM developers and contributors (MIT). See the [Full Demo guide](demos/Unity/FullDemo/README.md) and [third-party notices](demos/Unity/FullDemo/THIRD-PARTY-NOTICES.md).
 
 ## StereoKit / OpenXR / Android
 
@@ -25,7 +27,7 @@ MotionAI StereoKit Demo running in the desktop simulator (`make run`).
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
-git checkout v0.6.0
+git checkout v0.7.0
 make setup
 make sample-stereokit
 make run

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.7.0 — Optional UniVRM / UniGLTF demo integration
+
+- Add Milo placement and offline wave playback to the optional Unity Full Demo.
+- Place imported VRM 1.0 avatars and GLB/glTF scene objects in Edit Mode.
+- Reuse canonical demo assets; keep UniVRM optional and preserve upstream MIT notices and acknowledgments.
+- Preserve existing SDK APIs and behavior-v2; runtime external-file import is not included.
+
 ## v0.6.0 — Refactoring and release workflow
 
 - Reduce redundant pose sampling, allocations in motion/voice decoding, and HTTP/WebSocket/SSE buffer copies.

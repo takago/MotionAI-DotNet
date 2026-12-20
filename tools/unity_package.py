@@ -211,6 +211,19 @@ def stage_notices():
     print('Third-party license and notice files:',dest)
 
 
+def stage_full_demo_assets(package):
+    """Keep Milo and the offline test motion canonical in their source folders."""
+    models=package/'Samples~/FullDemo/Models'
+    models.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(CORE/'samples/StereoKit/assets/milo.vrm',models/'milo.vrm')
+    shutil.copy2(CORE/'samples/Unity/QuickStart/test-wave.bytes',models/'test-wave.bytes')
+    # A distinct Unity GUID avoids collisions if Quick Start is also imported.
+    write(models/'test-wave.bytes.meta',
+          'fileFormatVersion: 2\nguid: 72fd9f9cbace4e67ba357d16de5ca02d\n'
+          'TextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
+    # Let UniVRM generate its own ScriptedImporter metadata for Milo.
+    shutil.copy2(CORE/'samples/StereoKit/assets/README.md',models/'ASSET-NOTICE.md')
+
 def generate():
     global UNITY
     WORK.mkdir(exist_ok=True)
@@ -221,6 +234,7 @@ def generate():
         shutil.copytree(CORE/'adapters/Unity',UNITY,ignore=shutil.ignore_patterns('bin','obj','__pycache__'))
         shutil.copytree(CORE/'samples/Unity',UNITY/'Samples~')
         shutil.copytree(CORE/'demos/Unity/FullDemo',UNITY/'Samples~/FullDemo')
+        stage_full_demo_assets(UNITY)
         stage_dlls()
         stage_notices()
         # Never commit staged DLLs to the source tree. Existing output is generator-owned.
