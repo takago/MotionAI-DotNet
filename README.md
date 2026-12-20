@@ -6,6 +6,12 @@ Open-source .NET SDK for [VRM-Motion-Engine](https://github.com/takago/VRM-Motio
 
 **v0.7.2 — early development; behavior-v2 only.** No Git submodules or AI model weights are included.
 
+## Demos
+
+![Milo running in StereoKit and Unity](docs/images/motionai-stereokit-unity-demo.png)
+
+Milo in two environments using the shared SDK and VRM-Motion-Engine. Left: StereoKit (desktop simulator); right: Unity Full Demo.
+
 ## Unity 6
 
 In Package Manager, choose **Install package from git URL**:
@@ -19,10 +25,6 @@ The SDK alone is sufficient for your application; no separate .NET SDK is needed
 The Full Demo supports optional VRM 1.0 and GLB/glTF placement via [UniVRM / UniGLTF](https://github.com/vrm-c/UniVRM), including the shared Milo avatar. We gratefully acknowledge the VRM Consortium and the UniVRM developers and contributors (MIT). See the [Full Demo guide](demos/Unity/FullDemo/README.md) and [third-party notices](demos/Unity/FullDemo/THIRD-PARTY-NOTICES.md).
 
 ## StereoKit / OpenXR / Android
-
-![MotionAI StereoKit Demo](docs/images/motionai-stereokit-demo.png)
-
-MotionAI StereoKit Demo running in the desktop simulator (`make run`).
 
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git

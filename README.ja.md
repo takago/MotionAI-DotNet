@@ -6,6 +6,12 @@
 
 **v0.7.2 — 開発版・behavior-v2専用．** GitサブモジュールやAIモデルの重みは含みません．
 
+## デモ
+
+![StereoKitとUnityで動作する共通デモアバターMilo](docs/images/motionai-stereokit-unity-demo.png)
+
+共通SDKとVRM-Motion-Engineを利用するMiloの実行例．左：StereoKit（デスクトップシミュレータ），右：Unity Full Demo．
+
 ## Unity 6
 
 Package Managerで **Install package from git URL** を選択し，以下を指定します．
@@ -19,10 +25,6 @@ https://github.com/takago/MotionAI-DotNet.git#upm-v0.7.2
 Full Demoでは，[UniVRM / UniGLTF](https://github.com/vrm-c/UniVRM)（MIT）の任意導入により，共通デモアバターMiloの配置やVRM 1.0・GLB・glTFの配置に対応します．VRMコンソーシアム，UniVRMの開発者・コントリビューターの皆様に深く感謝します．[Full Demoガイド](demos/Unity/FullDemo/README.ja.md)，[謝辞とライセンス](demos/Unity/FullDemo/THIRD-PARTY-NOTICES.md)を参照してください．
 
 ## StereoKit / OpenXR / Android
-
-![MotionAI StereoKit Demo](docs/images/motionai-stereokit-demo.png)
-
-デスクトップシミュレータで動作するMotionAI StereoKit Demo（`make run`）です．
 
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
