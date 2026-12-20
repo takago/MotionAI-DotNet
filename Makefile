@@ -24,15 +24,16 @@ run xr: sdk-check
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project "$(DEMO)" -- "$$VRM" "$$VRMA" --$(if $(filter xr,$@),xr,simulator)
 sample-stereokit: sdk-check
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project "$(SAMPLE)" -- "$$VRM" "$$VRMA" --$(if $(filter 1,$(XR)),xr,simulator)
-test: build demo sample
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/VoiceSmoke
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/SettingsSmoke
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/RecoverySmoke -- "$$VRMA"
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/BehaviorV2Smoke -- "$$VRMA"
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/UnityBridgeSmoke -- "$$VRMA"
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.Smoke -- "$$VRM" "$$VRMA"
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.ApiSmoke -- "$$VRMA"
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.PoseSmoke -- "$$VRMA"
+test: sdk-check
+	"$(DOTNET)" build MotionAI-DotNet.slnx -c "$(CONFIGURATION)"
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/VoiceSmoke
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/SettingsSmoke
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/RecoverySmoke -- "$$VRMA"
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/BehaviorV2Smoke -- "$$VRMA"
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/UnityBridgeSmoke -- "$$VRMA"
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.Smoke -- "$$VRM" "$$VRMA"
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.ApiSmoke -- "$$VRMA"
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.PoseSmoke -- "$$VRMA"
 unity: sdk-check
 	python3 tools/unity_package.py build
 unity-audit:
@@ -63,4 +64,4 @@ doctor-android: doctor
 	"$$JAVA_HOME/bin/java" -version
 	@test -d "$$ANDROID_HOME"
 help:
-	@printf '%s\n' 'make setup | build | test | unity | stereokit | sample | demo | run | xr | sample-stereokit | apk | release' 'make unity-audit UNITY_PROJECT=/path/to/project' 'make setup-android; make android-deps ACCEPT_ANDROID_LICENSES=yes (after license review)' 'make doctor | doctor-android | clean'
+	@printf '%s\n' 'make setup | build | test | unity | stereokit | sample | demo | run | xr | sample-stereokit' 'make audit | pack | release (local packages only) | apk' 'make unity-audit UNITY_PROJECT=/path/to/project' 'make setup-android; make android-deps ACCEPT_ANDROID_LICENSES=yes (after license review)' 'make doctor | doctor-android | clean'

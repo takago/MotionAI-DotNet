@@ -2,6 +2,7 @@
   "name": "MotionAI.Tests",
   "references": [
     "MotionAI.Runtime",
+    "MotionAI.Editor",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

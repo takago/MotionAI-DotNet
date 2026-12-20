@@ -1,17 +1,11 @@
-> Migrated reference from the former StereoKit repository. Use the root README and Makefile for current build instructions.
-
 # Test checklist
 
-1. Build the solution. Run Core smoke with the Engine `milo.vrm`, `wave.vrma`, and Unity `samples/Unity/QuickStart/test-wave.vrma`. It checks parsing, quaternion normalization, mathematical retarget round trip, pause, loop and stop; it does not exercise native skinning.
+1. Run `make test` from the root. It builds the desktop solution and runs all eight smoke programs using the bundled assets where required. Checks include parsing, quaternion normalization, retargeting, playback, transport and recovery; they do not exercise native skinning.
 2. Launch the simulator with Milo and wave. Verify direction and right arm motion. Milo uses rigid mesh parts, so also repeat on a genuinely skinned VRM with permission to use it. Verify shoulders, elbow, hips, and legs.
 3. Try Pause/Resume, Stop, Loop, Seek, Speed, Scale, Distance and Yaw. Verify there is no jump in accumulated travel at loop wrap with a walking clip. Capture pose and inspect console count.
 4. Test a second avatar, then `--xr` with OpenXR runtime and hardware. A fallback simulator does not prove headset support.
 
-## Status
-
-Original archives were inspected; Engine supplies Milo and wave, Unity 0.4.6 supplies test-wave. C# compiler and StereoKit native runtime were not available in the authoring container. The maintainer confirmed the v0.1.0 Linux simulator build and playback. The v0.2.0 build, mock test execution, live Engine and rendering still require target-machine verification. Report console errors verbatim.
-
-## v0.2.0 Engine tests
+## Engine tests
 
 Run the deterministic mock HTTP checks without an Engine:
 
@@ -32,6 +26,6 @@ unset MOTION_API_KEY
 
 For GUI verification: run the bundled demo, verify local playback, Check connection, Generate & play with SSE on/off, cancel during generation (the previous clip must remain), Recognize current VRMA, Save current VRMA and inspect `generated/`. Verify the frame loop remains responsive. Test wrong credentials and an unreachable endpoint, then retry. The real XR device and Engine connection are not tested in the authoring environment.
 
-## v0.6.0 checks
+## Shared pose and behavior
 
-Run `dotnet run --project tests/MotionAI.DotNet.PoseSmoke -- samples/StereoKit/assets/wave.vrma` in addition to the existing two smoke projects. Follow [ADVANCED.md](ADVANCED.md) for live tests, including stale ACKs, behavior cancellation and capture cleanup. These new tests have not been run in the packaging environment.
+`make test` includes PoseSmoke, BehaviorV2Smoke and RecoverySmoke. Follow [ADVANCED.md](ADVANCED.md) for live tests, including stale ACKs, behavior cancellation and capture cleanup. Record actual test results for each release.

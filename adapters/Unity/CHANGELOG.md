@@ -1,9 +1,20 @@
+# Changelog
+
+## Unreleased
+
+## v0.6.0 — Refactoring and release workflow
+
+- Reduce redundant pose sampling, allocations in motion/voice decoding, and HTTP/WebSocket/SSE buffer copies.
+- Share missing-joint rotation folding across Unity and StereoKit; sample each frame once during Unity animation export.
+- Add regression checks for pose, transport, voice and Unity animation conversion.
+- Build the desktop solution once for smoke tests; check package and Android version consistency.
+- Clarify SDK setup, packaging and release procedures. No protocol or dependency version changes.
+
 ## v0.5.0 — Behavior v2 only
 
 - Remove legacy behavior negotiation and ACK paths; keep pose protocol version 1 and recognition. Require explicit playback lifecycle callbacks.
 - Rebuild Unity and StereoKit clients against the shared SDK. Engine v0.16.0 recommended.
 
-# Changelog
 
 ## v0.4.0
 

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
-using System.Text;
 using System.Text.Json;
 
 namespace MotionAI.DotNet;
@@ -67,7 +66,12 @@ public sealed partial class MotionApiClient : IDisposable
     }
     CancellationTokenSource Deadline(CancellationToken ct)
     {var c=CancellationTokenSource.CreateLinkedTokenSource(ct);c.CancelAfter(timeout);return c;}
-    static HttpContent JsonBody(object value)=>new StringContent(JsonSerializer.Serialize(value),Encoding.UTF8,"application/json");
+    static HttpContent JsonBody(object value)
+    {
+        var body=new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(value));
+        body.Headers.ContentType=new MediaTypeHeaderValue("application/json"){CharSet="utf-8"};
+        return body;
+    }
     static async Task<Stream> OpenStream(HttpContent content,CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -174,7 +178,6 @@ public sealed partial class MotionApiClient : IDisposable
 /// <summary>Bounded SSE reader; handles split UTF-8, CRLF, comments and multiline data.</summary>
 public static class SseEvents
 {
-    const int MaxEvent=48*1024*1024, MaxStream=128*1024*1024;
     public static async IAsyncEnumerable<string> ReadAsync(Stream stream,[EnumeratorCancellation] CancellationToken ct=default)
     {
         var buffer=new byte[16384];var queue=new Queue<string>();var parser=new SseParser(queue.Enqueue);int n;

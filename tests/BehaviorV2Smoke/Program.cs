@@ -16,9 +16,18 @@ await using var app=builder.Build();app.UseWebSockets();
 app.Map("/v1/motions/poses/realtime",async (HttpContext context)=>
 {
     using var ws=await context.WebSockets.AcceptWebSocketAsync();
-    async Task Send(object body)=>await ws.SendAsync(new ArraySegment<byte>(JsonSerializer.SerializeToUtf8Bytes(body)),WebSocketMessageType.Text,true,context.RequestAborted);
+    async Task Send(object body,bool fragmented=false)
+    {
+        var payload=JsonSerializer.SerializeToUtf8Bytes(body);
+        if(fragmented)
+        {
+            await ws.SendAsync(new ArraySegment<byte>(payload,0,1),WebSocketMessageType.Text,false,context.RequestAborted);
+            await ws.SendAsync(new ArraySegment<byte>(payload,1,payload.Length-1),WebSocketMessageType.Text,true,context.RequestAborted);
+        }
+        else await ws.SendAsync(new ArraySegment<byte>(payload),WebSocketMessageType.Text,true,context.RequestAborted);
+    }
     bool sent=false;long previous=-1,rev=0;string prior="";long startedEvent=-1,finishedEvent=-1;
-    async Task Motion()=>await Send(new {type="behavior_motion",id="clip-1",revision=rev,prompt="wave",vrma=encoded});
+    async Task Motion()=>await Send(new {type="behavior_motion",id="clip-1",revision=rev,prompt="wave",vrma=encoded},fragmented:true);
     try
     {
         var buffer=new byte[32768];
@@ -30,7 +39,7 @@ app.Map("/v1/motions/poses/realtime",async (HttpContext context)=>
             if(type=="start")
             {
                 if(j.GetProperty("behavior_version").GetInt32()!=2)throw new Exception("No v2 opt-in");
-                await Send(new {type="ready",version=1,session_id="v2-test",features=new[]{"behavior-v2"}});
+                await Send(new {type="ready",version=1,session_id="v2-test",features=new[]{"behavior-v2"}},fragmented:true);
             }
             if(type=="pose")await Send(new {type="pose_ready",session_id="v2-test",seq=j.GetProperty("seq").GetInt64(),time=j.GetProperty("time").GetDouble()});
             if(type=="behavior_state")

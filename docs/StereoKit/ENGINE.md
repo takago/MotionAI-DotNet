@@ -1,8 +1,6 @@
-> Migrated reference from the former StereoKit repository. Use the root README and Makefile for current build instructions.
-
 # Engine connection
 
-The SDK targets the REST/SSE contract in VRM-Motion-Engine and follows MotionAI-Unity v0.4.6's API approach. No server changes are required for this stage.
+The shared SDK targets the REST/SSE contract in VRM-Motion-Engine. See [Core integration](../INTEGRATION.md) for session ownership.
 
 ## Configuration
 
@@ -42,4 +40,4 @@ var description = await client.DescribeAsync(bytes, outputLanguage: "en", ct: ct
 | GenerateAsync / GenerateStreamAsync | POST /v1/motions/generations |
 | DescribeAsync | POST /v1/motions/descriptions (multipart) |
 
-Shared pose sessions, voice/video and autonomous prefetch are experimental in v0.6.0. See [advanced features](ADVANCED.md). Within-request SSE chunk playback remains future work. TLS opt-out applies to Engine WebSockets as well as REST/SSE.
+Shared pose sessions, voice/video and autonomous prefetch are experimental; autonomous behavior requires [behavior-v2](../BEHAVIOR-V2.md). See [advanced features](ADVANCED.md). Within-request SSE chunk playback remains future work. TLS opt-out applies to Engine WebSockets as well as REST/SSE.

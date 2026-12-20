@@ -24,4 +24,14 @@ foreach(var path in args.Skip(1))
     var player=new MotionPlayer();player.Play(clip,0);player.Update(clip.Duration*.5f);player.Pause();var time=player.Time;player.Update(.1f);if(time!=player.Time)throw new Exception("Pause");player.Resume();player.Update(clip.Duration);if(Math.Abs(player.Time-time)>.001f)throw new Exception("Loop");player.Stop();if(player.Playing||player.Time!=0)throw new Exception("Stop");
     Console.WriteLine($"OK {clip.Name}: {clip.Duration:F3}s, {clip.Rotations.Count} tracks");
 }
+// Root displacement is independent of rotation sampling, including multiple wraps.
+var moving=MotionClip.Read(VrmaWriter.Write(new Dictionary<string,Track<Quaternion>>{
+    ["head"]=new(new[]{0f,1f},new[]{Quaternion.Identity,Quaternion.CreateFromAxisAngle(Vector3.UnitY,.5f)},false)
+},new Track<Vector3>(new[]{0f,1f},new[]{new Vector3(1,.1f,2),new Vector3(3,.4f,5)},false)));
+var rootPlayer=new MotionPlayer{RootMotion=true};rootPlayer.Play(moving,0);
+rootPlayer.Update(.75f);rootPlayer.Update(2.5f);
+if(Vector3.Distance(rootPlayer.Travel,new Vector3(6.5f,0,9.75f))>1e-4f||Math.Abs(rootPlayer.Time-.25f)>1e-5f)throw new Exception("Root motion with multiple loops");
+rootPlayer.Stop();rootPlayer.Loop=false;rootPlayer.Play(moving,0);rootPlayer.Update(2);
+if(Vector3.Distance(rootPlayer.Travel,new Vector3(2,0,3))>1e-4f||!rootPlayer.CompletedNaturally)throw new Exception("Root motion at natural completion");
+Console.WriteLine("OK root motion across wraps and natural completion");
 return 0;

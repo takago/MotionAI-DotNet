@@ -17,11 +17,18 @@ foreach(var rate in new[]{16000,44100,48000}){
 }
 Check(MotionApiClient.NormalizeBaseUrl("https://example.org:38003/prefix/v1/motions/voice/live")=="https://example.org:38003/prefix","URL");
 Check(PoseWire.Body.Count==22,"body bones");
+Check(PoseWire.Body.All(b=>!PoseWire.IsOptionalBone(b))&&PoseWire.IsOptionalBone("jaw")&&PoseWire.IsOptionalBone("leftIndexDistal")&&!PoseWire.IsOptionalBone("unknown"),"optional bone membership");
 Console.WriteLine("UnityBridgeSmoke passed");
 
 using(var d=System.Text.Json.JsonDocument.Parse("{\"numFrames\":2,\"fps\":20}")){
     var chunks=new MotionChunks();chunks.Begin(d.RootElement);
     const string json="{\"index\":0,\"startFrame\":0,\"hips\":[{\"t\":0,\"p\":[0,0,0]},{\"t\":0.05,\"p\":[1,0,0]}],\"tracks\":{\"hips\":[{\"r\":[0,0,0]},{\"r\":[0,90,0]}]}}";
+    foreach(var invalid in new[]{"[0,\"bad\",0]","[0,100000,0]","[0,0]"})
+    {
+        using var bad=System.Text.Json.JsonDocument.Parse(json.Replace("[0,90,0]",invalid));
+        try{chunks.Append(bad.RootElement);throw new Exception("invalid vector accepted");}catch(FormatException){}
+        Check(chunks.Frames==0,"invalid vector did not commit chunk");
+    }
     using var j=System.Text.Json.JsonDocument.Parse(json);var chunk=chunks.Append(j.RootElement);chunks.Complete();
     Check(chunks.Frames==2&&chunk.Hips[1].X==1&&Math.Abs(chunk.Rotations["hips"][1].Y-.7071068)<1e-5,"incremental chunks");
     try{chunks.Append(j.RootElement);throw new Exception("duplicate chunk accepted");}catch(FormatException){}
@@ -50,3 +57,21 @@ stream.Complete();Check(stream.Frames==2&&Math.Abs(stream.Sample(.025f).HipsOffs
 Check(PoseTiming.PendingDecision(true,10.8,10,10.75,false)==1,"fresh ACK during decode");
 Check(PoseTiming.PendingDecision(true,12.6,10,10.75,false)==2,"bounded decode duration");
 Console.WriteLine("Refined shared pose, stream and VRMA writer checks passed");
+
+// Shared sparse hierarchy folding: preserve multiplication order, stop at an available
+// ancestor, and distinguish an absent channel from an explicit identity channel.
+var sparse=new HumanoidPose();
+var available=new Dictionary<string,int>{{"hips",0},{"head",1}};
+var neck=System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitX,.6f);
+var chest=System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitY,.4f);
+var head=System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ,.3f);
+var identity=System.Numerics.Quaternion.Identity;
+System.Numerics.Quaternion Fold(out bool found)=>HumanoidBones.Fold(sparse.Rotations,"head",available,HumanoidBones.Parents,identity,(a,b)=>a*b,out found);
+Check(Fold(out var present)==identity&&!present,"absent channel");
+sparse.Rotations["head"]=identity;Check(Fold(out present)==identity&&present,"explicit identity");
+sparse.Rotations["head"]=head;sparse.Rotations["neck"]=neck;sparse.Rotations["chest"]=chest;sparse.Rotations["hips"]=head;
+Check(System.Numerics.Quaternion.Dot(Fold(out present),chest*neck*head)>.99999f&&present,"fold order and stop at mapped ancestor");
+Check(System.Numerics.Quaternion.Dot(HumanoidBones.Fold(sparse,"head",available),System.Numerics.Quaternion.Normalize(chest*neck*head))>.99999f,"canonical fold");
+available["neck"]=2;Check(System.Numerics.Quaternion.Dot(Fold(out present),head)>.99999f,"mapped parent stops fold");
+sparse.Rotations.Remove("head");Check(Fold(out present)==identity&&!present,"mapped parent does not supply a channel");
+Console.WriteLine("Shared sparse rotation folding passed");

@@ -43,7 +43,8 @@ using var client=new MotionApiClient("https://example.test/prefix/v1","secret",h
     if(route=="/prefix/v1/motions/defaults")return Json("{\"steps\":4}");
     if(route=="/prefix/v1/motions/generations")
     {
-        using var body=JsonDocument.Parse(await req.Content!.ReadAsStringAsync(ct));var j=body.RootElement;
+        Assert(req.Content!.Headers.ContentType?.MediaType=="application/json"&&req.Content.Headers.ContentType?.CharSet=="utf-8","UTF-8 JSON content type");
+        using var body=JsonDocument.Parse(await req.Content.ReadAsStringAsync(ct));var j=body.RootElement;
         Assert(j.GetProperty("input").GetString()==request.Input&&j.GetProperty("duration").GetSingle()==3&&j.GetProperty("seed").GetInt64()==42&&j.GetProperty("response_format").GetString()=="vrma","generation payload");
         return j.GetProperty("stream").GetBoolean()?EventResponse(complete):new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(fixture)};
     }
@@ -78,6 +79,17 @@ using(var fragments=new FragmentedStream(Encoding.UTF8.GetBytes("data: 日本\r\
     var lines=new List<string>();await foreach(var line in SseEvents.ReadAsync(fragments))lines.Add(line);
     Assert(lines.SequenceEqual(new[]{"日本\n語"}),"multiline UTF-8 SSE");
 }
+// All possible two-part splits exercise CRLF, empty lines, multi-byte UTF-8 and
+// the offset/count contract of Feed (unused bytes after count must be ignored).
+var wire=Encoding.UTF8.GetBytes(": comment\r\n\r\ndata: 日本\r\ndata: 語\r\n\r\ndata\n\ndata:  two spaces\n\ndata: incomplete");
+for(int split=0;split<=wire.Length;split++)
+{
+    var received=new List<string>();var parser=new SseParser(received.Add);
+    parser.Feed(wire,split);
+    var rest=wire.AsSpan(split).ToArray();parser.Feed(rest,rest.Length);parser.Finish();
+    if(!received.SequenceEqual(new[]{"日本\n語",""," two spaces"}))throw new Exception("FAIL: SSE split at "+split);
+}
+Assert(true,"all SSE split positions, empty data and incomplete tail");
 Console.WriteLine("All API mock checks passed.");
 static HttpResponseMessage Json(string json)=>new(HttpStatusCode.OK){Content=new StringContent(json,Encoding.UTF8,"application/json")};
 static HttpResponseMessage EventResponse(string data)

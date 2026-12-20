@@ -1,5 +1,3 @@
-> Migrated reference from the former StereoKit repository. Use the root README and Makefile for current build instructions.
-
 # Experimental Android / Quest target
 
 The desktop sample and Android ARM64 app share `demos/StereoKit/MotionAI.StereoKit.Demo/DemoApp.cs`; the desktop solution deliberately excludes the Android project so that ordinary `dotnet build` needs no mobile workload. The APK bundles Milo and wave. Android extracts them into app-private storage; there is no desktop CLI on Android. Engine settings can be edited and saved in the XR Engine panel. Use a reachable HTTPS Engine URL (127.0.0.1 is the headset itself). The API key input uses password mode; the app encrypts the entire settings object with an Android Keystore AES-GCM key and stores it in private app storage, not in the APK. TLS verification defaults to enabled. Do not commit a private config. Android cleartext HTTP is disabled in the manifest.
@@ -34,25 +32,18 @@ The encrypted internal settings persist across APK updates with the same package
 
 From the repository root, use `make setup-android` (installs .NET if needed and the Android workload). Defaults are `ANDROID_HOME=$HOME/Android/Sdk` and `JAVA_HOME=$HOME/Android/jdk`; override explicitly if needed. Install JDK and Android SDK tools separately. Use `make doctor-android`, and `make android-deps ACCEPT_ANDROID_LICENSES=yes` only after reviewing the licenses. Run `make apk` to build and check the signed APK. No environment script is required. Standard CLI equivalents follow.
 
-Use the standard user-local Microsoft .NET 10 SDK. See [development setup](DEVELOPMENT.md). See https://github.com/StereoKit/StereoKit.Templates and https://learn.microsoft.com/dotnet/core/install/linux-scripted-manual. Example:
-
 ```sh
-curl -fsSLo /tmp/dotnet-install.sh https://dot.net/v1/dotnet-install.sh
-bash /tmp/dotnet-install.sh --channel 10.0 --install-dir "$HOME/.dotnet"
-export PATH="$HOME/.dotnet:$PATH"
-export DOTNET_ROOT="$HOME/.dotnet"
-dotnet workload install android
-```
-
-Install JDK 21 and Android SDK command-line tools (or Android Studio), then set `JAVA_HOME` and `ANDROID_HOME` to their actual directories. `dotnet build demos/StereoKit/MotionAI.StereoKit.Demo.Android/MotionAI.StereoKit.Demo.Android.csproj -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True` installs required components; use only after reviewing SDK licenses. Then:
-
-```sh
-dotnet publish demos/StereoKit/MotionAI.StereoKit.Demo.Android/MotionAI.StereoKit.Demo.Android.csproj -c Release -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
-find demos/StereoKit/MotionAI.StereoKit.Demo.Android/bin/Release -name '*Signed.apk'
+make setup-android
+make doctor-android
+# Only after reviewing Android SDK licenses:
+make android-deps ACCEPT_ANDROID_LICENSES=yes
+make apk
 adb devices
-# adb install -r /actual/path/to/the-signed.apk
+# adb install -r demos/StereoKit/MotionAI.StereoKit.Demo.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk
 ```
+
+Install JDK 21 and Android SDK command-line tools separately. See [development setup](../DEVELOPMENT.md) for SDK selection and [release checklist](../RELEASE.md) for packaging. The APK filename check is not a comprehensive secret scan.
 
 For sideloading, enable developer mode and USB debugging on the headset. Accept the USB debugging prompt. `adb logcat` and Android log tag `MotionAI` help diagnose launch failures. No release signing credentials are bundled; development/debug signing only. Try `adb install -r` first. If signatures differ, uninstall and reinstall; uninstall deletes saved settings, so retain your private engine.json for reimport. Request microphone permission at launch; denying it must still allow local playback. The mic is accessed only after an explicit record action. Test permission denial, recording, cancellation, suspension/resume, networking, headset exit, and persistent settings. Android device camera (including Quest passthrough RGB) is not implemented. An existing Engine-side SRT source can be selected instead. No camera permission is requested.
 
-The integrated v0.3.0 APK was built successfully by the maintainer. Native audio and Android runtime on hardware remain unverified. The Android application version remains independently numbered (0.8.4, versionCode 12) to preserve the existing upgrade series. StereoKit 0.3.11 is retained to avoid changing the tested desktop renderer; native Android packaging and lifecycle must be confirmed on hardware before claiming Quest support. No MToon, spring bone or morph support in this release.
+The integrated v0.3.0 APK was built successfully by the maintainer. Native audio and Android runtime on hardware remain unverified. The Android display version follows the SDK release; the integer ApplicationVersion (versionCode) must increase with every distributed APK. Preserve the application ID and signing identity. StereoKit 0.3.11 is retained to avoid changing the tested desktop renderer; native Android packaging and lifecycle must be confirmed on hardware before claiming Quest support. No MToon, spring bone or morph support in this release.

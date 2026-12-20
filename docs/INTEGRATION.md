@@ -1,8 +1,6 @@
-> Earlier Core documentation; see root README and MIGRATION.md for current layout.
-
 # Integration and recovery
 
-MotionAI-DotNet was extracted from MotionAI-StereoKit v0.6.0-dev, which the maintainer subsequently released as v0.6.0. Existing motion math and protocol classes are retained. Since v0.2.0, the namespace is `MotionAI.DotNet`; update using directives when migrating from v0.1.0. The .NET Standard 2.1 target uses System.Text.Json 10.0.16 and portable HTTP/GLB helpers; the .NET 10 target uses its runtime JSON implementation. Unity integration is implemented in the development adapter and requires a dependency and IL2CPP/AOT audit (reflection-based JSON, managed DLL dependencies, linker preservation and transport support). Do not copy only one DLL and assume it works in Unity. No engine-side changes.
+MotionAI-DotNet was extracted from MotionAI-StereoKit v0.6.0-dev, which the maintainer subsequently released as v0.6.0. Existing motion math and protocol classes are retained. Since v0.2.0, the namespace is `MotionAI.DotNet`; update using directives when migrating from v0.1.0. The .NET Standard 2.1 target uses System.Text.Json 10.0.16 and portable HTTP/GLB helpers; the .NET 10 target uses its runtime JSON implementation. The Unity adapter is maintained here and requires a dependency and IL2CPP/AOT audit (reflection-based JSON, managed DLL dependencies, linker preservation and transport support). Do not copy only one DLL and assume it works in Unity. No engine-side changes.
 
 ## Thread ownership
 
@@ -14,7 +12,7 @@ On the frame thread call `RecoveringSession.Poll(busy)` then consume `TakePlayba
 - On failure discard old queues, pending decoded clips, session ID, ACK and revision; preserve requested behavior mode/policy only. The host pauses interrupted autonomous playback. Resume behavior only after the new connection has a fresh ACK and the host is idle. No replay of old commands. Manual interrupt during reconnection clears the desired mode.
 - SentHz counts successful pose sends in the trailing two seconds divided by two; not an Engine receipt rate. Pose ACK age indicates receipt freshness. Caption age is based on client receipt/processing, not model execution time. Missing captions after 12 s are a warning, not grounds for reconnecting a healthy socket. The actual cause of the reported recognition stall is unknown.
 - TLS verification is on by default; existing explicit development-only bypass remains supported for HTTPS/WSS. Never enable it on untrusted networks. No credentials in the source or test fixtures.
-- The library exposes raw incremental SSE events and validated chunks; playback scheduling and device capture are host responsibilities; canonical growing-track storage is shared. It does not add full VRM rendering or Android APK packaging. Engine protocols are documented in the Engine repository.
+- The library exposes raw incremental SSE events and validated chunks; playback scheduling and device capture are host responsibilities; canonical growing-track storage is shared. The Core itself does not implement VRM rendering or Android APK packaging; these are handled by the adapters and demos. Engine protocols are documented in the Engine repository.
 
 ## Verification
 

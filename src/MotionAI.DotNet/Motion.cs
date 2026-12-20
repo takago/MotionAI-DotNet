@@ -34,9 +34,10 @@ public sealed class MotionClip
     public Track<Vector3>? Hips { get; private set; }
     public float Duration { get; private set; }
     public string Name { get; private set; } = "";
+    internal Vector3 SampleHips(float time) => Hips?.Sample(time,Vector3.Lerp) ?? Vector3.Zero;
     public HumanoidPose Sample(float time)
     {
-        var p=new HumanoidPose { HipsOffset=Hips?.Sample(time,Vector3.Lerp) ?? Vector3.Zero };
+        var p=new HumanoidPose { HipsOffset=SampleHips(time) };
         foreach(var (name,track) in Rotations) p.Rotations[name]=track.Sample(time,Quaternion.Slerp);
         return p;
     }
@@ -73,11 +74,11 @@ public sealed class MotionClip
             {
                 if(values.Length!=4*t.Length) throw new FormatException("Rotation count mismatch");
                 var keys=new Quaternion[t.Length];
-                var w=rest.WorldRotation; var l=rest.LocalRotation;
+                var w=rest.WorldRotation; var invL=Quaternion.Inverse(rest.LocalRotation); var invW=Quaternion.Inverse(w);
                 for(int k=0;k<t.Length;k++)
                 {
                     var q=JsonMath.Unit(new(values[k*4],values[k*4+1],values[k*4+2],values[k*4+3]));
-                    keys[k]=JsonMath.Unit(w*Quaternion.Inverse(l)*q*Quaternion.Inverse(w));
+                    keys[k]=JsonMath.Unit(w*invL*q*invW);
                 }
                 if(!clip.Rotations.TryAdd(name,new(t,keys,step))) throw new FormatException("Duplicate rotation track");
             }
@@ -112,11 +113,27 @@ public static class HumanoidBones
         }
         return p;
     }
+    static readonly Func<Quaternion,Quaternion,Quaternion> Multiply=(a,b)=>a*b;
+    /// <summary>Fold missing ancestors into a rotation, using the adapter's native quaternion operations.
+    /// The presence flag distinguishes absent tracks from explicitly authored identity rotations.</summary>
+    public static T Fold<T,TBinding>(IReadOnlyDictionary<string,T> rotations,string name,
+        IReadOnlyDictionary<string,TBinding> available,IReadOnlyDictionary<string,string> parents,
+        T identity,Func<T,T,T> multiply,out bool hasRotation)
+    {
+        hasRotation=rotations.TryGetValue(name,out var value);
+        T q=hasRotation?value!:identity;
+        while(parents.TryGetValue(name,out var parent)&&!available.ContainsKey(parent))
+        {
+            bool found=rotations.TryGetValue(parent,out var ancestor);
+            hasRotation|=found;
+            q=multiply(found?ancestor!:identity,q);
+            name=parent;
+        }
+        return q;
+    }
     public static Quaternion Fold(HumanoidPose p,string name,IReadOnlyDictionary<string,int> available)
     {
-        var q=p.Rotation(name); string n=name;
-        while(Parents.TryGetValue(n,out var parent) && !available.ContainsKey(parent)) { q=p.Rotation(parent)*q; n=parent; }
-        return Quaternion.Normalize(q);
+        return Quaternion.Normalize(Fold(p.Rotations,name,available,Parents,Quaternion.Identity,Multiply,out _));
     }
 }
 
@@ -151,8 +168,8 @@ public sealed class MotionPlayer
         var target=clip.Sample(next);
         if(RootMotion)
         {
-            var delta=target.HipsOffset-clip.Sample(Time).HipsOffset;
-            if(cycles>0)delta+=cycles*(clip.Sample(clip.Duration).HipsOffset-clip.Sample(0).HipsOffset);
+            var delta=target.HipsOffset-clip.SampleHips(Time);
+            if(cycles>0)delta+=cycles*(clip.SampleHips(clip.Duration)-clip.SampleHips(0));
             Travel+=new Vector3(delta.X,0,delta.Z);
         }
         Time=next;fadeTime+=dt;

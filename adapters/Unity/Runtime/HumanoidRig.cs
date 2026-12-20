@@ -28,12 +28,15 @@ namespace MotionAI
         public static bool Includes(string n,BodyRegion region){switch(region){case BodyRegion.FullBody:return true;case BodyRegion.UpperBody:return n!="hips"&&!HumanBones.IsLeg(n);case BodyRegion.LowerBody:return n=="hips"||HumanBones.IsLeg(n);case BodyRegion.LeftArm:return n.StartsWith("left")&&!HumanBones.IsLeg(n)&&!n.EndsWith("Eye");case BodyRegion.RightArm:return n.StartsWith("right")&&!HumanBones.IsLeg(n)&&!n.EndsWith("Eye");case BodyRegion.Head:return n=="head"||n=="neck"||n=="jaw"||n.EndsWith("Eye");default:return false;}}
         public void CaptureBaseline(){Ensure();baseline.Clear();foreach(var b in map.Values)baseline[b.name]=b.bone.localRotation;if(map.TryGetValue("hips",out var hip))baseHip=hip.bone.localPosition;hasBaseline=true;}
         public void RestoreBaseline(){if(!hasBaseline||map==null)return;foreach(var b in map.Values)if(b.bone!=null&&baseline.TryGetValue(b.name,out var q))b.bone.localRotation=q;if(map.TryGetValue("hips",out var hip)&&hip.bone!=null)hip.bone.localPosition=baseHip;hasBaseline=false;}
-        Quaternion Fold(Pose p,string name){Quaternion q=p.Rotation(name);string n=name;while(HumanBones.Parent.TryGetValue(n,out var parent)&&!map.ContainsKey(parent)){q=p.Rotation(parent)*q;n=parent;}return q;}
-        public Quaternion LocalRotation(BoneBinding b,Pose p){Ensure();return b.restLocal*Quaternion.Inverse(b.restGlobal)*Fold(p,b.name)*b.restGlobal;}
-        public Vector3 LocalHip(Pose p){Ensure();var b=map["hips"];var delta=p.HipsOffset*(hipsHeight/.9f);var world=Root.TransformVector(delta);return b.restPosition+(b.bone.parent!=null?b.bone.parent.InverseTransformVector(world):world);}
+        static readonly Func<Quaternion,Quaternion,Quaternion> Multiply=(a,b)=>a*b;
+        Quaternion Fold(Pose p,string name,out bool hasRotation)=>MotionAI.DotNet.HumanoidBones.Fold(p.Rotations,name,map,HumanBones.Parent,Quaternion.identity,Multiply,out hasRotation);
+        static Quaternion Retarget(BoneBinding b,Quaternion delta)=>b.restLocal*Quaternion.Inverse(b.restGlobal)*delta*b.restGlobal;
+        public Quaternion LocalRotation(BoneBinding b,Pose p){Ensure();return Retarget(b,Fold(p,b.name,out _));}
+        Vector3 LocalHip(BoneBinding b,Vector3 offset){var delta=offset*(hipsHeight/.9f);var world=Root.TransformVector(delta);return b.restPosition+(b.bone.parent!=null?b.bone.parent.InverseTransformVector(world):world);}
+        public Vector3 LocalHip(Pose p){Ensure();return LocalHip(map["hips"],p.HipsOffset);}
         public void Apply(Pose p,float weight,BodyRegion region,MotionBlend blend,MovementMode movement)
-        {Ensure();weight=Mathf.Clamp01(weight);foreach(var b in map.Values){if(!Includes(b.name,region))continue;bool has=p.Rotations.ContainsKey(b.name);string n=b.name;while(HumanBones.Parent.TryGetValue(n,out var parent)&&!map.ContainsKey(parent)){has|=p.Rotations.ContainsKey(parent);n=parent;}if(!has)continue;var q=LocalRotation(b,p);var from=b.bone.localRotation;if(blend==MotionBlend.Additive)q=from*Quaternion.Inverse(b.restLocal)*q;b.bone.localRotation=Quaternion.Slerp(from,q,weight);}
-            if(p.HasHips&&Includes("hips",region)&&map.TryGetValue("hips",out var hip)){var copy=new Pose{HipsOffset=new Vector3(0,p.HipsOffset.y,0),HasHips=true};var dest=LocalHip(copy);if(blend==MotionBlend.Additive)dest=hip.bone.localPosition+(dest-hip.restPosition);hip.bone.localPosition=Vector3.Lerp(hip.bone.localPosition,dest,weight);}}
+        {Ensure();weight=Mathf.Clamp01(weight);foreach(var b in map.Values){if(!Includes(b.name,region))continue;var delta=Fold(p,b.name,out bool has);if(!has)continue;var q=Retarget(b,delta);var from=b.bone.localRotation;if(blend==MotionBlend.Additive)q=from*Quaternion.Inverse(b.restLocal)*q;b.bone.localRotation=Quaternion.Slerp(from,q,weight);}
+            if(p.HasHips&&Includes("hips",region)&&map.TryGetValue("hips",out var hip)){var dest=LocalHip(hip,new Vector3(0,p.HipsOffset.y,0));if(blend==MotionBlend.Additive)dest=hip.bone.localPosition+(dest-hip.restPosition);hip.bone.localPosition=Vector3.Lerp(hip.bone.localPosition,dest,weight);}}
         public void Move(Vector3 normalizedDelta){var delta=normalizedDelta*(hipsHeight/.9f);var world=Root.TransformVector(new Vector3(delta.x,0,delta.z));world.y=0;Root.position+=world;}
         // Positions in a fixed session scene basis, scaled using the captured rest hip height.
         public Newtonsoft.Json.Linq.JObject CaptureSharedFrame(long seq,double time,Vector3 origin,Quaternion basis)
@@ -43,10 +46,11 @@ namespace MotionAI
             Ensure();var pose=CaptureCanonicalPose();var inv=Quaternion.Inverse(basis);
             float scale=Root.TransformVector(Vector3.up).magnitude*hipsHeight;
             if(scale<=.001f)throw new InvalidOperationException("Invalid world hip height");
-            var worldPoints=new Dictionary<string,Vector3>();foreach(var b in map.Values)worldPoints[b.name]=b.bone.position;
-            foreach(var side in new[]{"left","right"})if(!worldPoints.ContainsKey(side+"Toes")&&map.TryGetValue(side+"Foot",out var foot))worldPoints[side+"Toes"]=foot.bone.position+foot.bone.rotation*Quaternion.Inverse(foot.restGlobal)*new Vector3(0,-.055f,.12f)*(scale/.9f);
-            var points=new Dictionary<string,System.Numerics.Vector3>();
-            foreach(var pair in worldPoints){var v=HumanBones.Mirror(inv*(pair.Value-origin)*(.9f/scale));points[pair.Key]=new System.Numerics.Vector3(v.x,v.y,v.z);}
+            var points=new Dictionary<string,System.Numerics.Vector3>(map.Count+2);
+            System.Numerics.Vector3 CanonicalPoint(Vector3 world){var v=HumanBones.Mirror(inv*(world-origin)*(.9f/scale));return new System.Numerics.Vector3(v.x,v.y,v.z);}
+            foreach(var b in map.Values)points[b.name]=CanonicalPoint(b.bone.position);
+            void FillToes(string toes,string footName){if(!points.ContainsKey(toes)&&map.TryGetValue(footName,out var foot))points[toes]=CanonicalPoint(foot.bone.position+foot.bone.rotation*Quaternion.Inverse(foot.restGlobal)*new Vector3(0,-.055f,.12f)*(scale/.9f));}
+            FillToes("leftToes","leftFoot");FillToes("rightToes","rightFoot");
             MotionAI.DotNet.PoseWire.CompletePoints(points);
             return MotionAI.DotNet.PoseWire.Frame(pose,points,seq,time,true);
         }

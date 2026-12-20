@@ -124,6 +124,57 @@ namespace MotionAI.Tests
             Assert.Less(Quaternion.Angle(m.Sample(.5f).Rotation("head"),source.Sample(.5f).Rotation("head")),.01f);
             Assert.Less(Vector3.Distance(m.Sample(.5f).HipsOffset,source.Sample(.5f).HipsOffset),1e-5f);
         }
+        [Test] public void SparseRigAppliesMissingAncestorWithoutChangingAbsentChannels()
+        {
+            var root=new GameObject("test rig");
+            try
+            {
+                var rig=root.AddComponent<HumanoidRig>();
+                var hip=new GameObject("hips").transform;hip.SetParent(root.transform,false);hip.localPosition=Vector3.up*.9f;
+                var head=new GameObject("head").transform;head.SetParent(hip,false);
+                var bindings=new List<BoneBinding>{
+                    new BoneBinding{name="hips",bone=hip,restLocal=Quaternion.identity,restGlobal=Quaternion.identity,restPosition=hip.localPosition},
+                    new BoneBinding{name="head",bone=head,restLocal=Quaternion.identity,restGlobal=Quaternion.identity,restPosition=head.localPosition}};
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                typeof(HumanoidRig).GetField("bindings",flags).SetValue(rig,bindings);
+                typeof(HumanoidRig).GetField("hipsHeight",flags).SetValue(rig,.9f);
+                var baseline=Quaternion.AngleAxis(20,Vector3.forward);head.localRotation=baseline;
+                var pose=new Pose{HasHips=true,HipsOffset=new Vector3(1,.2f,3)};
+                rig.Apply(pose,1,BodyRegion.FullBody,MotionBlend.Override,MovementMode.InPlace);
+                Assert.Less(Quaternion.Angle(baseline,head.localRotation),.01f);
+                Assert.Less(Vector3.Distance(hip.localPosition,new Vector3(0,1.1f,0)),1e-5f);
+                pose.Rotations["neck"]=Quaternion.AngleAxis(40,Vector3.right);
+                pose.Rotations["chest"]=Quaternion.AngleAxis(30,Vector3.up);
+                rig.Apply(pose,1,BodyRegion.FullBody,MotionBlend.Override,MovementMode.InPlace);
+                Assert.Less(Quaternion.Angle(pose.Rotations["chest"]*pose.Rotations["neck"],head.localRotation),.01f);
+                pose.Rotations.Clear();pose.Rotations["head"]=Quaternion.identity;
+                rig.Apply(pose,1,BodyRegion.FullBody,MotionBlend.Override,MovementMode.InPlace);
+                Assert.Less(Quaternion.Angle(Quaternion.identity,head.localRotation),.01f);
+                Assert.Less(Vector3.Distance(rig.LocalHip(pose),new Vector3(1,1.1f,3)),1e-5f);
+                // Export samples each frame once, retaining the per-bone local curves.
+                rig.animator=root.AddComponent<Animator>();
+                var motion=new MotionData{Duration=1};
+                var rotation=new Track<Quaternion>();rotation.Add(0,Quaternion.identity);rotation.Add(1,Quaternion.AngleAxis(90,Vector3.up));motion.Rotations["neck"]=rotation;
+                motion.Hips.Add(0,Vector3.zero);motion.Hips.Add(1,new Vector3(1,.2f,3));
+                var clip=MotionAI.Editor.MotionClipTools.ToTransformClip(motion,rig,2);
+                try
+                {
+                    AnimationCurve Curve(string path,string property)=>UnityEditor.AnimationUtility.GetEditorCurve(clip,UnityEditor.EditorCurveBinding.FloatCurve(path,typeof(Transform),property));
+                    var expected=rig.LocalRotation(bindings[1],motion.Sample(.5f));
+                    var path="hips/head";
+                    var x=Curve(path,"localRotation.x");var y=Curve(path,"localRotation.y");var z=Curve(path,"localRotation.z");var w=Curve(path,"localRotation.w");
+                    Assert.AreEqual(3,x.length);Assert.AreEqual(3,y.length);
+                    var sampled=new Quaternion(x.Evaluate(.5f),y.Evaluate(.5f),z.Evaluate(.5f),w.Evaluate(.5f));
+                    Assert.Less(Quaternion.Angle(expected,sampled),.01f);
+                    Assert.AreEqual(.5f,Curve("hips","localPosition.x").Evaluate(.5f),1e-5f);
+                    Assert.AreEqual(1f,Curve("hips","localPosition.y").Evaluate(.5f),1e-5f);
+                    Assert.AreEqual(1.5f,Curve("hips","localPosition.z").Evaluate(.5f),1e-5f);
+                }
+                finally{UnityEngine.Object.DestroyImmediate(clip);}
+
+            }
+            finally{UnityEngine.Object.DestroyImmediate(root);}
+        }
         [Test] public void KeyTimesStrict(){var t=new Track<Vector3>();t.Add(1,Vector3.zero);Assert.Throws<FormatException>(()=>t.Add(1,Vector3.zero));}
     }
 }

@@ -1,0 +1,61 @@
+# MotionAI-DotNet
+
+[English](README.md) · [MotionAI](https://github.com/takago/MotionAI)
+
+[VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用するためのオープンソース.NET SDKです．ヒューマノイドのモーション生成・認識・ストリーミング・再生，姿勢を条件とした生成，自律動作に対応します．UnityとStereoKitは描画環境に依存しない共通Coreを利用します．
+
+**v0.6.0 — 開発版・behavior-v2専用．** GitサブモジュールやAIモデルの重みは含みません．
+
+## Unity 6
+
+Package Managerで **Install package from git URL** を選択し，以下を指定します．
+
+```text
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.6.0
+```
+
+自作アプリにはSDKだけで十分です．配布済みUPMパッケージの利用に.NET SDKの別途導入は不要です．必要に応じてSamplesから **Quick Start**（オフライン再生）または **Full Demo** をImportします．Full Demoは Window > MotionAI > MotionAI Unity Demo から開きます．Humanoid Animator（またはEdit Modeで作成したテスト用Humanoid）を使い，Tポーズを記録してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
+
+## StereoKit / OpenXR / Android
+
+![MotionAI StereoKit Demo](docs/images/motionai-stereokit-demo.png)
+
+デスクトップシミュレータで動作するMotionAI StereoKit Demo（`make run`）です．
+
+```sh
+git clone https://github.com/takago/MotionAI-DotNet.git
+cd MotionAI-DotNet
+git checkout v0.6.0
+make setup
+make sample-stereokit
+make run
+```
+
+`make sample-stereokit` は最小オフライン再生，`make run` は統合デモのデスクトップシミュレータを起動します．OpenXRは `make xr`，[Android環境構築](docs/StereoKit/ANDROID.md)後は `make apk` を使います．標準では `~/.dotnet` のMicrosoft .NET 10 SDKを利用します．
+
+## Engineとの接続
+
+オフラインVRMA再生にはサーバは不要です．AI機能には設定済みのEngineが必要です．自律動作・姿勢復帰にはbehavior-v2（Engine v0.16.0以降を推奨）が必要ですが，姿勢ストリームのプロトコルはv1のままです．TLS証明書検証を有効にし，APIキーをGitに登録しないでください．[統合ガイド](docs/INTEGRATION.md)，[behavior-v2](docs/BEHAVIOR-V2.md)を参照してください．
+
+## SDKの開発
+
+| ディレクトリ | 用途 |
+|---|---|
+| `src/MotionAI.DotNet` | 共通通信・モーション・姿勢・復旧・PCM |
+| `adapters` | Unity SDK・StereoKit描画アダプタ |
+| `samples`，`demos` | 最小サンプル・統合デモ |
+| `tests` | 8つのSmokeテスト（Unity Editorテストはadapter内） |
+| `dist` | 生成された配布物（Git登録対象外） |
+
+```sh
+make build       # Core: netstandard2.1とnet10.0
+make test        # デスクトップ一式のビルドとSmokeテスト
+make unity       # ローカルUPMパッケージ dist/Unity
+make release     # NuGet・UPMの配布物生成（pushなし）
+```
+
+Unity SDKの開発では `dist/Unity/package.json` をディスクから導入します．NuGetパッケージはGitHub Releaseから配布します（nuget.orgへの公開は保証しません）．[開発手順](docs/DEVELOPMENT.md)，[リリース手順](docs/RELEASE.md)，[移行ガイド](docs/MIGRATION.md)を参照してください．
+
+## 開発状況・ライセンス
+
+従来版のUnity Full Demo，StereoKitデスクトップ動作，APK生成は開発者が確認しています．各リリースで再確認してください．Android実機およびUnity Player・IL2CPP/AOTの動作は未確認です．APIは変更される場合があります．コードはMITライセンスで，同梱素材と外部依存には個別の条件があります（[素材について](samples/StereoKit/assets/README.md)）．

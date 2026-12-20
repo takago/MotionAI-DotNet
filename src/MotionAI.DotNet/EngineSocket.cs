@@ -91,20 +91,20 @@ public sealed class EngineSocket : IDisposable
             reliable.Add(seq,(Encode(new {type="behavior_ack",id,revision,status,event_seq=seq,pose_seq=poseSeq,pose_time=poseTime}),-100));
         }
     }
-    async Task TransmitReliable(CancellationToken ct)
+    async Task TransmitReliable(List<KeyValuePair<long,(byte[] Bytes,double SentAt)>> due,CancellationToken ct)
     {
-        List<byte[]> due=new();
+        due.Clear();
         lock(gate)
         {
             if(reliable.Count==0)return;
             double now=Now;
-            foreach(var seq in reliable.Keys.ToArray())
-            {
-                var item=reliable[seq];if(now-item.SentAt<.4)continue;
-                reliable[seq]=(item.Bytes,now);due.Add(item.Bytes);
-            }
+            foreach(var entry in reliable)
+                if(now-entry.Value.SentAt>=.4)due.Add(entry);
+            // Update only after enumeration; preserve the sorted event order.
+            foreach(var entry in due)reliable[entry.Key]=(entry.Value.Bytes,now);
         }
-        foreach(var bytes in due)await Send(bytes,ct);
+        foreach(var entry in due)await Send(entry.Value.Bytes,ct);
+        due.Clear();
     }
     async Task Send(byte[] bytes,CancellationToken ct)=>await socket.SendAsync(new ArraySegment<byte>(bytes),WebSocketMessageType.Text,true,ct);
     async Task Run(Uri uri,string key,bool skipTls,object hello)
@@ -121,22 +121,41 @@ public sealed class EngineSocket : IDisposable
     async Task Transmit(CancellationToken ct)
     {
         double lastState=-100;byte[]? previous=null;
+        var due=new List<KeyValuePair<long,(byte[] Bytes,double SentAt)>>();
         while(!ct.IsCancellationRequested)
         {
             byte[]? f,s;double fa,sa,sample;long seq;lock(gate){f=frame;fa=frameAt;seq=frameSeq;sample=frameSample;frame=null;s=state;sa=stateAt;}
             if(f!=null&&Now-fa<.5){lock(gate){while(transmittedOrder.Count>0&&(Now-transmittedOrder.Peek().Sample>10||transmittedOrder.Count>=1024))transmitted.Remove(transmittedOrder.Dequeue().Sequence);transmitted[seq]=sample;transmittedOrder.Enqueue((seq,sample));}await Send(f,ct);Interlocked.Increment(ref sentCount);lock(gate){var at=Now;sentTimes.Enqueue(at);PruneSent(at);}}
-            await TransmitReliable(ct);
+            await TransmitReliable(due,ct);
             if(s!=null&&Now-sa<.75&&(Now-lastState>=.4||previous==null||!previous.AsSpan().SequenceEqual(s))){await Send(s,ct);lastState=Now;previous=s;}
             await Task.Delay(10,ct);
         }
     }
+    void Enqueue(ReadOnlyMemory<byte> bytes)
+    {
+        using var doc=JsonDocument.Parse(bytes);
+        if(incoming.Count>=64)throw new IOException("Pose receive queue full");
+        // Clone before the receive buffer is overwritten or released.
+        incoming.Enqueue((doc.RootElement.Clone(),Now));
+    }
     async Task Receive(CancellationToken ct)
     {
+        const int maxEvent=12*1024*1024;
         var buffer=new byte[16384];while(true)
         {
-            using var data=new MemoryStream();WebSocketReceiveResult r;
-            do{r=await socket.ReceiveAsync(new ArraySegment<byte>(buffer),ct);if(r.MessageType!=WebSocketMessageType.Text)throw new IOException("Engine pose socket closed or invalid frame");if(data.Length+r.Count>12*1024*1024)throw new IOException("Pose event too large");data.Write(buffer,0,r.Count);}while(!r.EndOfMessage);
-            using var doc=JsonDocument.Parse(data.ToArray());if(incoming.Count>=64)throw new IOException("Pose receive queue full");incoming.Enqueue((doc.RootElement.Clone(),Now));
+            var r=await socket.ReceiveAsync(new ArraySegment<byte>(buffer),ct);
+            if(r.MessageType!=WebSocketMessageType.Text)throw new IOException("Engine pose socket closed or invalid frame");
+            if(r.EndOfMessage){Enqueue(buffer.AsMemory(0,r.Count));continue;}
+            using var data=new MemoryStream();
+            data.Write(buffer,0,r.Count);
+            do
+            {
+                r=await socket.ReceiveAsync(new ArraySegment<byte>(buffer),ct);
+                if(r.MessageType!=WebSocketMessageType.Text)throw new IOException("Engine pose socket closed or invalid frame");
+                if(data.Length+r.Count>maxEvent)throw new IOException("Pose event too large");
+                data.Write(buffer,0,r.Count);
+            }while(!r.EndOfMessage);
+            Enqueue(data.GetBuffer().AsMemory(0,(int)data.Length));
         }
     }
     public static string Text(JsonElement j,string name)=>j.TryGetProperty(name,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString()??"":"";

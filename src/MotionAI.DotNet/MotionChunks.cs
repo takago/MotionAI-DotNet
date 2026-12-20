@@ -19,8 +19,12 @@ public sealed class MotionChunks
     static Vector3 Vector(JsonElement token)
     {
         if(token.ValueKind!=JsonValueKind.Array||token.GetArrayLength()!=3)throw new FormatException("Invalid motion vector");
-        var a=new float[3];for(int i=0;i<3;i++)if(token[i].ValueKind!=JsonValueKind.Number||!token[i].TryGetSingle(out a[i])||!(Math.Abs(a[i])<1e5f))throw new FormatException("Invalid motion vector");
-        return new(a[0],a[1],a[2]);
+        static float Component(JsonElement value)
+        {
+            if(value.ValueKind!=JsonValueKind.Number||!value.TryGetSingle(out float x)||!(Math.Abs(x)<1e5f))throw new FormatException("Invalid motion vector");
+            return x;
+        }
+        return new(Component(token[0]),Component(token[1]),Component(token[2]));
     }
     static Quaternion Euler(Vector3 v)
     {

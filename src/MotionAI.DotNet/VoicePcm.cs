@@ -33,17 +33,24 @@ public sealed class VoicePcm
     void FlushFrame()
     {
         if (frameCount == 0) return;
-        var block = new short[frameCount]; Array.Copy(frame, block, frameCount); frameCount = 0;
-        double energy = 0; foreach (short x in block) { double y = x / 32768.0; energy += y*y; }
-        bool active = Math.Sqrt(energy / block.Length) >= .012;
+        int count = frameCount; frameCount = 0;
+        bool active = false;
+        if (vad)
+        {
+            double energy = 0;
+            for (int i = 0; i < count; i++) { double y = frame[i] / 32768.0; energy += y*y; }
+            active = Math.Sqrt(energy / count) >= .012;
+        }
         if (!speech)
         {
+            // Only pre-roll frames must survive reuse of the input buffer.
+            var block = new short[count]; Array.Copy(frame, block, count);
             history.Enqueue(block); while (history.Count > 50) history.Dequeue();
             if (active) { speech = true; foreach (var b in history) pcm.AddRange(b); history.Clear(); }
         }
         else
         {
-            pcm.AddRange(block);
+            for (int i = 0; i < count; i++) pcm.Add(frame[i]);
             if (vad) { silentFrames = active ? 0 : silentFrames + 1; if (silentFrames >= 30) Complete = true; }
         }
     }

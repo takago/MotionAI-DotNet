@@ -1,57 +1,61 @@
 # MotionAI-DotNet
 
-An open-source .NET SDK for [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). Generate, recognize, stream and replay humanoid motions, including autonomous behavior and pose-conditioned generation. Unity and StereoKit adapters, minimal samples and full demos are maintained together; the core has no dependency on either renderer.
+[日本語](README.ja.md) · [MotionAI](https://github.com/takago/MotionAI)
 
-**v0.5.0 — behavior-v2 only (early development).** No Git submodules are needed.
+Open-source .NET SDK for [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). Generate, recognize, stream and replay humanoid motions, including pose-conditioned generation and autonomous behavior. Unity and StereoKit adapters share a renderer-independent Core.
 
-## Unity 6: install the SDK
+**v0.6.0 — early development; behavior-v2 only.** No Git submodules or AI model weights are included.
 
-In Unity Package Manager, select **Install package from git URL** and enter:
+## Unity 6
+
+In Package Manager, choose **Install package from git URL**:
 
 ```text
-https://github.com/takago/MotionAI-DotNet.git#upm-v0.5.0
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.6.0
 ```
 
-Install only the SDK to build your own application. Under Samples, optionally import **Quick Start** (offline playback) or **Full Demo** (interactive Engine controls). For Full Demo, open Window > MotionAI > MotionAI Unity Demo. Use an existing Humanoid Animator or GameObject > MotionAI > Create test humanoid in Edit Mode. Capture a T-pose before playback. See the [Unity package guide](adapters/Unity/README.md).
+The SDK alone is sufficient for your application; no separate .NET SDK is needed for the published UPM package. Optionally import **Quick Start** (offline playback) or **Full Demo** under Samples. For Full Demo, open Window > MotionAI > MotionAI Unity Demo. Use a Humanoid Animator (or create a test humanoid in Edit Mode) and capture a T-pose. See the [Unity guide](adapters/Unity/README.md).
 
-## StereoKit: build and run
+## StereoKit / OpenXR / Android
+
+![MotionAI StereoKit Demo](docs/images/motionai-stereokit-demo.png)
+
+MotionAI StereoKit Demo running in the desktop simulator (`make run`).
 
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
-git checkout v0.5.0
-make setup             # Microsoft .NET SDK in ~/.dotnet, if needed
-make sample-stereokit   # minimal offline playback
-make run                # full demo, desktop simulator
+git checkout v0.6.0
+make setup
+make sample-stereokit
+make run
 ```
 
-Use `make xr` for OpenXR or `make apk` for Android (see [Android setup](docs/StereoKit/ANDROID.md)). AI functions require a reachable, configured VRM-Motion-Engine. No AI model weights are included. Keep TLS certificate verification enabled and keep API keys out of Git.
+`make sample-stereokit` runs minimal offline playback; `make run` starts the full desktop simulator demo. Use `make xr` for OpenXR or `make apk` after [Android setup](docs/StereoKit/ANDROID.md). A compatible Microsoft .NET 10 SDK in `~/.dotnet` is used by default.
 
-## SDK development and packaging
+## Engine connection
+
+Offline VRMA playback needs no server. AI functions need a reachable, configured Engine. Autonomous/recovery modes require behavior-v2 (Engine v0.16.0 or later recommended); pose streaming remains protocol v1. Keep TLS verification enabled and API keys out of Git. See [integration](docs/INTEGRATION.md) and [behavior-v2](docs/BEHAVIOR-V2.md).
+
+## SDK development
 
 | Directory | Purpose |
 |---|---|
-| `src/MotionAI.DotNet` | Core: protocol, VRMA, pose, motion, recovery, PCM |
-| `adapters/Unity` | Unity runtime/editor SDK source and tests |
-| `adapters/StereoKit` | VRM rendering/retargeting adapter |
-| `samples` | Minimal SDK usage examples |
-| `demos` | Optional integrated Unity and StereoKit desktop/Android demos |
-| `dist` | Generated packages (not source) |
+| `src/MotionAI.DotNet` | Shared protocol, motion, pose, recovery and PCM |
+| `adapters` | Unity SDK and StereoKit rendering adapter |
+| `samples`, `demos` | Minimal examples and integrated demos |
+| `tests` | Eight smoke programs (Unity Editor tests are in the adapter) |
+| `dist` | Generated packages (not committed) |
 
 ```sh
-make                 # build Core, both target frameworks
-make test            # build desktop projects and run smoke checks
-make unity           # generate dist/Unity UPM package for local installation
-make audit           # static release structure checks
-make release         # local NuGet + UPM tarball; does not publish
+make build       # Core: netstandard2.1 and net10.0
+make test        # desktop solution and smoke tests
+make unity       # local dist/Unity UPM package
+make release     # local NuGet and UPM archives; no push
 ```
 
-Unity SDK developers can install `dist/Unity/package.json` using Package Manager > Install package from disk. NuGet packages (`MotionAI.DotNet`, `MotionAI.StereoKit`) are supplied as GitHub Release assets, not necessarily published to nuget.org. See [development setup](docs/DEVELOPMENT.md), [integration](docs/INTEGRATION.md) and [migration notes](docs/MIGRATION.md).
+Install `dist/Unity/package.json` from disk for Unity SDK development. NuGet packages are distributed through GitHub Releases, not necessarily nuget.org. See [development](docs/DEVELOPMENT.md), [release checklist](docs/RELEASE.md) and [migration](docs/MIGRATION.md).
 
 ## Status and license
 
-The maintainer confirmed the integrated Unity Full Demo and StereoKit desktop operation, and successful APK generation. Android hardware behavior and Unity player/IL2CPP/AOT compatibility remain unverified. The SDK is under active development; APIs may change. Source code is MIT licensed; bundled assets and third-party dependencies have their own terms (see [asset notes](samples/StereoKit/assets/README.md)).
-
-### Engine compatibility
-
-Autonomous and recovery modes require `behavior-v2` (Engine v0.16.0 recommended). Pose streaming version 1 and recognition-only connections remain supported. Hosts must use explicit `ConfirmStarted`, `ConfirmFinished`, and `StopActive` calls; `Poll` takes only `busy`. See [Behavior v2](docs/BEHAVIOR-V2.md).
+The maintainer previously confirmed Unity Full Demo and StereoKit desktop operation and APK generation. Recheck each release; Android hardware and Unity player/IL2CPP/AOT support remain unverified. APIs may change. Code is MIT licensed; bundled assets and dependencies have separate terms ([asset notes](samples/StereoKit/assets/README.md)).
