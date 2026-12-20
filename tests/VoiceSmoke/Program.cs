@@ -12,4 +12,25 @@ var partial=new VoicePcm(2,false);var alternating=Enumerable.Range(0,4803).Selec
 partial.Push(alternating,4803);var partialWav=partial.Finish();
 if(partial.SampleCount!=1601||partialWav.Length!=44+1601*2)throw new Exception("Partial WAV frame");
 for(int i=0;i<1601;i++)if(BinaryPrimitives.ReadInt16LittleEndian(partialWav.AsSpan(44+i*2))!=(i%2==0?16384:-16384))throw new Exception("PCM order");
+// Continuous listening must survive arbitrarily long silence, retain pre-roll,
+// and return the unused part of the final microphone buffer.
+var listening=new VoicePcm(2,true,true);
+for(int i=0;i<500;i++)
+    if(listening.Push(silence,0,silence.Length)!=silence.Length || listening.Complete)
+        throw new Exception("Continuous listener timed out in silence");
+listening.Push(voice,0,voice.Length);
+var tail=new float[31*960]; Array.Fill(tail,.2f,30*960,960);
+int used=listening.Push(tail,0,tail.Length);
+if(!listening.Complete || used!=30*960 || listening.Finish().Length!=80*640+44)
+    throw new Exception("Continuous VAD boundary or pre-roll");
+var nextVoice=new VoicePcm(2,true,true);
+if(nextVoice.Push(tail,used,tail.Length-used)!=960)throw new Exception("Unconsumed tail lost");
+for(int i=0;i<30;i++)nextVoice.Push(silence,960);
+if(!nextVoice.Complete || nextVoice.Finish().Length!=31*640+44)
+    throw new Exception("Second utterance lost");
+var capped=new VoicePcm(1,true,true);
+for(int i=0;i<200;i++)capped.Push(silence,960);
+var longSpeech=Enumerable.Repeat(.2f,48000+960).ToArray();
+if(capped.Push(longSpeech,0,longSpeech.Length)!=48000 || !capped.Complete || capped.SampleCount!=31680)
+    throw new Exception("Continuous speech duration cap");
 Console.WriteLine("VoiceSmoke OK");

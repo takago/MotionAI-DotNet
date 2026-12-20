@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.8.0 — Continuous voice sample
+
+- Add a minimal StereoKit ContinuousVoice sample for repeated spoken motion commands, with VAD, bounded audio buffering, pose-conditioned prefetch and root motion.
+- Add optional speech-triggered recording limits and input-tail handling to VoicePcm, retaining the existing recording API.
+- Add VAD regression tests, the sample to the desktop solution, make sample-voice, and an actual Linux desktop screenshot.
+- Voice generation uses utterance-level HTTP requests; live voice WebSocket and autonomous behavior are not part of this sample.
+
 ## v0.7.2 — Unity 6.4 compatibility
 
 - Use the non-obsolete object search overload in the Full Demo on Unity 6.4 and later; retain the Unity 6.0–6.3 path.

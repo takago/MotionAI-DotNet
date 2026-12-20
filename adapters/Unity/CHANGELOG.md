@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v0.8.0 — Shared SDK update
+
+- Update the bundled shared SDK to v0.8.0; the ContinuousVoice sample is for StereoKit. Unity adapter behavior and optional UniVRM integration are unchanged.
+
 ## v0.7.2 — Unity 6.4 compatibility
 
 - Use the non-obsolete object search overload in the Full Demo on Unity 6.4 and later; retain the Unity 6.0–6.3 path.

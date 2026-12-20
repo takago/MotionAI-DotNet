@@ -2,6 +2,7 @@
   <Project Path="adapters/StereoKit/MotionAI.StereoKit.csproj" />
   <Project Path="demos/StereoKit/MotionAI.StereoKit.Demo/MotionAI.StereoKit.Demo.csproj" />
   <Project Path="samples/StereoKit/BasicMotion/BasicMotion.csproj" />
+  <Project Path="samples/StereoKit/ContinuousVoice/ContinuousVoice.csproj" />
   <Project Path="src/MotionAI.DotNet/MotionAI.DotNet.csproj" />
   <Project Path="tests/BehaviorV2Smoke/BehaviorV2Smoke.csproj" />
   <Project Path="tests/MotionAI.DotNet.ApiSmoke/MotionAI.DotNet.ApiSmoke.csproj" />

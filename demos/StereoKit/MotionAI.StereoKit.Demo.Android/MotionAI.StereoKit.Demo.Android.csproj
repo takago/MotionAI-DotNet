@@ -3,7 +3,7 @@
     <TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>
     <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion><RuntimeIdentifier>android-arm64</RuntimeIdentifier>
     <ApplicationId>jp.takagolab.motionstudio</ApplicationId><ApplicationTitle>MotionAI StereoKit Demo</ApplicationTitle>
-    <ApplicationVersion>17</ApplicationVersion><ApplicationDisplayVersion>0.7.2</ApplicationDisplayVersion>
+    <ApplicationVersion>18</ApplicationVersion><ApplicationDisplayVersion>0.8.0</ApplicationDisplayVersion>
     <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
     <AndroidPackageFormats>apk</AndroidPackageFormats><PublishTrimmed>false</PublishTrimmed><RunAOTCompilation>false</RunAOTCompilation>
   </PropertyGroup>
