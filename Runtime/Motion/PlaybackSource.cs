@@ -1,5 +1,4 @@
 using System;
-using System.Text.Json;
 using Core=MotionAI.DotNet;
 
 namespace MotionAI
@@ -12,6 +11,7 @@ namespace MotionAI
     internal sealed class ClipPlaybackSource:IPlaybackSource
     {
         readonly Core.MotionClip clip;
+        readonly Core.HumanoidPose scratch=new Core.HumanoidPose();
         public ClipPlaybackSource(Core.MotionClip clip)
         {
             this.clip=clip??throw new ArgumentNullException(nameof(clip));
@@ -20,16 +20,14 @@ namespace MotionAI
             if(!supported)throw new FormatException("No supported motion channels");Duration=duration;
         }
         public float Duration {get;}
-        public Pose Sample(float time)=>Pose.FromCore(clip.Sample(time),clip.Hips!=null);
+        public Pose Sample(float time){clip.SampleInto(time,scratch);return Pose.FromCore(scratch,clip.Hips!=null);}
     }
     internal sealed class StreamPlaybackSource:IPlaybackSource
     {
-        readonly Core.StreamingMotion stream=new Core.StreamingMotion();
+        readonly Core.StreamingMotion stream;
+        readonly Core.HumanoidPose scratch=new Core.HumanoidPose();
+        public StreamPlaybackSource(Core.StreamingMotion stream)=>this.stream=stream;
         public float Duration=>stream.Duration;
-        public int StreamFrames=>stream.Frames;
-        public void BeginStream(JsonElement meta)=>stream.Begin(meta);
-        public void AppendChunk(JsonElement chunk)=>stream.Append(chunk);
-        public void CompleteStream()=>stream.Complete();
-        public Pose Sample(float time)=>Pose.FromCore(stream.Sample(time),true);
+        public Pose Sample(float time){stream.SampleInto(time,scratch);return Pose.FromCore(scratch,true);}
     }
 }

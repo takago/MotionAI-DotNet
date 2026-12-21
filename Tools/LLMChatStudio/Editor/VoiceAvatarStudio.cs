@@ -109,7 +109,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
         if (chat == null) throw new InvalidOperationException("UnityVoiceAvatar missing");
         if (chat.Running) throw new InvalidOperationException(T("Disconnect before changing configuration.", "接続を切断してから設定を変更してください．"));
         if (string.IsNullOrWhiteSpace(EffectiveConfig)) throw new InvalidOperationException(T("Choose settings.json first.", "先にsettings.jsonを選択してください．"));
-        // AVATAR_CONFIG is a process override; never change it silently.
+        // MOTIONAI_SETTINGS is a process override; never change it silently.
         string path = UnifiedConnection.DefaultFile;
         if (chat.settingsPath == path) return;
         Undo.RecordObject(chat, "VoiceAvatar configuration");
