@@ -2,7 +2,7 @@
 
 [English](README.md) · [外部プロジェクトへの謝辞とライセンス](THIRD-PARTY-NOTICES.md)
 
-Package ManagerのMotionAI SDK for Unityから任意のサンプル **Motion Tester** をImportし，**Window > MotionAI > Motion Tester** を開きます．SDK本体とQuick Startは，このデモやUniVRMを導入しなくても利用できます．
+Package ManagerのMotionAI SDK for Unityから任意のサンプル **Motion Tester** をImportし，**Window > MotionAI > Motion Tester** を開きます．SDK本体とMotion Testerのオフライン再生にはUniVRMは不要です．
 
 ## Milo：VRM 1.0デモ
 
@@ -12,7 +12,7 @@ Package ManagerのMotionAI SDK for Unityから任意のサンプル **Motion Tes
 4. Play Modeを開始し，ファイル画面で **サンプル動作を読み込む（オフライン）** と **再生** を押します．この確認にはEngineとの接続は不要です．生成・自律行動には従来どおりEngine接続を設定します．
 5. モデルが見えない場合はHierarchyでMiloを選択し，SceneビューでFキーを押して表示範囲を合わせます．Gameビュー用カメラと照明は必要に応じて配置してください．既存シーンのカメラ・照明は自動変更しません．
 
-UPM生成時にはStereoKitで使用するMiloの原本を再利用し，VRMのメタデータを変更しません．オフライン動作はQuick Startのテスト用素材を利用します．再配布時は生成されたサンプル内の `Models/ASSET-NOTICE.md` を参照してください．
+UPM生成時にはStereoKitで使用するMiloの原本を再利用し，VRMのメタデータを変更しません．従来のUnity用テストモーションをMotion Testerに移設して維持しています．再配布時は生成されたサンプル内の `Models/ASSET-NOTICE.md` を参照してください．
 
 ## 任意のVRM・背景・小道具
 
@@ -27,7 +27,7 @@ Unity-chanなどの既存Humanoidやテスト用人型も引き続き利用で�
 
 VRMとglTFをUnityで扱うための優れたオープンソース実装を公開・維持されている [UniVRM](https://github.com/vrm-c/UniVRM) プロジェクト，VRMコンソーシアムならびに開発者・コントリビューターの皆様に深く感謝します．本デモのモデル読み込みはUniVRM/UniGLTFによるものであり，MotionAIはモーション生成・認識・制御を担当します．UniVRM/UniGLTFのMITライセンスについては[謝辞とライセンス](THIRD-PARTY-NOTICES.md)をご覧ください．
 
-<!-- FullDemo task-oriented UI revision 1 -->
+<!-- MotionTester task-oriented UI revision 1 -->
 ## 操作画面（UI更新版）
 
 1. **キャラクター**：Miloを配置するか，既存のHumanoidを選択します．Tポーズを記録し，Play Modeを開始します．

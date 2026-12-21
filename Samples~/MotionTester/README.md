@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md) · [Third-party acknowledgments](THIRD-PARTY-NOTICES.md)
 
-Import the optional **Motion Tester** sample from the MotionAI SDK for Unity in Package Manager. Open **Window > MotionAI > Motion Tester**. The SDK and Quick Start work without UniVRM or this sample.
+Import the optional **Motion Tester** sample from the MotionAI SDK for Unity in Package Manager. Open **Window > MotionAI > Motion Tester**. The SDK and offline Motion Tester work without UniVRM; VRM placement requires UniVRM.
 
 ## Milo: VRM 1.0 demo
 
@@ -12,7 +12,7 @@ Import the optional **Motion Tester** sample from the MotionAI SDK for Unity in 
 4. Enter Play Mode, open the Files page, click **Load demo wave (offline)** and **Play**. No Engine connection is needed for this test. For generated motion and autonomous behavior, configure the Engine connection as usual.
 5. If the model is not visible, frame Milo in the Scene view (select it in Hierarchy and press F); position the Game camera and lights as desired. The demo does not replace your scene camera or lighting.
 
-Milo is copied from the canonical StereoKit asset when the UPM package is generated; its VRM metadata is unchanged. The offline test wave is the Quick Start fixture. See `Models/ASSET-NOTICE.md` in the generated sample before redistributing the avatar.
+Milo is copied from the canonical StereoKit asset when the UPM package is generated; its VRM metadata is unchanged. The offline test wave is the existing synthetic Unity fixture, retained under MotionTester. See `Models/ASSET-NOTICE.md` in the generated sample before redistributing the avatar.
 
 ## Other VRM and scene objects
 
@@ -27,7 +27,7 @@ Existing Unity Humanoids (including Unity-chan) and the synthetic test character
 
 We gratefully acknowledge the [UniVRM](https://github.com/vrm-c/UniVRM) project, the VRM Consortium, and its developers and contributors. Their open-source implementation of VRM and glTF makes this demo possible. UniVRM / UniGLTF are used under the MIT license; see [Third-party acknowledgments](THIRD-PARTY-NOTICES.md). MotionAI provides motion generation and control; model import is their work.
 
-<!-- FullDemo task-oriented UI revision 1 -->
+<!-- MotionTester task-oriented UI revision 1 -->
 ## Task-oriented UI (updated)
 
 1. **Character**: place Milo or select an existing Humanoid, capture its T-pose, and enter Play Mode.

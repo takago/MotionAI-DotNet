@@ -33,4 +33,4 @@ def create():
     j=json.dumps(g,separators=(',',':')).encode();j+=b' '*((-len(j))%4)
     return struct.pack('<III',0x46546c67,2,28+len(j)+len(data))+struct.pack('<II',len(j),0x4e4f534a)+j+struct.pack('<II',len(data),0x004e4942)+data
 if __name__=='__main__':
-    p=ROOT/'Samples~'/'QuickStart'/'test-wave.vrma';p.write_bytes(create());print(p)
+    p=ROOT/'Samples~'/'MotionTester'/'Models'/'test-wave.bytes';p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(create());print(p)

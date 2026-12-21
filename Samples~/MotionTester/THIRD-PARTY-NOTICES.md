@@ -8,7 +8,7 @@ Documentation: https://vrm.dev/
 
 License: [MIT](https://github.com/vrm-c/UniVRM/blob/master/LICENSE.txt)
 
-The Full Demo optionally uses the model importers from UniVRM and UniGLTF installed separately into the Unity project. MotionAI does not redistribute or modify UniVRM source or binaries. Retain the licenses and notices of the actual installed release (including any additional dependencies) if distributing a player or other product containing them. The upstream root notice includes:
+The Motion Tester optionally uses the model importers from UniVRM and UniGLTF installed separately into the Unity project. MotionAI does not redistribute or modify UniVRM source or binaries. Retain the licenses and notices of the actual installed release (including any additional dependencies) if distributing a player or other product containing them. The upstream root notice includes:
 
 ```
 MIT License
@@ -40,4 +40,4 @@ We sincerely thank the VRM Consortium, the UniVRM developers and all contributor
 
 ## Model and motion assets
 
-Milo retains its original VRM metadata and is distinct from the MIT-licensed code. Refer to the generated sample's `Models/ASSET-NOTICE.md` for its asset provenance and redistribution review. The test-wave fixture comes from MotionAI Quick Start.
+Milo retains its original VRM metadata and is distinct from the MIT-licensed code. Refer to the generated sample's `Models/ASSET-NOTICE.md` for its asset provenance and redistribution review. The test-wave fixture comes from MotionAI SimpleMotion.

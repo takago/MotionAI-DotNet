@@ -61,23 +61,36 @@ namespace MotionAI.Editor
                 "Package ManagerでMotionAI SDK for UnityのSamplesを選び，必要なサンプルだけをImportしてから，下のボタンを押します．SDK本体はサンプルなしでも利用できます．更新時は旧サンプルをAssetsの外にバックアップし，同じサンプルを複数導入しないでください．"), MessageType.Info);
             if (GUILayout.Button(T("Open Package Manager → Samples", "Package Managerを開く → Samples"), GUILayout.Height(30))) OpenPackages();
             GUILayout.Space(8);
-            Sample("Quick Start", T("Create a test character and play a bundled motion. See BasicMotion.cs for the minimal C# example.", "テスト人型と同梱モーションを使って，SDKをすぐに試せます．最小のC#例はBasicMotion.csです．"),
-                T("Offline. No Engine, API key or UniVRM needed.", "オフライン動作．Engine，APIキー，UniVRMは不要です．"),
-                T("Click Run, confirm the new test scene, then look at the Game view.", "実行ボタンを押して試験シーンの作成を確認すると，Gameビューで再生されます．"),
-                "Window/MotionAI/Quick Start", T("Run Quick Start", "Quick Startを実行"), true);
-            Sample("Motion Tester", T("Test motion generation, recognition, playback, autonomous behavior and voice motion commands.", "モーション生成・認識・再生・自律動作・音声による動作指示を試験します．"),
-                T("Engine required for AI functions; UniVRM optional for VRM models.", "AI機能にはEngineが必要です．VRM利用時はUniVRMを導入してください．"),
-                T("Choose a character, enter Play Mode, then use Actions or Files. Set the server URL and key under Settings for AI features.", "キャラクターを選び，Play Modeを開始し，動作またはファイルを操作します．AI機能のURLとキーは設定タブで指定します．"),
+            SampleConnectionFields.DrawDefaults(japanese);
+            Sample("SimpleMotion — Single", T("Generate a single five-second motion.", "5秒の単発モーションを生成します．"),
+                T("UniVRM and Engine; configure MotionPlayer in the Inspector.", "UniVRMとEngineが必要です．MotionPlayerのInspectorで接続先を設定してください．"),
+                T("Import SimpleMotion, create scene, set URL/key in Inspector, then Play.", "SimpleMotionをImportし，シーン作成後にInspectorでURLとキーを設定してPlayします．"),
+                "Window/MotionAI/SimpleMotion/Single", T("Create single scene", "単発シーンを作成"), true);
+            Sample("SimpleMotion — Continuous", T("Generate new five-second clips continuously.", "5秒のモーションを姿勢条件付きで連続生成します．"),
+                T("Configure MotionPlayer in the Inspector.", "MotionPlayerのInspectorで接続先を設定してください．"),
+                T("Import SimpleMotion, create scene, set URL/key in Inspector, then Play.", "SimpleMotionをImportし，シーン作成後にInspectorでURLとキーを設定してPlayします．"),
+                "Window/MotionAI/SimpleMotion/Continuous", T("Create continuous scene", "連続シーンを作成"), true);
+            Sample("VoiceMotion", T("Motion instructions from the microphone.", "マイクからの音声で動作を指示します．"),
+                T("UniVRM, Engine and microphone.", "UniVRM，Engine，マイクが必要です．"),
+                T("Import VoiceMotion, create scene, configure MotionPlayer in Inspector, Play, then Start listening.", "VoiceMotionをImportし，シーン作成，Inspectorで接続設定，Play，Start listeningの順で実行します．"),
+                "Window/MotionAI/VoiceMotion", T("Create voice scene", "音声シーンを作成"), true);
+            Sample("LLMChat", T("Realtime voice and text conversation with motion.", "音声・テキスト対話とモーションを試します．"),
+                T("UniVRM, Engine, Realtime API and avatar.json.", "UniVRM，Engine，Realtime API，avatar.jsonが必要です．"),
+                T("Import LLMChat, set settingsPath or AVATAR_CONFIG, create scene and Play, then Connect.", "LLMChatをImportし，設定を指定してシーン作成，Play，Connectの順で実行します．"),
+                "Window/MotionAI/LLMChat", T("Create chat scene", "対話シーンを作成"), true);
+            Sample("Motion Tester", T("Integrated generation, recognition, playback, autonomous behavior and voice testing.", "生成・認識・再生・自律動作・音声指示の総合試験です．"),
+                T("Offline playback remains available; Engine for AI.", "オフライン再生可能．AI機能にはEngineが必要です．"),
+                T("Import Motion Tester and open the tool.", "Motion TesterをImportして開きます．"),
                 "Window/MotionAI/Motion Tester", T("Open Motion Tester", "Motion Testerを開く"));
-            Sample("Avatar Studio", T("Build an AI character with realtime voice/text conversation, or attach it to an existing scene.", "リアルタイム音声・テキスト対話が可能なAIキャラクターを構築し，既存シーンにも組み込めます．"),
-                T("Requires Realtime API, Engine and avatar.json; UniVRM for VRM import.", "Realtime API，Engine，avatar.jsonが必要です．VRMの読み込みにはUniVRMが必要です．"),
-                T("Choose avatar.json and Milo or an existing Humanoid, start Play Mode, then connect the conversation.", "avatar.jsonとMiloまたは既存Humanoidを指定し，Play Modeを開始して音声対話を接続します．"),
-                "Window/MotionAI/Avatar Studio", T("Open Avatar Studio", "Avatar Studioを開く"));
+            Sample("LLMChatStudio", T("Optional Unity scene authoring and existing scene integration.", "Unity固有のシーン構築・既存シーンへの組込み支援です．"),
+                T("Import LLMChat; the studio is included.", "LLMChatをImportすると利用できます．"),
+                T("Open the optional studio.", "構築支援ツールを開きます．"),
+                "Window/MotionAI/LLMChatStudio", T("Open LLMChatStudio", "LLMChatStudioを開く"));
             if (!string.IsNullOrEmpty(message)) EditorGUILayout.HelpBox(message, MessageType.Warning);
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button(T("Unity guide", "Unityガイド"))) Application.OpenURL("https://github.com/takago/MotionAI-DotNet/blob/main/adapters/Unity/" + (japanese ? "README.ja.md" : "README.md"));
-                if (GUILayout.Button(T("Avatar guide", "アバター設定ガイド"))) Application.OpenURL("https://github.com/takago/MotionAI-DotNet/blob/main/docs/" + (japanese ? "VOICEAVATAR.ja.md" : "VOICEAVATAR.md"));
+                if (GUILayout.Button(T("Avatar guide", "アバター設定ガイド"))) Application.OpenURL("https://github.com/takago/MotionAI-DotNet/blob/main/docs/" + (japanese ? "LLMCHAT.ja.md" : "LLMCHAT.md"));
             }
             EditorGUILayout.EndScrollView();
         }

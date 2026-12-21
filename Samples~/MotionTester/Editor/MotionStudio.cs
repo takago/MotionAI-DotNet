@@ -768,7 +768,6 @@ namespace MotionAI.Editor
                 {
                     if(Button(T("Open VRMA…","VRMAを開く…"),true))TryAction(()=>{var path=EditorUtility.OpenFilePanel("VRMA","","vrma");if(!string.IsNullOrEmpty(path))LoadVrma(path);});
                     if(Button(T("Load demo wave (offline)","サンプル動作を読み込む（オフライン）")))TryAction(LoadDemoWave);
-                    if(Button(T("Load bundled test motion","同梱テストモーションを読み込む")))TryAction(()=>{var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/jp.takago.motionai/package.json");if(package==null)throw new IOException("Package path unavailable");LoadVrma(Path.Combine(package.resolvedPath,"Samples~","QuickStart","test-wave.vrma"));});
                     if(Button(T("Use latest generated motion","最新の生成モーションを使用"),false,IsScenePlayer(player)&&player.LastVrma!=null)){vrma=player.LastVrma;previousPlayerVrma=vrma;fileName=T("Last motion","最新モーション");SetResult(T("Latest motion selected.","最新モーションを選択しました．"));}
                 }
                 if(vrma!=null)EditorGUILayout.LabelField((string.IsNullOrEmpty(fileName)?"VRMA":fileName)+$"  ({vrma.Length/1024f:F1} KiB)",EditorStyles.wordWrappedLabel);

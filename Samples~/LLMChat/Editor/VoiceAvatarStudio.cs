@@ -35,8 +35,8 @@ public sealed class VoiceAvatarStudio : EditorWindow
     static Animator SelectedAnimator(GameObject go) => go == null ? null : go.GetComponentInParent<Animator>(true);
     static bool Editable => !EditorApplication.isPlayingOrWillChangePlaymode && PrefabStageUtility.GetCurrentPrefabStage() == null;
 
-    [MenuItem("Window/MotionAI/Avatar Studio", false, 30)]
-    public static void Open() => GetWindow<VoiceAvatarStudio>("Avatar Studio");
+    [MenuItem("Window/MotionAI/LLMChatStudio", false, 30)]
+    public static void Open() => GetWindow<VoiceAvatarStudio>("LLMChatStudio");
     void OnEnable()
     {
         minSize = new Vector2(390, 530);
@@ -128,10 +128,11 @@ public sealed class VoiceAvatarStudio : EditorWindow
     }
     string FindMilo()
     {
-        var script = AssetDatabase.GetAssetPath(MonoScript.FromScriptableObject(this));
+        var script = AssetDatabase.FindAssets("VoiceAvatar t:MonoScript", new[]{"Assets"})
+            .Select(AssetDatabase.GUIDToAssetPath).FirstOrDefault(p => AssetDatabase.LoadAssetAtPath<MonoScript>(p)?.GetClass() == typeof(VoiceAvatar));
         if (!string.IsNullOrEmpty(script))
         {
-            string local = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(script)), "Models", "milo.vrm").Replace('\\', '/');
+            string local = Path.Combine(Path.GetDirectoryName(script), "Models", "milo.vrm").Replace('\\', '/');
             if (AssetDatabase.LoadAssetAtPath<GameObject>(local) != null) return local;
         }
         var paths = AssetDatabase.FindAssets("milo", new[]{"Assets"}).Select(AssetDatabase.GUIDToAssetPath)
@@ -336,7 +337,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
                 EditorGUILayout.HelpBox(T("Existing cameras are not driven unless you enable view control. For external display/XR rigs, keep it off and disable missing-object creation as needed.", "カメラ制御は明示的にONにした場合だけ有効です．外部ディスプレイ・XR用のシーンではOFFのままにし，不要なオブジェクトの追加もOFFにしてください．"), MessageType.Info);
             }
         }
-        Heading(T("3. Run VoiceAvatar", "3．VoiceAvatarを起動"));
+        Heading(T("3. Run LLMChat", "3．LLMChatを起動"));
         using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
         {
             using (new EditorGUI.DisabledScope(Application.isPlaying))
