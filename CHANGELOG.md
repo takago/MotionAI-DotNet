@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.1 — FullDemo usability
+
+- Task-oriented Unity FullDemo: Character, Actions, Files, Settings.
+- Start autonomous motion or standing recovery directly with automatic recognition and pose connection.
+- Default instruction: 両腕を真上に上げて，体をひねる. Existing non-empty saved instructions are preserved.
+- Move low-level settings and diagnostics into optional panels.
+- Rebuild both Android packages with incremented version codes; Quest hardware validation remains pending.
+
 ## v0.9.0 — development
 
 - Organize shared code by Motion, Audio, UChat and Avatar while preserving existing APIs.

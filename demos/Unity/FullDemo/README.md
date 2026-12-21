@@ -26,3 +26,13 @@ Existing Unity Humanoids (including Unity-chan) and the synthetic test character
 ## Acknowledgments
 
 We gratefully acknowledge the [UniVRM](https://github.com/vrm-c/UniVRM) project, the VRM Consortium, and its developers and contributors. Their open-source implementation of VRM and glTF makes this demo possible. UniVRM / UniGLTF are used under the MIT license; see [Third-party acknowledgments](THIRD-PARTY-NOTICES.md). MotionAI provides motion generation and control; model import is their work.
+
+<!-- FullDemo task-oriented UI revision 1 -->
+## Task-oriented UI (updated)
+
+1. **Character**: place Milo or select an existing Humanoid, capture its T-pose, and enter Play Mode.
+2. **Settings**: enter the Engine URL and API token and check the connection.
+3. **Actions**: choose Text, Voice, Autonomous or Recover and start. Autonomous and Recover automatically connect a recognition-enabled pose session and wait for a fresh acknowledgement.
+4. **Stop**: use the action or bottom Stop button to stop motion and disconnect the pose session.
+
+The default autonomous instruction is `両腕を真上に上げて，体をひねる` (raise both arms straight overhead and twist the body). Non-empty saved instructions are preserved; Reset instruction restores the default. Recover ignores the instruction and waits if already upright. Files retains VRMA playback, generation, recognition, saving and AnimationClip conversion. Low-level pose controls and diagnostics are under Settings. Starting behavior enables `Application.runInBackground` during Play Mode; Unity pause or exiting Play Mode still stops progress.
