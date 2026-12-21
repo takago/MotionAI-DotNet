@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.3 — Unity onboarding
+
+- Rename Full Demo to Motion Tester and VoiceAvatar sample to Avatar Studio; retain source paths and APIs.
+- Add Getting Started to the SDK and a one-step offline Quick Start scene launcher.
+- Explain sample prerequisites, import and menu paths in Package Manager and bilingual documentation.
+- Rebuild both Android packages with incremented version codes; Quest hardware validation remains pending.
+
+
 ## v0.9.2 — VoiceAvatar Studio
 
 - Unity Editor menu: Window > MotionAI > VoiceAvatar Studio.

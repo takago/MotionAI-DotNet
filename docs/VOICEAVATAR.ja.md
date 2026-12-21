@@ -109,9 +109,9 @@ make voiceavatar-config
 Unity/StereoKit PC版は開発者による動作確認済み．Quest版はAPK生成と実機の確認が未完了であり，実験的対応です．
 
 <!-- voiceavatar-studio -->
-## VoiceAvatar Studio（Unity Editor）
+## Avatar Studio（Unity Editor）
 
-Package ManagerでVoiceAvatarサンプルをインポートし，UniVRM 1.0／UniGLTFを導入してください．**Window → MotionAI → VoiceAvatar Studio** を開きます．EN／日本語ボタンで表示言語を切り替えられます．
+Package ManagerでAvatar Studioサンプルをインポートし，UniVRM 1.0／UniGLTFを導入してください．**Window → MotionAI → Avatar Studio** を開きます．EN／日本語ボタンで表示言語を切り替えられます．
 
 1. 既存の `avatar.json` を指定します．APIキーをAssetsやGitに含めないでください．`AVATAR_CONFIG` が設定されている場合はそちらが優先されます．設定ファイルの確認はネットワーク通信を行いません．
 2. 「Miloでシーンを作る」，またはProjectでインポート済みVRM／Prefabを選んで「指定モデルでシーンを作る」を押します．独自モデルは正しいTポーズ・+Z方向・足元のルートを確認してください．新規シーン名を指定します．既存のシーンファイルを上書きせず，カメラ・照明・AudioListener・VoiceAvatarを配置します．

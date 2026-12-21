@@ -13,7 +13,7 @@ make test
 make unity
 ```
 
-Check Unity Editor compilation and tests with the generated `dist/Unity/package.json` and inspect duplicate assemblies with `make unity-audit UNITY_PROJECT=/path/to/project`. Run Quick Start, Full Demo, and `make run` with a configured Engine. Check playback, manual interruption, reconnection and natural completion. See [behavior-v2](BEHAVIOR-V2.md) and [StereoKit testing](StereoKit/TESTING.md). Review changes and commit before the final package build, so the package manifest records the actual release commit.
+Check Unity Editor compilation and tests with the generated `dist/Unity/package.json` and inspect duplicate assemblies with `make unity-audit UNITY_PROJECT=/path/to/project`. Run Quick Start, Motion Tester, and `make run` with a configured Engine. Check playback, manual interruption, reconnection and natural completion. See [behavior-v2](BEHAVIOR-V2.md) and [StereoKit testing](StereoKit/TESTING.md). Review changes and commit before the final package build, so the package manifest records the actual release commit.
 
 ## 2. Build distribution files
 

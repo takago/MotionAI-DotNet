@@ -4,7 +4,21 @@
 
 Open-source .NET SDK for [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). Generate, recognize, stream and replay humanoid motions, including pose-conditioned generation and autonomous behavior. Unity and StereoKit adapters share a renderer-independent Core.
 
-**v0.9.2 — early development; behavior-v2 only.** No Git submodules or AI model weights are included.
+**v0.9.3 — early development; behavior-v2 only.** No Git submodules or AI model weights are included.
+
+## Start in Unity Editor
+
+1. In Unity 6, install **MotionAI SDK for Unity** using Package Manager → Install package from git URL (use the versioned installation URL in this README).
+2. Open **Window > MotionAI > Getting Started**. It is part of the SDK and works before any sample is imported.
+3. In Package Manager, select MotionAI SDK for Unity > Samples and import the sample you need. Return to Getting Started or use its menu directly.
+
+| Sample | Open in Unity | Purpose |
+| --- | --- | --- |
+| Quick Start | Window > MotionAI > Quick Start | Offline test scene, no Engine or UniVRM required. The minimal C# example is `BasicMotion.cs`. |
+| Motion Tester | Window > MotionAI > Motion Tester | Test generation, playback, recognition, voice commands and autonomous behavior. Engine required for AI features. |
+| Avatar Studio | Window > MotionAI > Avatar Studio | Create or integrate an AI avatar with realtime voice/text chat. Requires Engine, Realtime API and `avatar.json`. |
+
+When updating, back up old imported sample folders (including `.meta` files) outside `Assets` before importing replacements. Do not import two versions of the same sample; the old Full Demo and VoiceAvatar are now Motion Tester and Avatar Studio. Review scene references when replacing samples. Install UniVRM 1.0/UniGLTF for VRM models. Keep `avatar.json` outside `Assets` and Git.
 
 ## VoiceAvatar (experimental)
 
@@ -16,26 +30,26 @@ Optional **uChatEngine** streams voice/text through an OpenAI-compatible Realtim
 
 ![Milo running in StereoKit and Unity](docs/images/motionai-stereokit-unity-demo.png)
 
-Milo in two environments using the shared SDK and VRM-Motion-Engine. Left: StereoKit (desktop simulator); right: Unity Full Demo.
+Milo in two environments using the shared SDK and VRM-Motion-Engine. Left: StereoKit (desktop simulator); right: Unity Motion Tester.
 
 ## Unity 6
 
 In Package Manager, choose **Install package from git URL**:
 
 ```text
-https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.2
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.3
 ```
 
-The SDK alone is sufficient for your application; no separate .NET SDK is needed for the published UPM package. Optionally import **Quick Start** (offline playback) or **Full Demo** under Samples. For Full Demo, open Window > MotionAI > MotionAI Unity Demo. Use a Humanoid Animator (or create a test humanoid in Edit Mode) and capture a T-pose. See the [Unity guide](adapters/Unity/README.md).
+The SDK alone is sufficient for your application; no separate .NET SDK is needed for the published UPM package. See the Unity getting started instructions above and the [Unity guide](adapters/Unity/README.md).
 
-The Full Demo supports optional VRM 1.0 and GLB/glTF placement via [UniVRM / UniGLTF](https://github.com/vrm-c/UniVRM), including the shared Milo avatar. We gratefully acknowledge the VRM Consortium and the UniVRM developers and contributors (MIT). See the [Full Demo guide](demos/Unity/FullDemo/README.md) and [third-party notices](demos/Unity/FullDemo/THIRD-PARTY-NOTICES.md).
+The Motion Tester supports optional VRM 1.0 and GLB/glTF placement via [UniVRM / UniGLTF](https://github.com/vrm-c/UniVRM), including the shared Milo avatar. We gratefully acknowledge the VRM Consortium and the UniVRM developers and contributors (MIT). See the [Motion Tester guide](demos/Unity/FullDemo/README.md) and [third-party notices](demos/Unity/FullDemo/THIRD-PARTY-NOTICES.md).
 
 ## StereoKit / OpenXR / Android
 
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
-git checkout v0.9.2
+git checkout v0.9.3
 make setup
 make sample-stereokit
 make run
@@ -70,4 +84,4 @@ Install `dist/Unity/package.json` from disk for Unity SDK development. NuGet pac
 
 ## Status and license
 
-The maintainer previously confirmed Unity Full Demo and StereoKit desktop operation and APK generation. Recheck each release; Android hardware and Unity player/IL2CPP/AOT support remain unverified. APIs may change. Code is MIT licensed; bundled assets and dependencies have separate terms ([asset notes](samples/Shared/assets/README.md)).
+The maintainer previously confirmed Unity Motion Tester and StereoKit desktop operation and APK generation. Recheck each release; Android hardware and Unity player/IL2CPP/AOT support remain unverified. APIs may change. Code is MIT licensed; bundled assets and dependencies have separate terms ([asset notes](samples/Shared/assets/README.md)).

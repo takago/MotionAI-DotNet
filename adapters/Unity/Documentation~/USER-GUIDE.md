@@ -1,4 +1,4 @@
-# MotionAI Unity Demo user guide
+# Motion Tester user guide
 
 [README](../README.md) · [日本語](USER-GUIDE.ja.md)
 

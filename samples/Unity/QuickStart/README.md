@@ -1,8 +1,9 @@
 # Quick Start (offline)
 
-1. Import Quick Start from Package Manager > Samples.
-2. In Edit Mode choose GameObject > MotionAI > Create test humanoid.
-3. Add the BasicMotion component to the generated object; assign the imported `test-wave.bytes` TextAsset.
-4. Frame the humanoid with your camera (or use Scene view). Enter Play Mode. No Engine or external model is needed.
+[日本語](README.ja.md)
 
-`test-wave.vrma` is the original synthetic 2-second test animation; the `.bytes` copy makes it a Unity TextAsset. Full Demo is optional.
+1. Import **Quick Start** from MotionAI SDK for Unity > Samples in Package Manager.
+2. In Edit Mode open **Window > MotionAI > Quick Start** (also available from Getting Started).
+3. Confirm creation of a new test scene. Save or discard current scene changes when prompted. The tool creates a calibrated test humanoid, assigns `BasicMotion` and the bundled `test-wave.bytes`, sets up a camera and light, saves a unique scene in `Assets/MotionAI-Test`, and enters Play Mode automatically. Look at the Game view. Stop Play Mode to end playback.
+
+No Engine, API key or UniVRM is required. The original synthetic 2-second VRMA is `test-wave.vrma`; `.bytes` makes it a TextAsset. `BasicMotion.cs` is the minimal runtime C# example. To use it manually, create a test humanoid from GameObject > MotionAI > Create test humanoid and attach BasicMotion with the TextAsset.

@@ -1,5 +1,9 @@
 > Migrated reference from the former StereoKit repository. Use the root README and Makefile for current build instructions.
 
+## v0.9.3 — package refresh
+
+- Rebuild Android packages with incremented version codes. No new StereoKit runtime features. Quest hardware validation remains pending.
+
 ## v0.9.2 — VoiceAvatar Studio
 
 - Unity Editor menu: Window > MotionAI > VoiceAvatar Studio.

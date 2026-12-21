@@ -3,7 +3,7 @@
     <TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>
     <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion><RuntimeIdentifier>android-arm64</RuntimeIdentifier>
     <ApplicationId>jp.takagolab.voiceavatar</ApplicationId><ApplicationTitle>MotionAI VoiceAvatar</ApplicationTitle>
-    <ApplicationVersion>3</ApplicationVersion><ApplicationDisplayVersion>0.9.2</ApplicationDisplayVersion>
+    <ApplicationVersion>4</ApplicationVersion><ApplicationDisplayVersion>0.9.3</ApplicationDisplayVersion>
     <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
     <AndroidPackageFormats>apk</AndroidPackageFormats><PublishTrimmed>false</PublishTrimmed><RunAOTCompilation>false</RunAOTCompilation>
     <VoiceAvatarVrm Condition="'$(VoiceAvatarVrm)' == ''">../../../samples/Shared/assets/milo.vrm</VoiceAvatarVrm>

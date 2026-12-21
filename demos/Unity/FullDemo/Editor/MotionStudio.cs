@@ -66,8 +66,8 @@ namespace MotionAI.Editor
             EditorPrefs.SetBool(Pref("voiceTab"),studioAction==StudioAction.Voice);EditorPrefs.SetInt(Pref("studioAction"),(int)studioAction);EditorPrefs.SetBool(Pref("voiceManual"),voiceManual);EditorPrefs.SetInt(Pref("voiceSampleRate"),voiceSampleRate);EditorPrefs.SetString(Pref("voiceDevice"),voiceDevice);EditorPrefs.SetFloat(Pref("voiceThreshold"),voiceThreshold);
             if(rememberKey&&!string.IsNullOrEmpty(key))EditorPrefs.SetString(Pref("key"),key);else EditorPrefs.DeleteKey(Pref("key"));
         }
-        [MenuItem("Window/MotionAI/MotionAI Unity Demo")]
-        public static void Open()=>GetWindow<MotionStudio>("MotionAI Unity Demo");
+        [MenuItem("Window/MotionAI/Motion Tester", false, 20)]
+        public static void Open()=>GetWindow<MotionStudio>("Motion Tester");
         void OnEnable(){minSize=new Vector2(380,600);LoadSettings();RestoreSessionMotion();EditorApplication.playModeStateChanged+=PlayModeChanged;EditorApplication.update+=TickPendingRequest;EditorSceneManager.sceneSaved+=SceneSaved;EditorSceneManager.sceneOpened+=SceneOpened;TryAutoSelectTarget();}
         void OnDisable(){localMicWav=null;KeepSessionMotion();SaveSettings();EditorApplication.playModeStateChanged-=PlayModeChanged;EditorApplication.update-=TickPendingRequest;EditorSceneManager.sceneSaved-=SceneSaved;EditorSceneManager.sceneOpened-=SceneOpened;cancel?.Cancel();if(player!=null&&Application.isPlaying){var session=player.GetComponent<SharedPoseSession>();if(session==null||session.mode==BehaviorMode.Off){session?.Disconnect();player.Stop();}}}
         void SceneOpened(UnityEngine.SceneManagement.Scene scene,OpenSceneMode mode){if(!IsScenePlayer(player)){TryAutoSelectTarget();Repaint();}}
@@ -175,7 +175,7 @@ namespace MotionAI.Editor
         string DemoAssetPath(string name)
         {
             var script=AssetDatabase.GetAssetPath(MonoScript.FromScriptableObject(this));
-            if(string.IsNullOrEmpty(script))throw new InvalidOperationException(T("Cannot locate Full Demo assets.","Full Demoの素材を見つけられません．"));
+            if(string.IsNullOrEmpty(script))throw new InvalidOperationException(T("Cannot locate Motion Tester assets.","Motion Testerの素材を見つけられません．"));
             return Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(script)),"Models",name).Replace('\\','/');
         }
         static bool HasExtension(string path,string extension)=>string.Equals(Path.GetExtension(path),extension,StringComparison.OrdinalIgnoreCase);
@@ -235,7 +235,7 @@ namespace MotionAI.Editor
         void LoadDemoWave()
         {
             var asset=AssetDatabase.LoadAssetAtPath<TextAsset>(DemoAssetPath("test-wave.bytes"));
-            if(asset==null)throw new InvalidOperationException(T("Demo motion missing. Reimport the Full Demo sample.","デモモーションがありません．Full Demoを再インポートしてください．"));
+            if(asset==null)throw new InvalidOperationException(T("Demo motion missing. Reimport the Motion Tester sample.","デモモーションがありません．Motion Testerを再インポートしてください．"));
             var bytes=asset.bytes;VrmaCodec.Validate(bytes);vrma=bytes;fileName="test-wave.vrma";
             SetResult(T("Demo wave loaded. Enter Play Mode and select Play.","サンプル動作を読み込みました．Play Modeで再生してください．"));
         }
@@ -411,9 +411,9 @@ namespace MotionAI.Editor
         {
             using(new EditorGUILayout.HorizontalScope())
             {
-                GUILayout.Label("MotionAI Unity Demo",EditorStyles.boldLabel);
+                GUILayout.Label("Motion Tester",EditorStyles.boldLabel);
                 GUILayout.FlexibleSpace();
-                GUILayout.Label("0.9.2",EditorStyles.miniLabel);
+                GUILayout.Label("0.9.3",EditorStyles.miniLabel);
                 if(GUILayout.Button(japanese?"EN":"日本語",EditorStyles.miniButton,GUILayout.Width(55))){japanese=!japanese;SaveSettings();}
             }
             var names=new[]{T("Character","キャラクター"),T("Actions","動作"),T("Files","ファイル"),T("Settings","設定")};

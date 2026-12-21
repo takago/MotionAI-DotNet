@@ -1,14 +1,14 @@
-# Full Demo for Unity
+# Motion Tester for Unity
 
 [日本語](README.ja.md) · [Third-party acknowledgments](THIRD-PARTY-NOTICES.md)
 
-Import the optional **Full Demo** sample from the MotionAI SDK for Unity in Package Manager. Open **Window > MotionAI > MotionAI Unity Demo**. The SDK and Quick Start work without UniVRM or this sample.
+Import the optional **Motion Tester** sample from the MotionAI SDK for Unity in Package Manager. Open **Window > MotionAI > Motion Tester**. The SDK and Quick Start work without UniVRM or this sample.
 
 ## Milo: VRM 1.0 demo
 
 1. Install [UniVRM for VRM 1.0](https://vrm.dev/en/univrm1/install/) in your Unity 6 project. For current UniVRM releases, install `com.vrmc.gltf` and `com.vrmc.vrm` from the same official release. See the [official releases](https://github.com/vrm-c/UniVRM/releases). Do not mix duplicate glTF importers (for example glTFast and UniGLTF) for the same extensions.
-2. Import Full Demo. If it was already imported before UniVRM, reimport `Models/milo.vrm` in the imported sample. Check Console for import errors.
-3. In a normal scene in Edit Mode, open MotionAI Unity Demo and click **Place Milo (VRM 1.0)**. It instantiates the imported prefab, adds the existing MotionPlayer/HumanoidRig and captures Milo's rest T-pose. Save the scene.
+2. Import Motion Tester. If it was already imported before UniVRM, reimport `Models/milo.vrm` in the imported sample. Check Console for import errors.
+3. In a normal scene in Edit Mode, open Motion Tester and click **Place Milo (VRM 1.0)**. It instantiates the imported prefab, adds the existing MotionPlayer/HumanoidRig and captures Milo's rest T-pose. Save the scene.
 4. Enter Play Mode, open the Files page, click **Load demo wave (offline)** and **Play**. No Engine connection is needed for this test. For generated motion and autonomous behavior, configure the Engine connection as usual.
 5. If the model is not visible, frame Milo in the Scene view (select it in Hierarchy and press F); position the Game camera and lights as desired. The demo does not replace your scene camera or lighting.
 

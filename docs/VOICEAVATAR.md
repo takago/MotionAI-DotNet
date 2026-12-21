@@ -56,7 +56,7 @@ These targets stage a generated project under `dist/VoiceAvatarUnity`; they do n
 ## Verification checklist before publishing
 
 - Run `make audit`, `make test`, and `make release`; inspect the generated UPM and check `make unity-audit UNITY_PROJECT=...`.
-- Test Unity Quick Start and Full Demo regressions; build and run VoiceAvatar.
+- Test Unity Quick Start and Motion Tester regressions; build and run VoiceAvatar.
 - Run StereoKit BasicMotion, ContinuousVoice, the existing full demo, and VoiceAvatar in the simulator and OpenXR.
 - Verify audio is heard before the entire response finishes, full-duplex interruption works with a headset, half-duplex prevents feedback, mute and disconnect stop capture, and network interruption is handled.
 - Verify motion generation, progressive SSE playback, natural completion, stop, current-pose recognition and autonomous behavior. Check tool calls are not duplicated. Verify the use of the actual pose and root translation at clip boundaries.
@@ -69,9 +69,9 @@ The maintainer reported successful Unity and StereoKit desktop operation, includ
 See [Quest setup](VOICEAVATAR-QUEST.md) / [日本語](VOICEAVATAR-QUEST.ja.md). Build now without a headset using `make voiceavatar-apk`. Later run `make voiceavatar-install` and `make voiceavatar-config`, or `make voiceavatar-quest` to do all three. No private config is included in the APK. Quest runtime remains experimental.
 
 <!-- voiceavatar-studio -->
-## VoiceAvatar Studio (Unity Editor)
+## Avatar Studio (Unity Editor)
 
-Import the **VoiceAvatar** sample from Package Manager. Install UniVRM 1.0/UniGLTF and import a VRM before creating a scene. Open **Window > MotionAI > VoiceAvatar Studio**.
+Import the **Avatar Studio** sample from Package Manager. Install UniVRM 1.0/UniGLTF and import a VRM before creating a scene. Open **Window > MotionAI > Avatar Studio**.
 
 1. Choose your existing `avatar.json` outside `Assets` and Git. The optional `AVATAR_CONFIG` environment variable takes precedence. The Studio stores only the path, not the credentials. The file check does not contact either server.
 2. Click **Create with Milo** (if imported) or select an imported VRM/Prefab with a valid root Humanoid Animator and click **Create with selected model**. Confirm the T-pose for custom models and choose a new `.unity` file. Current scene changes prompt for saving; existing scene files are not overwritten. The new scene includes camera, light, AudioListener and the sample UI.

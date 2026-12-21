@@ -4,7 +4,21 @@
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用するためのオープンソース.NET SDKです．ヒューマノイドのモーション生成・認識・ストリーミング・再生，姿勢を条件とした生成，自律動作に対応します．UnityとStereoKitは描画環境に依存しない共通Coreを利用します．
 
-**v0.9.2 — 開発版・behavior-v2専用．** GitサブモジュールやAIモデルの重みは含みません．
+**v0.9.3 — 開発版・behavior-v2専用．** GitサブモジュールやAIモデルの重みは含みません．
+
+## Unity Editorで最初に行うこと
+
+1. Unity 6のPackage ManagerでInstall package from git URLを選び，MotionAI SDK for Unityを導入します（README内のバージョン付きURLを使用します）．
+2. **Window > MotionAI > Getting Started** を開きます．SDK本体に含まれるため，サンプル未導入でも利用できます．
+3. Package ManagerでMotionAI SDK for UnityのSamplesを開き，必要なサンプルをImportします．Getting Startedに戻るか，各メニューを直接開きます．
+
+| サンプル | Unity Editorの起動メニュー | 用途 |
+| --- | --- | --- |
+| Quick Start | Window > MotionAI > Quick Start | オフライン試験シーンを作成・再生．EngineやUniVRMは不要．最小C#例は`BasicMotion.cs`． |
+| Motion Tester | Window > MotionAI > Motion Tester | モーション生成・再生・認識・音声動作指示・自律動作の試験．AI機能にはEngineが必要． |
+| Avatar Studio | Window > MotionAI > Avatar Studio | 音声・テキスト対話が可能なAIキャラクターを構築・組み込み．Engine，Realtime API，`avatar.json`が必要． |
+
+更新時は旧サンプルのフォルダを`.meta`ファイルごとAssets外にバックアップし，旧版と新版を重複してImportしないでください．Full DemoはMotion Tester，VoiceAvatarはAvatar Studioに名称変更しました．置換後は既存シーンの参照も確認してください．VRMを利用する場合はUniVRM 1.0／UniGLTFを導入します．`avatar.json`はAssetsやGitの外に置きます．
 
 ## VoiceAvatar（開発版）
 
@@ -16,26 +30,26 @@
 
 ![StereoKitとUnityで動作する共通デモアバターMilo](docs/images/motionai-stereokit-unity-demo.png)
 
-共通SDKとVRM-Motion-Engineを利用するMiloの実行例．左：StereoKit（デスクトップシミュレータ），右：Unity Full Demo．
+共通SDKとVRM-Motion-Engineを利用するMiloの実行例．左：StereoKit（デスクトップシミュレータ），右：Unity Motion Tester．
 
 ## Unity 6
 
 Package Managerで **Install package from git URL** を選択し，以下を指定します．
 
 ```text
-https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.2
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.3
 ```
 
-自作アプリにはSDKだけで十分です．配布済みUPMパッケージの利用に.NET SDKの別途導入は不要です．必要に応じてSamplesから **Quick Start**（オフライン再生）または **Full Demo** をImportします．Full Demoは Window > MotionAI > MotionAI Unity Demo から開きます．Humanoid Animator（またはEdit Modeで作成したテスト用Humanoid）を使い，Tポーズを記録してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
+自作アプリにはSDKだけで十分です．配布済みUPMパッケージの利用に.NET SDKの別途導入は不要です．上記の導入手順と[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
 
-Full Demoでは，[UniVRM / UniGLTF](https://github.com/vrm-c/UniVRM)（MIT）の任意導入により，共通デモアバターMiloの配置やVRM 1.0・GLB・glTFの配置に対応します．VRMコンソーシアム，UniVRMの開発者・コントリビューターの皆様に深く感謝します．[Full Demoガイド](demos/Unity/FullDemo/README.ja.md)，[謝辞とライセンス](demos/Unity/FullDemo/THIRD-PARTY-NOTICES.md)を参照してください．
+Motion Testerでは，[UniVRM / UniGLTF](https://github.com/vrm-c/UniVRM)（MIT）の任意導入により，共通デモアバターMiloの配置やVRM 1.0・GLB・glTFの配置に対応します．VRMコンソーシアム，UniVRMの開発者・コントリビューターの皆様に深く感謝します．[Motion Testerガイド](demos/Unity/FullDemo/README.ja.md)，[謝辞とライセンス](demos/Unity/FullDemo/THIRD-PARTY-NOTICES.md)を参照してください．
 
 ## StereoKit / OpenXR / Android
 
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
-git checkout v0.9.2
+git checkout v0.9.3
 make setup
 make sample-stereokit
 make run
@@ -70,4 +84,4 @@ Unity SDKの開発では `dist/Unity/package.json` をディスクから導入�
 
 ## 開発状況・ライセンス
 
-従来版のUnity Full Demo，StereoKitデスクトップ動作，APK生成は開発者が確認しています．各リリースで再確認してください．Android実機およびUnity Player・IL2CPP/AOTの動作は未確認です．APIは変更される場合があります．コードはMITライセンスで，同梱素材と外部依存には個別の条件があります（[素材について](samples/Shared/assets/README.md)）．
+従来版のUnity Motion Tester，StereoKitデスクトップ動作，APK生成は開発者が確認しています．各リリースで再確認してください．Android実機およびUnity Player・IL2CPP/AOTの動作は未確認です．APIは変更される場合があります．コードはMITライセンスで，同梱素材と外部依存には個別の条件があります（[素材について](samples/Shared/assets/README.md)）．

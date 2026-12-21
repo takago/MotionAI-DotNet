@@ -1,6 +1,6 @@
 {
   "name": "jp.takago.motionai",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "displayName": "MotionAI SDK for Unity",
   "description": "MotionAI SDK: Humanoid animation, Engine integration and optional uChatEngine Realtime chat.",
   "unity": "6000.0",
@@ -11,17 +11,17 @@
   "samples": [
     {
       "displayName": "Quick Start",
-      "description": "Minimal offline Humanoid VRMA playback",
+      "description": "Offline playback; no Engine or UniVRM. Import, then Window > MotionAI > Quick Start.",
       "path": "Samples~/QuickStart"
     },
     {
-      "displayName": "Full Demo",
-      "description": "Optional integrated Editor and runtime controls",
+      "displayName": "Motion Tester",
+      "description": "Test motion generation, recognition, playback and autonomy. Import, then Window > MotionAI > Motion Tester.",
       "path": "Samples~/FullDemo"
     },
     {
-      "displayName": "VoiceAvatar",
-      "description": "Realtime voice and text conversation with motion tools",
+      "displayName": "Avatar Studio",
+      "description": "Create or integrate a realtime AI avatar. Import, then Window > MotionAI > Avatar Studio.",
       "path": "Samples~/VoiceAvatar"
     }
   ],
