@@ -24,7 +24,7 @@ internal sealed class AndroidAvatarSettings(string directory)
     static AvatarSettings Parse(byte[] bytes)
     {
         using var input=new MemoryStream(bytes,false);var settings=AvatarSettings.Read(input);
-        settings.Motion.Validate(httpsOnly:true);
+        settings.Motion.Validate(httpsOnly:true);settings.Llm.Validate(httpsOnly:true);
         var motion=new Uri(settings.Motion.BaseUrl);var chat=settings.Chat.Endpoint();
         if(motion.IsLoopback||chat.IsLoopback||chat.Scheme!="wss")throw new FormatException("Reachable HTTPS/WSS endpoints required");
         return settings;

@@ -87,6 +87,8 @@ namespace MotionAI
         void StopImmediateCore(){CancelOperation();queue.Clear();current=null;lastLayer=null;fadeFrom=null;displayedPose=null;stopping=false;ended=false;growing=false;streamComplete=false;havePreviousHip=false;SetBuffering(false);CurrentPrompt="";if(Rig!=null)Rig.RestoreBaseline();}
         public void Stop(){ManualMotionRequested?.Invoke();StopEngineMotion();}
         internal void StopEngineMotion(){CancelOperation();queue.Clear();current=null;growing=false;streamComplete=false;havePreviousHip=false;SetBuffering(false);if(lastLayer!=null&&crossFadeSeconds>0){stopping=true;stopTime=0;stopFromWeight=lastLayerWeight;}else StopImmediateCore();}
+        // Cancel a transient gesture without disabling Engine behavior or snapping to T-pose.
+        internal void FreezeSpeechMotion(){CancelOperation();queue.Clear();if(current!=null){ended=true;loop=false;growing=false;streamComplete=true;SetBuffering(false);}}
         void StartEntry(Entry e,bool repeat=false,bool provisional=false){Check();fadeFrom=lastLayer;fadeFromWeight=lastLayerWeight;fadeTime=0;current=e.Data;CurrentPrompt=e.Prompt;time=0;ended=false;loop=repeat;growing=provisional;streamComplete=!provisional;stopping=false;havePreviousHip=false;PlaybackStarted?.Invoke(CurrentPrompt);}
         public void PlayVrma(byte[] bytes,bool repeat=false,string prompt="VRMA"){ManualMotionRequested?.Invoke();PlayEngineVrma(bytes,repeat,prompt);}
         internal void PlayEngineVrma(byte[] bytes,bool repeat=false,string prompt="VRMA"){Check();var m=new ClipPlaybackSource(VrmaCodec.ReadCore(bytes));CancelOperation();queue.Clear();LastVrma=bytes;StartEntry(new Entry{Data=m,Prompt=prompt},repeat);}
@@ -97,8 +99,10 @@ namespace MotionAI
         {ThrowIfStale(c);IsGenerating=true;GenerationStarted?.Invoke(r.Input);try{string key=cacheSeeded&&r.Seed.HasValue&&!useSse&&string.IsNullOrEmpty(r.SessionId)?MotionCache.Key(CreateClient().BaseUrl,r):null;byte[] b=key==null?null:MotionCache.Load(key);bool cacheMiss=b==null;if(cacheMiss){var api=CreateClient();b=useSse?await api.GenerateStreamCoreAsync(r,j=>{ThrowIfStale(c);StreamEvent?.Invoke(JObject.Parse(j.Json.GetRawText()));evt?.Invoke(j);},c.Token):await api.GenerateAsync(r,c.Token);ThrowIfStale(c);}ThrowIfStale(c);var clip=VrmaCodec.ReadCore(b);if(cacheMiss&&key!=null)try{MotionCache.Save(key,b);}catch(IOException){}GenerationFinished?.Invoke();return (b,clip);}finally{if(operation==c)IsGenerating=false;}}
         // Task completes when generation is finished (not when playback ends).
         public Task GenerateAndPlayAsync(string prompt,float duration=4,int steps=4,bool repeat=false,long? seed=null,bool fromCurrentPose=false)=>GenerateAndPlayAsync(Options(prompt,duration,steps,seed),repeat,fromCurrentPose);
-        public async Task GenerateAndPlayAsync(GenerationRequest request,bool repeat=false,bool fromCurrentPose=false,CancellationToken ct=default)
-        {ct.ThrowIfCancellationRequested();ManualMotionRequested?.Invoke();Check();var c=Begin(ct);queue.Clear();var provisional=new StreamPlaybackSource();bool started=false,validChunks=true;try{if(fromCurrentPose&&request.InitialPose==null&&string.IsNullOrEmpty(request.SessionId)){var session=GetComponent<SharedPoseSession>();if(session!=null&&session.IsFresh)request.SessionId=session.SessionId;else request.InitialPose=displayedPose??Rig.CapturePose();}
+        public Task GenerateAndPlayAsync(GenerationRequest request,bool repeat=false,bool fromCurrentPose=false,CancellationToken ct=default)=>GenerateAndPlayCoreAsync(request,repeat,fromCurrentPose,ct,false);
+        internal Task GenerateSpeechAsync(GenerationRequest request,CancellationToken ct)=>GenerateAndPlayCoreAsync(request,false,true,ct,true);
+        async Task GenerateAndPlayCoreAsync(GenerationRequest request,bool repeat,bool fromCurrentPose,CancellationToken ct,bool transient)
+        {ct.ThrowIfCancellationRequested();if(!transient)ManualMotionRequested?.Invoke();Check();var c=Begin(ct);queue.Clear();var provisional=new StreamPlaybackSource();bool started=false,validChunks=true;try{if(fromCurrentPose&&request.InitialPose==null&&string.IsNullOrEmpty(request.SessionId)){var session=GetComponent<SharedPoseSession>();if(session!=null&&session.IsFresh)request.SessionId=session.SessionId;else request.InitialPose=displayedPose??Rig.CapturePose();}
                 var b=await GenerateWithPoseFallback(request,c,fromCurrentPose,j=>{
                     if(!progressivePlayback||repeat||!validChunks)return;
                     try{switch(j.Progress.Type){
@@ -109,7 +113,7 @@ namespace MotionAI
                 });
                 ThrowIfStale(c);LastVrma=b.Bytes;var final=new ClipPlaybackSource(b.Clip);if(!started){StartEntry(new Entry{Data=final,Prompt=request.Input},repeat);}else{streamComplete=true;growing=false;SetBuffering(false);} // never replace already played provisional data
 
-            }catch(OperationCanceledException){if(operation==c&&started)Stop();throw;}catch(Exception e){if(operation==c){if(started){current=null;stopping=lastLayer!=null;stopTime=0;stopFromWeight=lastLayerWeight;SetBuffering(false);}Failed?.Invoke(e.Message);}throw;}finally{End(c);}}
+            }catch(OperationCanceledException){if(operation==c&&started){if(transient)FreezeSpeechMotion();else Stop();}throw;}catch(Exception e){if(operation==c){if(started){current=null;stopping=lastLayer!=null;stopTime=0;stopFromWeight=lastLayerWeight;SetBuffering(false);}Failed?.Invoke(e.Message);}throw;}finally{End(c);}}
         async Task<(byte[] Bytes,MotionAI.DotNet.MotionClip Clip)> GenerateWithPoseFallback(GenerationRequest r,CancellationTokenSource c,bool allowFallback,Action<MotionAI.DotNet.GenerationEvent> evt)
         {
             try{return await Generate(r,c,evt);}catch(MotionHttpException e)when(e.StatusCode==409&&allowFallback&&r.InitialPose==null&&!string.IsNullOrEmpty(r.SessionId)){

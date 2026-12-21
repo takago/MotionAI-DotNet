@@ -41,6 +41,7 @@ test: sdk-check
 	"$(DOTNET)" build MotionAI-DotNet.slnx -c "$(CONFIGURATION)"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/VoiceSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/UChatSmoke
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/SpeechMotionSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/SettingsSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/RecoverySmoke -- "$$VRMA"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/BehaviorV2Smoke -- "$$VRMA"

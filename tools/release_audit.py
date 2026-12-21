@@ -78,4 +78,4 @@ need((root/'demos/Unity/MotionTester/Fixtures/test-wave.vrma').is_file(),'Origin
 need('EngineConnectionSettings.Read' in (root/'samples/StereoKit/SimpleMotion/Program.cs').read_text(),'SimpleMotion must read engine settings')
 need('PasswordField' in (root/'adapters/Unity/Editor/MotionAISettings.cs').read_text(),'Missing masked Settings token field')
 need('settings.json' in (root/'Makefile').read_text(),'Missing unified settings default')
-print('v0.9.5 built-in examples, unified settings and Android identities: PASS')
+print('v0.9.6 built-in examples, unified settings and Android identities: PASS')

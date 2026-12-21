@@ -30,6 +30,7 @@ namespace MotionAI
         public JObject BehaviorStatus=>Behavior?.BehaviorStatus is System.Text.Json.JsonElement j?JObject.Parse(j.GetRawText()):null;
         public bool Connected=>Socket?.Ready==true&&!Socket.Completion.IsCompleted;
         public bool Running=>session!=null;
+        internal bool LocalMotionReserved {get;set;}
         public bool SupportsBehavior=>Socket?.SupportsBehavior==true;
         public bool IsFresh=>Socket?.Fresh==true;
         public double PoseAckAge=>Socket?.AckAge??double.PositiveInfinity;
@@ -100,7 +101,7 @@ namespace MotionAI
             {
                 if(activeRig==null||activeRig.CalibrationRevision!=calibrationRevision||activeAnimator==null||activeRig.animator!=activeAnimator||activeAnimator.avatar!=activeAvatar){Disconnect();Status="Avatar changed; reconnect pose session";return;}
                 var current=session;
-                var clip=current.Poll(player.IsBusy);
+                var clip=current.Poll(player.IsBusy||LocalMotionReserved);
                 if(session!=current)return;
                 if(current.TakePlaybackInterrupted())StopOwned();
                 if(clip!=null)
@@ -112,7 +113,7 @@ namespace MotionAI
                     }
                     catch(Exception e){current.RejectActive("playback: "+e.Message);StopOwned();Failed?.Invoke(e.Message);}
                 }
-                current.Publish((seq,t)=>activeRig.CaptureWireFrame(seq,t,origin,basis),player.IsBusy);
+                current.Publish((seq,t)=>activeRig.CaptureWireFrame(seq,t,origin,basis),player.IsBusy||LocalMotionReserved);
                 Status=current.ConnectionStatus;
             }
             catch(Exception e){Disconnect();Status="Error: "+e.Message;Failed?.Invoke(Status);}

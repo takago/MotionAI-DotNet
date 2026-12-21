@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.6 (development)
+
+- Optional semantic speech gestures in Unity and StereoKit LLMChat using a separate OpenAI-compatible LLM.
+- Preserve explicit motion priority and Engine behavior during transient speech gestures; track generation and playback separately.
+- Extend private unified settings and Android validation; add speech-motion smoke tests. Maintainer verified desktop LLMChat on Unity and StereoKit, including a greeting gesture and explicit motion priority; Android hardware verification pending.
+
 ## v0.9.5 (development)
 
 - Unified desktop `settings.json` for motion and Realtime Chat; legacy config readers retained.

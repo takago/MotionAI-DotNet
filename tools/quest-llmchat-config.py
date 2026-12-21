@@ -21,7 +21,15 @@ def normalized_config(path):
     d=lower_keys(d);d['motion']=lower_keys(d['motion']);d['chat']=lower_keys(d['chat'])
     for group,key,env in [('motion','apikey','MOTION_API_KEY'),('motion','baseurl','MOTION_API_BASE_URL'),('chat','apikey','UCHAT_API_KEY'),('chat','url','UCHAT_URL'),('chat','model','UCHAT_MODEL')]:
         if env in os.environ:d[group][key]=os.environ[env]
-    for group,key,scheme in [('motion','baseurl','https'),('chat','url','wss')]:
+    if 'llm' in d:
+        d['llm']=lower_keys(d['llm'])
+        for key,env in [('apikey','MOTIONAI_LLM_API_KEY'),('baseurl','MOTIONAI_LLM_BASE_URL'),('model','MOTIONAI_LLM_MODEL')]:
+            if env in os.environ:d['llm'][key]=os.environ[env]
+    endpoints=[('motion','baseurl','https'),('chat','url','wss')]
+    if d.get('llm',{}).get('enabled'):
+        endpoints.append(('llm','baseurl','https'))
+        if not d['llm'].get('model'):raise ValueError('Analysis model required')
+    for group,key,scheme in endpoints:
         u=urlsplit(d[group][key]);host=u.hostname
         if u.scheme!=scheme or not host or u.username or u.password or u.fragment:raise ValueError('Quest requires HTTPS Motion and WSS Realtime URLs')
         try:local=ipaddress.ip_address(host).is_loopback or ipaddress.ip_address(host).is_unspecified

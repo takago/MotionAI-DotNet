@@ -23,5 +23,17 @@
     "silenceDurationMs": 250,
     "speechStartMs": 64,
     "transcriptionLanguage": "ja"
+  },
+  "llm": {
+    "enabled": false,
+    "baseUrl": "https://localhost:18765/v1",
+    "apiKey": "",
+    "model": "",
+    "reasoningEffort": "auto",
+    "timeout": 10,
+    "allowInsecureRemoteHttp": false
+  },
+  "speechMotion": {
+    "frequency": "normal"
   }
 }

@@ -5,6 +5,8 @@ using System.Diagnostics;
 
 namespace MotionAI.DotNet.UChat;
 
+public sealed record UChatResponseSnapshot(long Epoch,string ResponseId,string Text,bool Completed,string[] Tools);
+
 public sealed record UChatTool(string Name,string Description,JsonElement Parameters,Func<JsonElement,CancellationToken,Task<object>> Execute);
 
 /// <summary>One connection, one ordered sender, one receiver. Dispose and create a new session after disconnect.</summary>
@@ -26,6 +28,22 @@ public sealed class UChatEngine : IDisposable
     double deadline,playbackUntil,inputDeadline;
     Task? worker;
     CancellationTokenSource? toolCancellation;
+    long speechEpoch;
+    string observedResponse="", observedText="", observedChannel="";
+    bool observedCompleted;
+    readonly HashSet<string> observedTools=new(StringComparer.Ordinal);
+    public UChatResponseSnapshot ResponseSnapshot {get{lock(gate)return new(speechEpoch,observedResponse,observedText,observedCompleted,observedTools.ToArray());}}
+    void SpeechBoundary(){speechEpoch++;observedResponse=observedText=observedChannel="";observedCompleted=false;observedTools.Clear();}
+    void ObserveTool(JsonElement item){if(Text(item,"type")=="function_call"){string name=Text(item,"name");if(name.Length!=0&&observedTools.Count<64)observedTools.Add(name);}}
+    void ObserveText(string type,string value,bool final=false)
+    {
+        if(observedResponse.Length==0||value.Length==0)return;
+        string channel=type.EndsWith(".done",StringComparison.Ordinal)?type.Substring(0,type.Length-5)+".delta":type;
+        if(observedChannel.Length==0)observedChannel=channel;
+        if(observedChannel!=channel)return;
+        if(final){if(observedText.Length==0)observedText=value.Length>4000?value.Substring(0,4000):value;return;}
+        int n=Math.Min(4000-observedText.Length,value.Length);if(n>0)observedText+=value.Substring(0,n);
+    }
     public AudioBuffer Audio {get;}=new();
     public bool Connected=>ready.Task.Status==TaskStatus.RanToCompletion && !life.IsCancellationRequested;
     public string Status {get{lock(gate)return status;}}
@@ -60,7 +78,7 @@ public sealed class UChatEngine : IDisposable
     public bool SendText(string text,bool audio=true)
     {
         if(string.IsNullOrWhiteSpace(text)||text.Length>16000)return false;
-        lock(gate){if(!Connected||busy||awaitingResponse||toolRunning||inputActive||PlaybackActive)return false;DropMic();QueueEvent(new {type="input_audio_buffer.clear"});transcript=text;assistant="";rounds=0;turn++;awaitingResponse=true;deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;QueueEvent(new {type="conversation.item.create",item=new {type="message",role="user",content=new[]{new {type="input_text",text}}}});QueueEvent(new {type="response.create",response=new {output_modalities=new[]{audio?"audio":"text"}}});return true;}
+        lock(gate){if(!Connected||busy||awaitingResponse||toolRunning||inputActive||PlaybackActive)return false;DropMic();QueueEvent(new {type="input_audio_buffer.clear"});transcript=text;assistant="";rounds=0;turn++;SpeechBoundary();awaitingResponse=true;deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;QueueEvent(new {type="conversation.item.create",item=new {type="message",role="user",content=new[]{new {type="input_text",text}}}});QueueEvent(new {type="response.create",response=new {output_modalities=new[]{audio?"audio":"text"}}});return true;}
     }
     // Called by audio adapters after delivering samples to their audio device.
     // Latency is a conservative playback guard for half duplex, not exact DAC time.
@@ -70,7 +88,7 @@ public sealed class UChatEngine : IDisposable
     {
         lock(gate){if(!Connected)return;CancelLocal();DropMic();QueueEvent(new {type="input_audio_buffer.clear"});if(responseId.Length!=0&&busy)QueueEvent(new {type="response.cancel",response_id=responseId});else if(awaitingResponse){suppressNextResponse=true;QueueEvent(new {type="response.cancel"});}status="Interrupted";}
     }
-    void CancelLocal(){if(responseId.Length!=0)ignored.Add(responseId);Audio.Clear();playbackUntil=0;turn++;rounds=0;toolCancellation?.Cancel();}
+    void CancelLocal(){SpeechBoundary();if(responseId.Length!=0)ignored.Add(responseId);Audio.Clear();playbackUntil=0;turn++;rounds=0;toolCancellation?.Cancel();}
     async Task Run(Uri uri,string extra)
     {
         try{
@@ -104,15 +122,20 @@ public sealed class UChatEngine : IDisposable
     {
         lock(gate){string type=Text(e,"type"),id=Text(e,"response_id");if(type=="session.updated"){status="Ready";ready.TrySetResult(true);return;}
             if(type=="error"){status="Realtime error";if(!Connected)throw new IOException("Realtime session rejected");return;}
-            if(type=="input_audio_buffer.speech_started"){inputActive=true;inputDeadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;if(!settings.HalfDuplex&&!settings.GatewayExtensions){CancelLocal();assistant="";}return;}
+            if(type=="input_audio_buffer.speech_started"){SpeechBoundary();inputActive=true;inputDeadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;if(!settings.HalfDuplex&&!settings.GatewayExtensions){CancelLocal();assistant="";}return;}
             if(type=="input_audio_buffer.speech_stopped"||type=="input_audio_buffer.committed"){inputActive=true;inputDeadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;return;}
             if(type=="input_audio_buffer.cleared"||type=="conversation.item.input_audio_transcription.failed"){inputActive=false;return;}
             if(type=="conversation.item.input_audio_transcription.completed"){inputActive=false;string t=Text(e,"transcript");if(t.Trim().Length>0){if(settings.GatewayExtensions&&!settings.HalfDuplex&&(busy||toolRunning||PlaybackActive))CancelLocal();transcript=t;rounds=0;}return;}
-            if(type=="response.created"&&e.TryGetProperty("response",out var created)){responseId=Text(created,"id");busy=true;awaitingResponse=false;assistant="";status="Responding";deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;if(suppressNextResponse){suppressNextResponse=false;ignored.Add(responseId);QueueEvent(new {type="response.cancel",response_id=responseId});}return;}
-            if(type=="response.done"&&e.TryGetProperty("response",out var response)){string rid=Text(response,"id");if(rid!=responseId)return;busy=false;awaitingResponse=false;responseId="";status="Ready";if(ignored.Remove(rid)||Text(response,"status")!="completed")return;var calls=new List<JsonElement>();if(response.TryGetProperty("output",out var items)&&items.ValueKind==JsonValueKind.Array)foreach(var item in items.EnumerateArray()){string cid=Text(item,"call_id");if(Text(item,"type")=="function_call"&&Text(item,"status")=="completed"&&cid.Length>0&&seen.Add(cid))calls.Add(item.Clone());}if(seen.Count>4096||ignored.Count>4096)throw new IOException("Realtime ID history limit; reconnect");if(calls.Count>0){toolRunning=true;deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;var c=CancellationTokenSource.CreateLinkedTokenSource(life.Token);toolCancellation=c;int generation=turn;int round=++rounds;_=Task.Run(()=>RunTools(calls,generation,round,c));}return;}
+            if(type=="response.created"&&e.TryGetProperty("response",out var created)){responseId=Text(created,"id");busy=true;awaitingResponse=false;assistant="";status="Responding";deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;if(suppressNextResponse){suppressNextResponse=false;ignored.Add(responseId);QueueEvent(new {type="response.cancel",response_id=responseId});}else{observedResponse=responseId;observedText=observedChannel="";observedCompleted=false;}return;}
+            if(type=="response.done"&&e.TryGetProperty("response",out var response)){string rid=Text(response,"id");if(rid!=responseId)return;busy=false;awaitingResponse=false;responseId="";status="Ready";if(ignored.Remove(rid)||Text(response,"status")!="completed"){if(observedResponse==rid)SpeechBoundary();return;}if(observedResponse==rid){observedCompleted=true;if(response.TryGetProperty("output",out var observedItems)&&observedItems.ValueKind==JsonValueKind.Array)foreach(var item in observedItems.EnumerateArray())ObserveTool(item);}var calls=new List<JsonElement>();if(response.TryGetProperty("output",out var items)&&items.ValueKind==JsonValueKind.Array)foreach(var item in items.EnumerateArray()){string cid=Text(item,"call_id");if(Text(item,"type")=="function_call"&&Text(item,"status")=="completed"&&cid.Length>0&&seen.Add(cid))calls.Add(item.Clone());}if(seen.Count>4096||ignored.Count>4096)throw new IOException("Realtime ID history limit; reconnect");if(calls.Count>0){toolRunning=true;deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;var c=CancellationTokenSource.CreateLinkedTokenSource(life.Token);toolCancellation=c;int generation=turn;int round=++rounds;_=Task.Run(()=>RunTools(calls,generation,round,c));}return;}
             if(id.Length>0&&(ignored.Contains(id)||id!=responseId))return;
+            if(id.Length!=0&&id==observedResponse){
+                if((type=="response.output_item.added"||type=="response.output_item.done")&&e.TryGetProperty("item",out var item))ObserveTool(item);
+                if(type=="response.output_audio_transcript.done"||type=="response.audio_transcript.done")ObserveText(type,Text(e,"transcript"),true);
+                if(type=="response.output_text.done"||type=="response.text.done")ObserveText(type,Text(e,"text"),true);
+            }
             if(type=="response.output_audio.delta"||type=="response.audio.delta")Audio.Append(Convert.FromBase64String(Text(e,"delta")));
-            else if(type=="response.output_audio_transcript.delta"||type=="response.audio_transcript.delta"||type=="response.output_text.delta"||type=="response.text.delta"){assistant+=Text(e,"delta");if(assistant.Length>32000)assistant=assistant.Substring(assistant.Length-32000);}
+            else if(type=="response.output_audio_transcript.delta"||type=="response.audio_transcript.delta"||type=="response.output_text.delta"||type=="response.text.delta"){string delta=Text(e,"delta");if(id.Length!=0&&id==observedResponse)ObserveText(type,delta);assistant+=delta;if(assistant.Length>32000)assistant=assistant.Substring(assistant.Length-32000);}
         }
     }
     async Task RunTools(List<JsonElement> calls,int generation,int round,CancellationTokenSource c)

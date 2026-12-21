@@ -12,8 +12,13 @@ var ws=new FakeSocket();var s=new UChatSettings{Url="ws://localhost:1234/v1/real
 int invoked=0;using var schema=JsonDocument.Parse("{\"type\":\"object\"}");chat.Register(new UChatTool("test","test",schema.RootElement.Clone(),(a,c)=>{Interlocked.Increment(ref invoked);return Task.FromResult<object>(new{ok=true});}));
 var connect=chat.ConnectAsync();await ws.Expect("session.update");ws.Push("{\"type\":\"session.updated\"}");await connect.WaitAsync(TimeSpan.FromSeconds(5));Need(chat.Connected,"connected");chat.SendPcm(new byte[960]);await ws.Expect("input_audio_buffer.append");Need(chat.SendText("hello"),"send text");await ws.Expect("input_audio_buffer.clear");await ws.Expect("conversation.item.create");await ws.Expect("response.create");
 ws.Push("{\"type\":\"response.created\",\"response\":{\"id\":\"r1\"}}");ws.Push("{\"type\":\"response.output_audio.delta\",\"response_id\":\"r1\",\"delta\":\"AAAAQA==\"}");
+ws.Push("""{"type":"response.output_audio_transcript.delta","response_id":"r1","delta":"こんにちは！"}""");
+ws.Push("""{"type":"response.audio_transcript.delta","response_id":"r1","delta":"こんにちは！"}""");
+ws.Push("""{"type":"response.output_item.added","response_id":"r1","item":{"type":"function_call","name":"test"}}""");
+Need(SpinWait.SpinUntil(()=>chat.ResponseSnapshot.Tools.Contains("test"),TimeSpan.FromSeconds(5)),"tool observation");
+var snapshot=chat.ResponseSnapshot;Need(snapshot.Text=="こんにちは！"&&snapshot.ResponseId=="r1"&&!snapshot.Completed,"speech snapshot / alias dedup");
 const string done="{\"type\":\"response.done\",\"response\":{\"id\":\"r1\",\"status\":\"completed\",\"output\":[{\"type\":\"function_call\",\"status\":\"completed\",\"name\":\"test\",\"call_id\":\"c1\",\"arguments\":\"{}\"}]}}";
-ws.Push(done);ws.Push(done);await ws.Expect("conversation.item.create");await ws.Expect("response.create");Need(invoked==1,"duplicate tool call");Need(chat.Audio.Count==2,"audio received");chat.Interrupt();Need(chat.Audio.Count==0,"interrupt cleared audio");Console.WriteLine("UChatSmoke PASS");
+ws.Push(done);ws.Push(done);await ws.Expect("conversation.item.create");await ws.Expect("response.create");Need(invoked==1,"duplicate tool call");Need(chat.Audio.Count==2,"audio received");chat.Interrupt();Need(chat.Audio.Count==0,"interrupt cleared audio");Need(chat.ResponseSnapshot.Epoch>snapshot.Epoch&&chat.ResponseSnapshot.Text=="","speech epoch invalidation");Console.WriteLine("UChatSmoke PASS");
 
 // Presentation settings round trip independently of credentials and renderer.
 var viewDir=Path.Combine(Path.GetTempPath(),"motionai-view-"+Guid.NewGuid().ToString("N"));

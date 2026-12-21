@@ -5,7 +5,7 @@ using StereoKit;
 
 namespace MotionAI.StereoKit;
 
-public sealed class StereoKitAvatarMotion : IAvatarMotion,IDisposable
+public sealed class StereoKitAvatarMotion : ISpeechAvatarMotion,IDisposable
 {
     readonly EngineConnectionSettings settings;
     readonly VrmAvatar avatar;
@@ -28,6 +28,16 @@ public sealed class StereoKitAvatarMotion : IAvatarMotion,IDisposable
         public Generation(string prompt,float duration,bool repeat,CancellationToken token){Prompt=prompt;Duration=duration;Repeat=repeat;Life=CancellationTokenSource.CreateLinkedTokenSource(token);}
     }
     Generation? job;
+    bool localMotionReserved;
+    public bool IsBusy=>job!=null||player.Playing;
+    public bool IsPlaying=>player.Playing;
+    public void SetSpeechReservation(bool reserved)=>localMotionReserved=reserved;
+    public Task GenerateSpeechAsync(string prompt,float duration,CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();if(IsBusy)throw new InvalidOperationException("Player busy");var g=new Generation(prompt,duration,false,ct);job=g;
+        try{BeginCycle(g);return g.Done.Task;}catch{Abandon();throw;}
+    }
+    public void CancelSpeech(){Abandon();player.Pause();}
     public string Status=>job?.Worker!=null?"generating":player.Playing?"playing":pose.Mode;
     public StereoKitAvatarMotion(VrmAvatar avatar,EngineConnectionSettings settings)
     {
@@ -73,7 +83,12 @@ public sealed class StereoKitAvatarMotion : IAvatarMotion,IDisposable
         if(worker==null){g.Life.Dispose();return;}
         _=worker.ContinueWith(t=>{_=t.Exception;g.Life.Dispose();},TaskScheduler.Default);
     }
-    void Abandon(){var old=job;job=null;if(old!=null){old.Done.TrySetCanceled();Release(old,true);}}
+    static void FinishAbandoned(Generation g,Exception? error=null)
+    {
+        g.Life.Cancel();void Finish(){if(error==null)g.Done.TrySetCanceled();else g.Done.TrySetException(error);g.Life.Dispose();}
+        if(g.Worker is {} worker)_=worker.ContinueWith(t=>{_=t.Exception;Finish();},TaskScheduler.Default);else Finish();
+    }
+    void Abandon(){var old=job;job=null;if(old!=null)FinishAbandoned(old);}
     public void Stop(){Abandon();pose.Interrupt();pose.TakePlaybackInterrupted();player.Pause();}
     public void SetBehavior(string mode,string policy){if(mode!="off"&&(pose.Socket?.Fresh!=true||pose.Socket.SupportsBehavior!=true))throw new InvalidOperationException("Pose connection not ready");Stop();pose.SetMode(mode,policy);}
     public async Task<string> RecognizePoseAsync(CancellationToken ct){var bytes=VrmaWriter.WritePose(avatar.CapturePose());var result=await client.DescribeAsync(bytes,settings.RecognitionModel,settings.OutputLanguage,ct).ConfigureAwait(false);return result.Text;}
@@ -99,17 +114,17 @@ public sealed class StereoKitAvatarMotion : IAvatarMotion,IDisposable
             if(!g.Repeat){job=null;g.Done.TrySetResult(true);Release(g,false);}
             // For repeat, wait for natural completion and regenerate from the rendered
             // endpoint. A short generation gap is preferable to jumping to frame zero.
-        }catch(Exception e){if(g.Started)player.Pause();job=null;g.Done.TrySetException(e);Release(g,true);}
+        }catch(Exception e){if(g.Started)player.Pause();job=null;FinishAbandoned(g,e);}
     }
     public void Tick(float dt,Vec3 origin)
     {
         PollGeneration();
         if(pose.Active is { } active&&(!ReferenceEquals(player.Clip,active.Clip)||!player.Playing)){if(ReferenceEquals(player.Clip,active.Clip)&&player.CompletedNaturally)pose.ConfirmFinished(active);else pose.StopActive(active);}
-        var next=pose.Poll(job!=null||player.Playing);if(pose.TakePlaybackInterrupted())player.Pause();
+        var next=pose.Poll(localMotionReserved||job!=null||player.Playing);if(pose.TakePlaybackInterrupted())player.Pause();
         if(next!=null){player.Loop=false;player.Play(next.Clip);if(!pose.ConfirmStarted(next))player.Pause();}
         player.Update(dt);avatar.Apply(player.Current);avatar.Draw(origin,player.Travel);
         if(pose.Active is { } completed&&ReferenceEquals(player.Clip,completed.Clip)&&player.CompletedNaturally)pose.ConfirmFinished(completed);
-        pose.Publish((seq,t)=>avatar.CaptureFrame(seq,t,player.Travel),job!=null||player.Playing);
+        pose.Publish((seq,t)=>avatar.CaptureFrame(seq,t,player.Travel),localMotionReserved||job!=null||player.Playing);
     }
     public void Dispose(){Abandon();pose.Dispose();client.Dispose();}
 }
