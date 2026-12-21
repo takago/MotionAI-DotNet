@@ -2,7 +2,7 @@
 
 [English](README.md) · [外部プロジェクトへの謝辞とライセンス](THIRD-PARTY-NOTICES.md)
 
-Package ManagerのMotionAI SDK for Unityから任意のサンプル **Motion Tester** をImportし，**Window > MotionAI > Motion Tester** を開きます．SDK本体とMotion Testerのオフライン再生にはUniVRMは不要です．
+Motion Testerは標準収録されています．**Window > MotionAI > Motion Tester** を開きます．SDK本体とMotion Testerのオフライン再生にはUniVRMは不要です．
 
 ## Milo：VRM 1.0デモ
 

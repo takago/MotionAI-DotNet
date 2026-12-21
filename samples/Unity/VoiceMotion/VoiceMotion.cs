@@ -33,9 +33,10 @@ public sealed class VoiceMotion : MonoBehaviour
     }
     void Begin()
     {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MOTION_API_KEY"))) { status = "Set API key in MotionPlayer Inspector"; return; }
         try
         {
+            var settings=player.useStandaloneConnectionOverride?null:UnifiedConnection.ReadMotion();
+            if(settings!=null){player.generationModel=settings.GenerationModel;player.inputLanguage=settings.Language;player.outputLanguage=settings.OutputLanguage;}
             _ = player.CreateClient(); // Validate the configured URL before opening the microphone.
             mic = Microphone.Start(null, true, 2, 48000);
             if (mic == null) throw new InvalidOperationException("Microphone unavailable");

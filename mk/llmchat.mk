@@ -1,5 +1,5 @@
 # VoiceAvatar is optional. It does not change the existing SDK build targets.
-AVATAR_CONFIG ?= avatar.json
+AVATAR_CONFIG ?= $(if $(and $(filter settings.json,$(SETTINGS_CONFIG)),$(wildcard avatar.json),$(if $(wildcard settings.json),,yes)),avatar.json,$(SETTINGS_CONFIG))
 UNITY_EDITOR ?=
 UNIVRM_VERSION ?= v0.131.4
 VOICEAVATAR_SAMPLE := samples/StereoKit/LLMChat/LLMChat.csproj

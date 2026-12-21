@@ -48,11 +48,25 @@ public sealed class EngineConnectionSettings
             int start = data.Length >= 3 && data[0] == 0xef && data[1] == 0xbb && data[2] == 0xbf ? 3 : 0;
             using var doc = JsonDocument.Parse(data.AsMemory(start));
             if (doc.RootElement.ValueKind != JsonValueKind.Object) throw new FormatException("Expected a JSON settings object.");
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var property in doc.RootElement.EnumerateObject())
-                if (!seen.Add(property.Name)) throw new FormatException("Duplicate settings field.");
+            var root = doc.RootElement;
+            static HashSet<string> Unique(JsonElement obj)
+            {
+                if (obj.ValueKind != JsonValueKind.Object) throw new FormatException("Expected a JSON settings object.");
+                var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var property in obj.EnumerateObject())
+                    if (!keys.Add(property.Name)) throw new FormatException("Duplicate settings field.");
+                return keys;
+            }
+            var seen = Unique(root);
+            // Unified settings.json or legacy flat engine.json. Chat is not required for motion-only clients.
+            if (seen.Contains("motion"))
+            {
+                if (seen.Contains("baseUrl") || seen.Contains("apiKey")) throw new FormatException("Ambiguous motion settings.");
+                root = root.EnumerateObject().First(p => string.Equals(p.Name, "motion", StringComparison.OrdinalIgnoreCase)).Value;
+                seen = Unique(root);
+            }
             if (requireBaseUrl && !seen.Contains("baseUrl")) throw new FormatException("baseUrl is required.");
-            var result = doc.RootElement.Deserialize<EngineConnectionSettings>(JsonOptions) ?? throw new FormatException("Invalid settings.");
+            var result = root.Deserialize<EngineConnectionSettings>(JsonOptions) ?? throw new FormatException("Invalid settings.");
             result.Validate(httpsOnly);
             return result;
         }

@@ -4,10 +4,11 @@ STEREO := adapters/StereoKit/MotionAI.StereoKit.csproj
 DEMO := demos/StereoKit/MotionTester/MotionTester.csproj
 SAMPLE := samples/StereoKit/SimpleMotion/SimpleMotion.csproj
 VOICE_SAMPLE := samples/StereoKit/VoiceMotion/VoiceMotion.csproj
-ENGINE_CONFIG ?= engine.json
+SETTINGS_CONFIG ?= $(if $(MOTIONAI_SETTINGS),$(MOTIONAI_SETTINGS),settings.json)
+ENGINE_CONFIG ?= $(if $(and $(filter settings.json,$(SETTINGS_CONFIG)),$(wildcard engine.json),$(if $(wildcard settings.json),,yes)),engine.json,$(SETTINGS_CONFIG))
 VOICE_CONFIG ?= $(ENGINE_CONFIG)
 MIC ?= default
-export ENGINE_CONFIG VOICE_CONFIG MIC
+export SETTINGS_CONFIG ENGINE_CONFIG VOICE_CONFIG MIC
 ASSETS := samples/Shared/assets
 VRM ?= $(ASSETS)/milo.vrm
 VRMA ?= $(ASSETS)/wave.vrma
@@ -26,7 +27,7 @@ demo: sdk-check
 sample: sdk-check
 	"$(DOTNET)" build "$(SAMPLE)" -c "$(CONFIGURATION)"
 run xr: sdk-check
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project "$(DEMO)" -- "$$VRM" "$$VRMA" --$(if $(filter xr,$@),xr,simulator)
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project "$(DEMO)" -- "$$VRM" "$$VRMA" --$(if $(filter xr,$@),xr,simulator) --config "$$SETTINGS_CONFIG"
 sample-stereokit: simple-motion
 sample-voice: voice-motion
 

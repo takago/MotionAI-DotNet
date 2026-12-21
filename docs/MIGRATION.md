@@ -8,7 +8,7 @@ The original Milo model and animation are retained from the former StereoKit rep
 
 Existing HTTP, native device and render-thread boundaries remain. This is a migration of the prior shared implementation, not a claim that all replay/voice orchestration has been unified.
 
-## v0.9.3 → v0.9.4
+## v0.9.3 → v0.9.5
 
 - Quick Start / BasicMotion offline-only example is retired. Motion Tester still plays offline VRMA.
 - SimpleMotion now generates five-second single or continuous motions; VoiceMotion replaces ContinuousVoice.

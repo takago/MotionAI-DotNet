@@ -33,4 +33,9 @@ Parse("""{"baseUrl":"http://engine.example","allowInsecureRemoteHttp":true}""", 
 Parse("""{"baseUrl":"http://127.0.0.1:28003"}""", false);
 Reject("""{"baseUrl":"https://engine.example"}""" + new string(' ', EngineConnectionSettings.MaxBytes));
 if(new EngineConnectionSettings().BaseUrl!="http://127.0.0.1:28003/v1")throw new Exception("Default API base URL");
+var unified = Parse("""{"motion":{"baseUrl":"https://engine.example","apiKey":"fake-test-token"},"chat":{"model":""}}""");
+if(unified.ApiKey!="fake-test-token")throw new Exception("Unified motion read failed");
+Reject("""{"motion":{"baseUrl":"https://engine.example","BaseUrl":"https://other.example"}}""");
+Reject("""{"motion":null}""");
+Reject("""{"motion":{"baseUrl":"https://engine.example"},"baseUrl":"https://other.example"}""");
 Console.WriteLine("SettingsSmoke OK");

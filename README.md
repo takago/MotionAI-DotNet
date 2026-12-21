@@ -4,48 +4,48 @@
 
 Open-source .NET SDK for [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). Generate, recognize, stream and replay humanoid motions with a shared renderer-independent Core and Unity/StereoKit adapters.
 
-**v0.9.4 — early development; behavior-v2 only.** No Git submodules or model weights are included.
+**v0.9.5 — early development; behavior-v2 only.** No Git submodules or model weights are included.
 
 ## Examples
 
 | Example | Unity | StereoKit |
 | --- | --- | --- |
-| SimpleMotion: single | Window > MotionAI > SimpleMotion > Single | `make simple-motion` |
-| SimpleMotion: continuous | Window > MotionAI > SimpleMotion > Continuous | `make continuous-motion` |
+| SimpleMotion: single | Window > MotionAI > SimpleMotion (Single) | `make simple-motion` |
+| SimpleMotion: continuous | Window > MotionAI > SimpleMotion (Continuous) | `make continuous-motion` |
 | VoiceMotion | Window > MotionAI > VoiceMotion | `make voice-motion` |
 | LLMChat | Window > MotionAI > LLMChat | `make llmchat-stereokit` |
 | Motion Tester | Window > MotionAI > Motion Tester | `make motion-tester` |
 
-SimpleMotion generates five-second clips from text; configure the MotionPlayer Inspector in Unity or engine.json in StereoKit. VoiceMotion accepts consecutive spoken motion instructions. LLMChat adds realtime voice/text conversation through an OpenAI-compatible Realtime endpoint. Motion Tester retains offline VRMA playback and integrated Engine testing.
+SimpleMotion generates five-second clips from text; configure the Settings in Unity or settings.json in StereoKit. VoiceMotion accepts consecutive spoken motion instructions. LLMChat adds realtime voice/text conversation through an OpenAI-compatible Realtime endpoint. Motion Tester retains offline VRMA playback and integrated Engine testing.
 
 ## Unity 6
 
 In Package Manager choose **Install package from git URL**:
 
 ```text
-https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.4
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.5
 ```
 
-Open **Window > MotionAI > Getting Started**, optionally set the common URL and masked session key, import the needed sample, and create its Milo scene. For SimpleMotion and VoiceMotion, change the per-scene URL in the MotionPlayer Inspector and enter the masked session API key before Play. The key is shared by the Editor process and is not stored in scenes or assets; re-enter it after restarting the Editor unless inherited from the environment. Install UniVRM 1.0 / UniGLTF before importing VRMs. The SDK alone requires neither the .NET SDK nor imported samples. The optional Unity-only **LLMChatStudio** is included with the LLMChat import; its source and CLI construction support live under `tools/Unity/LLMChatStudio`. See the [Unity guide](adapters/Unity/README.md).
+Install UniVRM 1.0 / UniGLTF. All examples and tools are included in the SDK; no sample import is required. Open **Window > MotionAI > Settings**, select or create a private `settings.json`, and configure Motion Engine and (if needed) Realtime Chat. Open SimpleMotion, VoiceMotion or LLMChat, select Milo or a registered VRM, choose the scene folder, and create the scene. The default folder is `Assets/MotionAI/Scenes`; the resulting path is displayed and selected in Project. Enter Play Mode. See the [Unity guide](adapters/Unity/README.md).
 
-Back up old imported samples (including `.meta`) outside Assets before replacing them. Do not import two versions of the same sample. Runtime component names and existing SDK GUIDs are retained; removed offline-only sample assets are not reassigned to online samples.
+All samples are ordinary package assemblies. The built-in Milo source is stored once and imported into Assets on first use.
 
 ## StereoKit / OpenXR / Android
 
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
-git checkout v0.9.4
+git checkout v0.9.5
 make setup
-# If needed: cp -n engine.example.json engine.json; chmod 600 engine.json
-# Set baseUrl and apiKey in engine.json first.
+# If needed: (umask 077; cp -n settings.example.json settings.json); chmod 600 settings.json
+# Set motion.baseUrl and motion.apiKey in settings.json first.
 make simple-motion
 make continuous-motion
 make voice-motion
 make motion-tester
 ```
 
-The three motion examples share `engine.json`; use `ENGINE_CONFIG=/path/to/engine.json` to select another file. Existing `VOICE_CONFIG` and environment overrides remain supported. The two SimpleMotion C# files are under `samples/StereoKit/SimpleMotion`. Add `XR=1` for OpenXR instead of the simulator. Use `make xr` for Motion Tester in OpenXR and `make apk` for its Android package. See [Android setup](docs/StereoKit/ANDROID.md), [VoiceMotion](samples/StereoKit/VoiceMotion/README.md), [LLMChat](docs/LLMCHAT.md), [Quest LLMChat](docs/LLMCHAT-QUEST.md), [uChatEngine](docs/UCHAT.md). LLMChat uses private `avatar.json` and `make llmchat-apk` for its separate experimental Android application. Use headphones or half duplex; AEC is not included.
+All desktop examples use `settings.json`. Use `SETTINGS_CONFIG=/path/to/settings.json` to select another file. Legacy `engine.json` / `avatar.json` and explicit `ENGINE_CONFIG`, `VOICE_CONFIG`, `AVATAR_CONFIG` remain supported. The two SimpleMotion C# files are under `samples/StereoKit/SimpleMotion`. Add `XR=1` for OpenXR instead of the simulator. Use `make xr` for Motion Tester in OpenXR and `make apk` for its Android package. See [Android setup](docs/StereoKit/ANDROID.md), [VoiceMotion](samples/StereoKit/VoiceMotion/README.md), [LLMChat](docs/LLMCHAT.md), [Quest LLMChat](docs/LLMCHAT-QUEST.md), [uChatEngine](docs/UCHAT.md). LLMChat uses the chat section of private `settings.json` and `make llmchat-apk` for its separate experimental Android application. Use headphones or half duplex; AEC is not included.
 
 ## Engine connection
 

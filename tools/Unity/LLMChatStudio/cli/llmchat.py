@@ -2,7 +2,7 @@
 """Create a private, generator-owned Unity project. No changes to user projects."""
 import argparse, json, os, pathlib, shutil, subprocess, sys
 ROOT=pathlib.Path(__file__).resolve().parents[4]
-p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','build','run']);p.add_argument('--editor',default=os.environ.get('UNITY_EDITOR',''));p.add_argument('--vrm',default=str(ROOT/'samples/Shared/assets/milo.vrm'));p.add_argument('--univrm',default=os.environ.get('UNIVRM_VERSION','v0.131.4'));p.add_argument('--config',default=os.environ.get('AVATAR_CONFIG','avatar.json'));a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','build','run']);p.add_argument('--editor',default=os.environ.get('UNITY_EDITOR',''));p.add_argument('--vrm',default=str(ROOT/'samples/Shared/assets/milo.vrm'));p.add_argument('--univrm',default=os.environ.get('UNIVRM_VERSION','v0.131.4'));p.add_argument('--config',default=os.environ.get('AVATAR_CONFIG',os.environ.get('MOTIONAI_SETTINGS','settings.json')));a=p.parse_args()
 project=ROOT/'dist'/'LLMChatUnity'; marker=project/'.motionai-generated'; package=ROOT/'dist'/'Unity'
 if project.exists() and not marker.is_file():sys.exit('Refusing to modify unrecognized project: '+str(project))
 if not a.editor or not pathlib.Path(a.editor).is_file():sys.exit('Set UNITY_EDITOR to the Unity 6 Editor executable.')
@@ -13,7 +13,10 @@ if a.action in ('prepare','build','run'):
         project.parent.mkdir(exist_ok=True);subprocess.run([editor,'-batchmode','-nographics','-quit','-createProject',str(project),'-logFile',str(ROOT/'dist'/'unity-create.log')],check=True)
         marker.touch()
     assets=project/'Assets'/'VoiceAvatar';assets.mkdir(parents=True,exist_ok=True)
-    shutil.copy2(pathlib.Path(a.vrm).resolve(),assets/'Avatar.vrm');shutil.copy2(ROOT/'samples/Unity/LLMChat/VoiceAvatar.cs',assets/'VoiceAvatar.cs')
+    shutil.copy2(pathlib.Path(a.vrm).resolve(),assets/'Avatar.vrm')
+    # The SDK now includes VoiceAvatar in its normal runtime assembly.
+    for old in (assets/'VoiceAvatar.cs',assets/'VoiceAvatar.cs.meta'):
+        if old.exists():old.unlink()
     dest=assets/'Editor';dest.mkdir(exist_ok=True);shutil.copy2(ROOT/'tools/Unity/LLMChatStudio/cli/Editor/VoiceAvatarBuilder.cs',dest/'VoiceAvatarBuilder.cs')
     manifest=project/'Packages'/'manifest.json'; data=json.loads(manifest.read_text());deps=data.setdefault('dependencies',{})
     deps['jp.takago.motionai']='file:'+str(package.resolve());deps['com.vrmc.gltf']='https://github.com/vrm-c/UniVRM.git?path=/Packages/UniGLTF#'+a.univrm;deps['com.vrmc.vrm']='https://github.com/vrm-c/UniVRM.git?path=/Packages/VRM10#'+a.univrm

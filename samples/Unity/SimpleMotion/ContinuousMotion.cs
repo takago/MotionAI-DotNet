@@ -13,8 +13,8 @@ public sealed class ContinuousMotion : MonoBehaviour
         player.conditionNextPose = true;
         try
         {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MOTION_API_KEY")))
-            { Debug.LogError("Set the API key in MotionPlayer Inspector before Play.", this); return; }
+            var settings=player.useStandaloneConnectionOverride?null:UnifiedConnection.ReadMotion();
+            if(settings!=null){player.generationModel=settings.GenerationModel;player.inputLanguage=settings.Language;player.outputLanguage=settings.OutputLanguage;player.useSse=settings.Stream;}
             await player.StartContinuousAsync("恐る恐る歩く", duration: 5);
         }
         catch (OperationCanceledException) { }

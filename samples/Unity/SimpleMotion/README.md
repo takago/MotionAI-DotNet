@@ -1,5 +1,5 @@
-# SimpleMotion / Unity
+# SimpleMotion
 
-Install UniVRM 1.0 / UniGLTF, import SimpleMotion, then use Window > MotionAI > SimpleMotion > Single or Continuous. The menu creates a new Milo scene with the correct component. Select Milo, set the URL and masked session API key in MotionPlayer Inspector, then enter Play Mode. Each generation requests five seconds; continuous mode generates new pose-conditioned clips rather than looping a VRMA file. Exit Play Mode to stop.
+Install UniVRM and MotionAI SDK. All examples are built in. Open Window > MotionAI > Settings and configure private settings.json; open SimpleMotion, choose the model and output scene folder, then create and Play.
 
-日本語：メニューでシーンを作成し，MiloのMotionPlayerのInspectorでURLとAPIキーを設定してPlayします．キーはEditorプロセス内だけに保持します．連続生成は前のクリップの終了姿勢を利用します．本物のキーをコミットしないでください．オフライン再生はMotion Testerで利用できます．
+日本語：Settingsで共通接続設定を行い，SimpleMotionでモデルとシーン保存先を選択して作成します．標準はAssets/MotionAI/Scenesです．

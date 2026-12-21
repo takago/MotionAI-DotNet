@@ -49,26 +49,39 @@ namespace MotionAI.Editor
             sse=EditorPrefs.GetBool(Pref("sse"),false);progressive=EditorPrefs.GetBool(Pref("progressive"),false);lan=EditorPrefs.GetBool(Pref("lan"),false);fromPose=EditorPrefs.GetBool(Pref("conditionMotionPose"),true);japanese=EditorPrefs.GetBool(Pref("japanese"),Application.systemLanguage==SystemLanguage.Japanese);liveRecognition=EditorPrefs.GetBool(Pref("liveRecognition"),false);
             poseWindow=Mathf.Clamp(EditorPrefs.GetFloat(Pref("poseWindow"),4),.2f,9.8f);poseHop=Mathf.Clamp(EditorPrefs.GetFloat(Pref("poseHop"),2),.2f,poseWindow);poseAckTimeout=Mathf.Clamp(EditorPrefs.GetFloat(Pref("poseAckTimeout"),1.25f),.5f,3);poseAckWait=Mathf.Clamp(EditorPrefs.GetFloat(Pref("poseAckWait"),.75f),0,1);
             behaviorMode=(BehaviorMode)EditorPrefs.GetInt(Pref("behaviorMode"),0);if(!Enum.IsDefined(typeof(BehaviorMode),behaviorMode))behaviorMode=BehaviorMode.Off;
-            rememberKey=EditorPrefs.GetBool(Pref("rememberKey"),false);verifyTls=EditorPrefs.GetBool(Pref("verifyTls"),true);
+            rememberKey=false;verifyTls=EditorPrefs.GetBool(Pref("verifyTls"),true);
             voiceTab=EditorPrefs.GetBool(Pref("voiceTab"),false);
             studioAction=(StudioAction)EditorPrefs.GetInt(Pref("studioAction"),voiceTab?1:0);
             if(!Enum.IsDefined(typeof(StudioAction),studioAction))studioAction=StudioAction.Text;
             if(page==Page.Behavior){page=Page.Motion;studioAction=StudioAction.Autonomous;}voiceManual=EditorPrefs.GetBool(Pref("voiceManual"),false);
             voiceSampleRate=EditorPrefs.GetInt(Pref("voiceSampleRate"),0);voiceDevice=EditorPrefs.GetString(Pref("voiceDevice"),"");voiceThreshold=Mathf.Clamp(EditorPrefs.GetFloat(Pref("voiceThreshold"),.5f),.1f,.95f);
-            key=SessionState.GetString(Pref("sessionKey"),rememberKey?EditorPrefs.GetString(Pref("key"),""):"");
+            key="";
+        }
+        void LoadCommonConnection(bool report)
+        {
+            try
+            {
+                var m=UnifiedConnection.ReadMotion();
+                if(m==null){if(report)SetResult(T("No settings.json found.","settings.jsonが見つかりません．"),true);return;}
+                url=m.BaseUrl;key=m.ApiKey;lan=m.AllowInsecureRemoteHttp;verifyTls=!m.SkipTlsVerification;
+                inputLanguage=m.Language;outputLanguage=m.OutputLanguage;sse=m.Stream;
+                connectionState=ConnectionState.Idle;modelsVerified=false;connectionDetails="";connectionTarget="";engineDefaults="";
+                if(report)SetResult(T("Loaded common settings.","共通設定を読み込みました．"));
+            }
+            catch(Exception e){if(report)SetResult(T("Settings error: ","設定エラー：")+e.GetType().Name,true);}
         }
         void SaveSettings()
         {
             EditorPrefs.SetString(Pref("url"),url);EditorPrefs.SetString(Pref("prompt"),prompt);EditorPrefs.SetString(Pref("inputLanguage"),inputLanguage);EditorPrefs.SetString(Pref("outputLanguage"),outputLanguage);EditorPrefs.SetString(Pref("policy"),policy);
             EditorPrefs.SetFloat(Pref("duration"),duration);EditorPrefs.SetInt(Pref("steps"),steps);EditorPrefs.SetBool(Pref("sse"),sse);EditorPrefs.SetBool(Pref("progressive"),progressive);EditorPrefs.SetBool(Pref("lan"),lan);EditorPrefs.SetBool(Pref("conditionMotionPose"),fromPose);EditorPrefs.SetBool(Pref("japanese"),japanese);EditorPrefs.SetBool(Pref("liveRecognition"),liveRecognition);EditorPrefs.SetInt(Pref("behaviorMode"),(int)behaviorMode);
             EditorPrefs.SetFloat(Pref("poseWindow"),poseWindow);EditorPrefs.SetFloat(Pref("poseHop"),poseHop);EditorPrefs.SetFloat(Pref("poseAckTimeout"),poseAckTimeout);EditorPrefs.SetFloat(Pref("poseAckWait"),poseAckWait);
-            EditorPrefs.SetBool(Pref("verifyTls"),verifyTls);EditorPrefs.SetBool(Pref("rememberKey"),rememberKey);SessionState.SetString(Pref("sessionKey"),key??"");
+            EditorPrefs.SetBool(Pref("verifyTls"),verifyTls);
             EditorPrefs.SetBool(Pref("voiceTab"),studioAction==StudioAction.Voice);EditorPrefs.SetInt(Pref("studioAction"),(int)studioAction);EditorPrefs.SetBool(Pref("voiceManual"),voiceManual);EditorPrefs.SetInt(Pref("voiceSampleRate"),voiceSampleRate);EditorPrefs.SetString(Pref("voiceDevice"),voiceDevice);EditorPrefs.SetFloat(Pref("voiceThreshold"),voiceThreshold);
-            if(rememberKey&&!string.IsNullOrEmpty(key))EditorPrefs.SetString(Pref("key"),key);else EditorPrefs.DeleteKey(Pref("key"));
+
         }
         [MenuItem("Window/MotionAI/Motion Tester", false, 20)]
         public static void Open()=>GetWindow<MotionStudio>("Motion Tester");
-        void OnEnable(){minSize=new Vector2(380,600);LoadSettings();RestoreSessionMotion();EditorApplication.playModeStateChanged+=PlayModeChanged;EditorApplication.update+=TickPendingRequest;EditorSceneManager.sceneSaved+=SceneSaved;EditorSceneManager.sceneOpened+=SceneOpened;TryAutoSelectTarget();}
+        void OnEnable(){minSize=new Vector2(380,600);LoadSettings();LoadCommonConnection(false);RestoreSessionMotion();EditorApplication.playModeStateChanged+=PlayModeChanged;EditorApplication.update+=TickPendingRequest;EditorSceneManager.sceneSaved+=SceneSaved;EditorSceneManager.sceneOpened+=SceneOpened;TryAutoSelectTarget();}
         void OnDisable(){localMicWav=null;KeepSessionMotion();SaveSettings();EditorApplication.playModeStateChanged-=PlayModeChanged;EditorApplication.update-=TickPendingRequest;EditorSceneManager.sceneSaved-=SceneSaved;EditorSceneManager.sceneOpened-=SceneOpened;cancel?.Cancel();if(player!=null&&Application.isPlaying){var session=player.GetComponent<SharedPoseSession>();if(session==null||session.mode==BehaviorMode.Off){session?.Disconnect();player.Stop();}}}
         void SceneOpened(UnityEngine.SceneManagement.Scene scene,OpenSceneMode mode){if(!IsScenePlayer(player)){TryAutoSelectTarget();Repaint();}}
         void SceneSaved(UnityEngine.SceneManagement.Scene scene){if(!Application.isPlaying&&IsScenePlayer(player)&&player.gameObject.scene==scene)RememberTarget();}
@@ -194,7 +207,7 @@ namespace MotionAI.Editor
         }
         void PlaceVrm(string path,bool isMilo)
         {
-            if(!HasExtension(path,".vrm"))throw new InvalidOperationException(T("Select a .vrm asset in Project.","Projectで.vrm素材を選択してください．"));
+            if(!VrmModels.Valid(AssetDatabase.LoadAssetAtPath<GameObject>(path)))throw new InvalidOperationException(T("Select an imported Humanoid VRM or prefab.","インポート済みHumanoid VRM・Prefabを選択してください．"));
             var root=InstantiateImportedModel(path);
             MotionPlayer target;
             try
@@ -475,6 +488,7 @@ namespace MotionAI.Editor
                 }
             }
         }
+        GameObject registeredModel;
         void DrawTarget()
         {
             Heading(T("Prepare a character","キャラクターを準備する"));
@@ -488,8 +502,10 @@ namespace MotionAI.Editor
                     if(IsScenePlayer(player))EditorGUILayout.LabelField(T("Target remembered in Edit Mode. Save the scene to keep it after restarting Unity.","Edit Modeの再生対象を記憶します．Unity再起動後も使うにはシーンを保存してください．"),EditorStyles.wordWrappedLabel);
                     else if(EditorPrefs.HasKey(Pref("targetGlobalId"))||SessionState.GetString(Pref("targetHierarchy"),"").Length>0){Notice(T("Saved target is not in a loaded scene. Open its scene or select another target.","保存した対象が開いているシーンにありません．シーンを開くか対象を選び直してください．"));if(Button(T("Restore saved target","保存した対象を復元")))TryAutoSelectTarget();}
                     bool canPlace=!EditorApplication.isPlayingOrWillChangePlaymode;
-                    if(Button(T("Place Milo (VRM 1.0)","Miloを配置（VRM 1.0）"),!IsScenePlayer(player),canPlace))TryAction(()=>PlaceVrm(DemoAssetPath("milo.vrm"),true));
+                    if(Button(T("Place Milo (VRM 1.0)","Miloを配置（VRM 1.0）"),!IsScenePlayer(player),canPlace))TryAction(()=>PlaceVrm(SampleScene.DefaultModelPath(),true));
                     if(Button(T("Place selected VRM","選択したVRMを配置"),false,canPlace))TryAction(()=>PlaceVrm(AssetDatabase.GetAssetPath(Selection.activeObject),false));
+                    registeredModel=VrmModels.Choose(registeredModel);
+                    if(Button(T("Place registered model","登録モデルを配置"),false,canPlace&&registeredModel!=null))TryAction(()=>PlaceVrm(AssetDatabase.GetAssetPath(registeredModel),false));
                     if(Button(T("Place selected GLB / glTF (scene model)","選択したGLB / glTFを配置（シーン素材）"),false,canPlace))TryAction(PlaceSelectedGltf);
                     EditorGUILayout.LabelField(T("VRM / glTF import is provided by UniVRM / UniGLTF (optional, MIT).", "VRM / glTFの読み込み：UniVRM / UniGLTF（任意導入・MIT）"),EditorStyles.wordWrappedLabel);
                     if(Button(T("UniVRM installation and acknowledgments","UniVRMの導入・謝辞")))Application.OpenURL("https://vrm.dev/en/univrm1/install/");
@@ -967,7 +983,9 @@ namespace MotionAI.Editor
         void DrawConnection()
         {
             Heading(T("Server connection","サーバ接続"));
-            Notice(T("One connection for all Demo-controlled characters. MotionPlayer Inspector connection fields are only for standalone scripts/builds.","Demoで操作する全キャラクターに共通の接続設定です．MotionPlayerのInspectorの接続設定は単独実行・ビルド用です．"));
+            Notice(T("Motion Tester uses the common settings.json by default; temporary overrides apply only here.","標準は共通settings.jsonです．この画面の個別変更はMotion Testerだけに適用されます．"));
+            if(Button(T("Open Settings","Settingsを開く")))MotionAISettings.Open();
+            if(Button(T("Load common settings.json","共通settings.jsonを読み込む"),false,!TargetLocked&&!Application.isPlaying))LoadCommonConnection(true);
             var oldUrl=url;var oldKey=key;var oldLan=lan;var oldVerify=verifyTls;
             using(new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
@@ -975,10 +993,9 @@ namespace MotionAI.Editor
                 {
                     EditorGUILayout.LabelField("API Base URL (/v1)",EditorStyles.miniLabel);url=EditorGUILayout.TextField(url);
                     try{var resolved=MotionApiClient.NormalizeBaseUrl(url)+"/v1";if(resolved!=url)EditorGUILayout.LabelField(T("Resolved: ","接続先：")+resolved,EditorStyles.wordWrappedLabel);}catch(ArgumentException){Notice(T("Enter a valid HTTP(S) base URL.","有効なHTTP(S) URLを入力してください．"),MessageType.Warning);}
+                    if(oldUrl!=url&&!SameOrigin(oldUrl,url)){key="";lan=false;verifyTls=true;}
                     EditorGUILayout.LabelField("Bearer token",EditorStyles.miniLabel);key=EditorGUILayout.PasswordField(key);
-                    bool remember=EditorGUILayout.ToggleLeft(T("Remember token (unencrypted)","キーを永続保存（暗号化なし）"),rememberKey);
-                    if(remember&&!rememberKey)remember=EditorUtility.DisplayDialog(T("Save API token?","APIキーを保存しますか？"),T("EditorPrefs is not encrypted. Use a restricted motion token.","EditorPrefsに平文で保存します．権限を限定したモーションキーを使用してください．"),T("Save","保存"),T("Cancel","キャンセル"));
-                    rememberKey=remember;if(Button(T("Clear token","キーを消去"))){key="";rememberKey=false;SaveSettings();}
+                    if(Button(T("Clear token","キーを消去")))key="";
                     if(oldUrl!=url&&!SameOrigin(oldUrl,url))verifyTls=true;
                     securityDetails=EditorGUILayout.Foldout(securityDetails,T("Security settings","通信・セキュリティ設定")+(verifyTls?" (TLS ON)":" (TLS OFF)"),true);
                     if(securityDetails)
@@ -998,11 +1015,8 @@ namespace MotionAI.Editor
                     if(Button(T("Check pose WebSocket","姿勢WebSocket確認"),false,cancel==null))RunSocketCheck(false);
                 }
                 DrawConnectionResult();
-                EditorGUILayout.LabelField(T("Saved automatically per project. Blank token uses MOTION_API_KEY, if set.","設定はプロジェクトごとに自動保存されます．キー空欄時はMOTION_API_KEYを使用します．"),EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField(T("URL is saved per project; the token is not saved by Motion Tester.","URLのみプロジェクトごとに保存します．Motion Testerはキーを保存しません．"),EditorStyles.wordWrappedLabel);
             }
-            Gap();Heading(T("Standalone / build (optional)","単独実行・ビルド用（任意）"));
-            Notice(T("Demo uses its own project preferences. To share the URL in a built application, explicitly create/update a runtime profile. The API token is never copied; TLS verification defaults to ON in the profile.","Demoはプロジェクトごとの設定を使用します．ビルドでも共通URLを使用する場合だけ，下のボタンで共通設定を作成します．APIキーはコピーせず，TLS検証はONにします．"));
-            if(Button(T("Save URL as shared runtime profile…","URLをビルド用共通設定に保存…"),false,cancel==null&&!Application.isPlaying))TryAction(()=>MotionPlayerInspector.SaveRuntimeProfile(url));
             Gap();Heading(T("Engine configuration","Engine設定"));
             if(Button(T("Read Engine defaults","Engine標準設定を取得"),false,cancel==null))Run(T("Reading Engine defaults","標準設定を取得"),async ct=>engineDefaults=(await Client().DefaultsAsync(ct)).ToString(),T("Engine defaults received.","Engine標準設定を取得しました．"));
             if(!string.IsNullOrEmpty(engineDefaults)){EditorGUILayout.SelectableLabel(engineDefaults,EditorStyles.wordWrappedLabel,GUILayout.MinHeight(100),GUILayout.Height(150));if(Button(T("Copy defaults","標準設定をコピー")))EditorGUIUtility.systemCopyBuffer=engineDefaults;}

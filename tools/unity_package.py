@@ -211,19 +211,58 @@ def stage_notices():
     print('Third-party license and notice files:',dest)
 
 
-def stage_sample_assets(package):
-    """Keep canonical Milo and offline playback in the distribution; no independent offline sample."""
-    for name in ('SimpleMotion','VoiceMotion','LLMChat','MotionTester'):
-        models=package/'Samples~'/name/'Models'
-        models.mkdir(parents=True,exist_ok=True)
-        shutil.copy2(CORE/'samples/Shared/assets/milo.vrm',models/'milo.vrm')
-        shutil.copy2(CORE/'samples/Shared/assets/README.md',models/'ASSET-NOTICE.md')
-    models=package/'Samples~/MotionTester/Models'
-    shutil.copy2(CORE/'demos/Unity/MotionTester/Fixtures/test-wave.vrma',models/'test-wave.bytes')
-    shutil.rmtree(package/'Samples~/MotionTester/Fixtures')
-    write(models/'test-wave.bytes.meta',
-          'fileFormatVersion: 2\nguid: 72fd9f9cbace4e67ba357d16de5ca02d\n'
-          'TextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
+def stage_examples(package):
+    # Built-in examples are ordinary package assemblies, not Samples~ imports.
+    examples=package/'Examples'
+    for name in ('SimpleMotion','VoiceMotion','LLMChat'):
+        source=CORE/'samples/Unity'/name
+        dest=examples/name
+        shutil.copytree(source,dest,ignore=shutil.ignore_patterns('*.md','*.md.meta'))
+    tools=package/'Tools'
+    tester=tools/'MotionTester'
+    shutil.copytree(CORE/'demos/Unity/MotionTester',tester,ignore=shutil.ignore_patterns('*.md','*.md.meta','Fixtures'))
+    notice=CORE/'demos/Unity/MotionTester/THIRD-PARTY-NOTICES.md'
+    if notice.is_file():shutil.copy2(notice,tester/notice.name)
+    studio=tools/'LLMChatStudio/Editor';studio.mkdir(parents=True)
+    source=CORE/'tools/Unity/LLMChatStudio/Editor'
+    shutil.copy2(source/'VoiceAvatarStudio.cs',studio/'VoiceAvatarStudio.cs')
+    shutil.copy2(source/'VoiceAvatarStudio.cs.meta',studio/'VoiceAvatarStudio.cs.meta')
+    def assembly(folder,name,refs,editor=False):
+        data={'name':name,'references':refs,'autoReferenced':True,'overrideReferences':True,
+              'precompiledReferences':['MotionAI.DotNet.dll','System.Text.Json.dll','Newtonsoft.Json.dll']}
+        if editor:data['includePlatforms']=['Editor']
+        write(folder/(name+'.asmdef'),json.dumps(data,indent=2)+'\n')
+    assembly(examples,'MotionAI.Examples.Runtime',['MotionAI.Runtime'])
+    for name in ('SimpleMotion','VoiceMotion','LLMChat'):
+        assembly(examples/name/'Editor','MotionAI.Examples.'+name+'.Editor',['MotionAI.Runtime','MotionAI.Editor','MotionAI.Examples.Runtime'],True)
+    assembly(studio,'MotionAI.LLMChatStudio.Editor',['MotionAI.Runtime','MotionAI.Editor','MotionAI.Examples.Runtime'],True)
+    # Milo is stored once in the package and imported into Assets on first use.
+    models=package/'Models';models.mkdir()
+    shutil.copy2(CORE/'samples/Shared/assets/milo.vrm',models/'milo.vrm.bytes')
+    shutil.copy2(CORE/'samples/Shared/assets/README.md',models/'ASSET-NOTICE.md')
+    dest=tester/'Models';dest.mkdir(exist_ok=True)
+    shutil.copy2(CORE/'demos/Unity/MotionTester/Fixtures/test-wave.vrma',dest/'test-wave.bytes')
+    write(dest/'test-wave.bytes.meta','fileFormatVersion: 2\nguid: 72fd9f9cbace4e67ba357d16de5ca02d\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
+    # Immutable packages need metadata for all imported files and folders.
+    for root in (examples,tools,models):
+        for p in [root,*sorted(root.rglob('*'))]:
+            if p.name.endswith('.meta'):continue
+            m=p.with_name(p.name+'.meta')
+            if m.exists():continue
+            guid=hashlib.md5(('MotionAI/BuiltIn/'+p.relative_to(package).as_posix()).encode()).hexdigest()
+            if p.is_dir():kind='folderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n'
+            elif p.suffix=='.asmdef':kind='AssemblyDefinitionImporter:\n  externalObjects: {}\n'
+            elif p.suffix=='.cs':kind='MonoImporter:\n  externalObjects: {}\n  serializedVersion: 2\n  defaultReferences: []\n  executionOrder: 0\n  icon: {instanceID: 0}\n'
+            elif p.suffix in ('.bytes','.md','.txt','.json'):kind='TextScriptImporter:\n  externalObjects: {}\n'
+            else:kind='DefaultImporter:\n  externalObjects: {}\n'
+            write(m,'fileFormatVersion: 2\nguid: '+guid+'\n'+kind+'  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
+    # Prevent accidental duplicate GUIDs across package assets.
+    guids={}
+    for m in package.rglob('*.meta'):
+        g=next((l.split(':',1)[1].strip() for l in read(m).splitlines() if l.startswith('guid:')),None)
+        if g:
+            need(g not in guids,'Duplicate Unity GUID: '+str(m)+' and '+str(guids.get(g)))
+            guids[g]=m
 
 def validate_package_metadata(package):
     missing=[]
@@ -243,17 +282,7 @@ def generate():
     with tempfile.TemporaryDirectory(prefix='.unity-',dir=WORK) as tmp:
         UNITY=Path(tmp)/'package'
         shutil.copytree(CORE/'adapters/Unity',UNITY,ignore=shutil.ignore_patterns('bin','obj','__pycache__'))
-        shutil.copytree(CORE/'samples/Unity',UNITY/'Samples~')
-        shutil.copytree(CORE/'demos/Unity/MotionTester',UNITY/'Samples~/MotionTester')
-        source=CORE/'tools/Unity/LLMChatStudio'
-        # Studio source is separate; the UPM LLMChat import is atomic to avoid unresolved sample types.
-        studio=UNITY/'Samples~/LLMChat/Editor'
-        shutil.copy2(source/'Editor.meta',studio.with_name('Editor.meta'))
-        shutil.copy2(source/'Editor/VoiceAvatarStudio.cs',studio/'VoiceAvatarStudio.cs')
-        shutil.copy2(source/'Editor/VoiceAvatarStudio.cs.meta',studio/'VoiceAvatarStudio.cs.meta')
-        shutil.copy2(source/'README.md',UNITY/'Samples~/LLMChat/LLMChatStudio.md')
-        stage_sample_assets(UNITY)
-        shutil.copy2(CORE/'samples/Shared/avatar.example.json',UNITY/'Samples~/LLMChat/avatar.example.json')
+        stage_examples(UNITY)
         stage_dlls()
         stage_notices()
         validate_package_metadata(UNITY)

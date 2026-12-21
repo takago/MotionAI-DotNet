@@ -40,3 +40,9 @@ avatar.local.json.*.tmp
 avatar.view.json.*.tmp
 avatar.display.json.*.tmp
 avatar.settings.enc
+
+# Unified private settings
+settings.json
+settings.local.json
+settings.json.*.tmp
+settings.local.json.*.tmp

@@ -12,10 +12,10 @@ From the repository root:
 
 ```sh
 make setup
-# Only if engine.json does not already exist:
-cp -n engine.example.json engine.json
-chmod 600 engine.json
-# Edit baseUrl, apiKey and language (auto or ja) in engine.json.
+# Only if settings.json does not already exist:
+cp -n settings.example.json settings.json
+chmod 600 settings.json
+# Edit baseUrl, apiKey and language (auto or ja) in settings.json.
 make voice-motion
 ```
 
@@ -29,7 +29,7 @@ by default. Do not commit keys. The optional environment overrides are
 
 ```sh
 make voice-motion MIC=default XR=1
-make voice-motion VRM=/path/to/avatar.vrm VOICE_CONFIG=/path/to/engine.json
+make voice-motion VRM=/path/to/avatar.vrm VOICE_CONFIG=/path/to/settings.json
 ```
 
 `MIC` is a StereoKit microphone device name; omit it for the default device.
@@ -62,4 +62,4 @@ Stop listeningで録音を停止し，待機中の指示を破棄して通信を
 します．音声は設定されたEngineに送信されます．自律動作ではなく，
 ユーザが発話した指示を順番に処理するサンプルです．
 
-`ENGINE_CONFIG=/path/to/engine.json` selects the shared configuration used by SimpleMotion and VoiceMotion. `VOICE_CONFIG` remains a VoiceMotion-only override.
+`ENGINE_CONFIG=/path/to/settings.json` selects the shared configuration used by SimpleMotion and VoiceMotion. `VOICE_CONFIG` remains a VoiceMotion-only override.

@@ -39,9 +39,7 @@ android=ET.parse(root/'demos/StereoKit/MotionTester.Android/MotionTester.Android
 need(android.findtext('.//ApplicationDisplayVersion')==version,'Android display version mismatch')
 need((android.findtext('.//ApplicationVersion') or '').isdigit() and int(android.findtext('.//ApplicationVersion'))>0,'Invalid Android versionCode')
 need(set(package['dependencies'])=={'com.unity.nuget.newtonsoft-json'},'Unexpected Unity package dependencies')
-for x in package['samples']:
-    src=x['path'].replace('Samples~/','')
-    need((root/'samples/Unity'/src).is_dir() or (root/'demos/Unity'/src).is_dir(),'Missing UPM sample '+src)
+need(not package.get('samples'),'Built-in examples must not require Samples import')
 guids={}
 for d in ('adapters/Unity','samples/Unity','demos/Unity','tools/Unity'):
     for p in files(d,'*.meta'):
@@ -63,8 +61,10 @@ print('Milo VRM metadata:',json.dumps(meta,ensure_ascii=False))
 if meta.get('allowRedistribution') is not True:print('REVIEW REQUIRED before publication: Milo VRM and animation redistribution authorization.')
 print('Static structure, dependency boundaries, project references, package identity, GUIDs, license and documentation links: PASS')
 
-expected={'SimpleMotion','VoiceMotion','LLMChat','MotionTester'}
-need({x['path'].split('/')[-1] for x in package['samples']}==expected,'UPM sample layout mismatch')
+need(not (root/'adapters/Unity/Editor/GettingStarted.cs').exists(),'Retired launcher remains')
+need((root/'adapters/Unity/Editor/MotionAISettings.cs').is_file(),'Missing Settings window')
+need((root/'adapters/Unity/Editor/VrmModels.cs').is_file(),'Missing VRM registry')
+need('stage_examples(UNITY)' in (root/'tools/unity_package.py').read_text(),'Missing built-in package staging')
 need(not (root/'samples/Unity/QuickStart').exists(),'Retired offline sample still present')
 need((root/'tools/Unity/LLMChatStudio/Editor/VoiceAvatarStudio.cs').is_file(),'Studio tool not separated')
 need(android.findtext('.//ApplicationId')=='jp.takagolab.motionstudio','Motion Tester Android ID changed')
@@ -76,5 +76,6 @@ for renderer in ('Unity','StereoKit'):
         need('YOUR_API_KEY' not in src and ('duration: 5' in src or 'Duration: 5' in src),'SimpleMotion connection/duration mismatch: '+renderer+'/'+name)
 need((root/'demos/Unity/MotionTester/Fixtures/test-wave.vrma').is_file(),'Original Unity offline fixture missing')
 need('EngineConnectionSettings.Read' in (root/'samples/StereoKit/SimpleMotion/Program.cs').read_text(),'SimpleMotion must read engine settings')
-need('PasswordField' in (root/'adapters/Unity/Editor/MotionPlayerInspector.cs').read_text(),'Missing masked Inspector token field')
-print('v0.9.4 sample layout, connection settings and Android identities: PASS')
+need('PasswordField' in (root/'adapters/Unity/Editor/MotionAISettings.cs').read_text(),'Missing masked Settings token field')
+need('settings.json' in (root/'Makefile').read_text(),'Missing unified settings default')
+print('v0.9.5 built-in examples, unified settings and Android identities: PASS')

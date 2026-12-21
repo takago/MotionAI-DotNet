@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using MotionAI;
+using MotionAI.Editor;
 using MotionAI.DotNet.Avatar;
 using Object = UnityEngine.Object;
 
@@ -20,20 +21,22 @@ public sealed class VoiceAvatarStudio : EditorWindow
     [SerializeField] bool manageExistingView;
     [SerializeField] bool addMissingView;
     bool japanese;
-    string config = "", status = "";
+    string status = "", createdPath = "";
+    [SerializeField] string folder = SampleScene.DefaultFolder;
+    [SerializeField] int tab;
+    [SerializeField] bool detailed;
     bool error;
     Vector2 scroll;
     double repaintAt;
     string Pref(string name) => "jp.takago.motionai.voiceavatar.studio." + Application.dataPath + "." + name;
     string T(string en, string ja) => japanese ? ja : en;
     string ProjectRoot => Path.GetDirectoryName(Application.dataPath);
-    string EnvironmentConfig => Environment.GetEnvironmentVariable("AVATAR_CONFIG");
-    string EffectiveConfig => EnvironmentConfig ?? config;
+    string EffectiveConfig => UnifiedConnection.ChatPath();
     static bool SceneObject(Component c) => c != null && c.gameObject.scene.IsValid() && c.gameObject.scene.isLoaded && !EditorUtility.IsPersistent(c);
     static VoiceAvatar[] SceneAvatars() => Resources.FindObjectsOfTypeAll<VoiceAvatar>().Where(SceneObject).ToArray();
     static bool ValidAnimator(Animator a) => a != null && a.avatar != null && a.avatar.isValid && a.avatar.isHuman;
     static Animator SelectedAnimator(GameObject go) => go == null ? null : go.GetComponentInParent<Animator>(true);
-    static bool Editable => !EditorApplication.isPlayingOrWillChangePlaymode && PrefabStageUtility.GetCurrentPrefabStage() == null;
+    static bool Editable => !EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isCompiling && PrefabStageUtility.GetCurrentPrefabStage() == null;
 
     [MenuItem("Window/MotionAI/LLMChatStudio", false, 30)]
     public static void Open() => GetWindow<VoiceAvatarStudio>("LLMChatStudio");
@@ -41,7 +44,6 @@ public sealed class VoiceAvatarStudio : EditorWindow
     {
         minSize = new Vector2(390, 530);
         japanese = EditorPrefs.GetBool(Pref("japanese"), Application.systemLanguage == SystemLanguage.Japanese);
-        config = EditorPrefs.GetString(Pref("config"), Path.Combine(ProjectRoot, "avatar.json"));
         FindTarget();
         EditorApplication.playModeStateChanged += ModeChanged;
         EditorApplication.update += Tick;
@@ -96,19 +98,9 @@ public sealed class VoiceAvatarStudio : EditorWindow
         catch (Exception e)
         {
             // Never echo parsed credential values or JSON contents in the Editor UI.
-            Report(T("Cannot read avatar.json: ", "avatar.jsonを読み込めません：") + e.GetType().Name, true);
+            Report(T("Cannot read settings.json: ", "settings.jsonを読み込めません：") + e.GetType().Name, true);
             return false;
         }
-    }
-    void ChooseConfig()
-    {
-        string dir = ProjectRoot;
-        try { if (ConfigExists()) dir = Path.GetDirectoryName(Absolute(EffectiveConfig)); } catch { }
-        string chosen = EditorUtility.OpenFilePanel(T("Choose avatar.json", "avatar.jsonを選択"), dir, "json");
-        if (string.IsNullOrEmpty(chosen)) return;
-        config = Path.GetFullPath(chosen);
-        EditorPrefs.SetString(Pref("config"), config);
-        Report(T("Configuration path selected. No secrets copied.", "設定ファイルを選択しました．APIキーはコピーしていません．"));
     }
     void ApplyConfig(VoiceAvatar voice)
     {
@@ -116,9 +108,9 @@ public sealed class VoiceAvatarStudio : EditorWindow
         var chat = voice.GetComponent<UnityVoiceAvatar>();
         if (chat == null) throw new InvalidOperationException("UnityVoiceAvatar missing");
         if (chat.Running) throw new InvalidOperationException(T("Disconnect before changing configuration.", "接続を切断してから設定を変更してください．"));
-        if (string.IsNullOrWhiteSpace(EffectiveConfig)) throw new InvalidOperationException(T("Choose avatar.json first.", "先にavatar.jsonを選択してください．"));
+        if (string.IsNullOrWhiteSpace(EffectiveConfig)) throw new InvalidOperationException(T("Choose settings.json first.", "先にsettings.jsonを選択してください．"));
         // AVATAR_CONFIG is a process override; never change it silently.
-        string path = Absolute(EffectiveConfig);
+        string path = UnifiedConnection.DefaultFile;
         if (chat.settingsPath == path) return;
         Undo.RecordObject(chat, "VoiceAvatar configuration");
         chat.settingsPath = path;
@@ -126,23 +118,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
         EditorUtility.SetDirty(chat);
         EditorSceneManager.MarkSceneDirty(voice.gameObject.scene);
     }
-    string FindMilo()
-    {
-        var script = AssetDatabase.FindAssets("VoiceAvatar t:MonoScript", new[]{"Assets"})
-            .Select(AssetDatabase.GUIDToAssetPath).FirstOrDefault(p => AssetDatabase.LoadAssetAtPath<MonoScript>(p)?.GetClass() == typeof(VoiceAvatar));
-        if (!string.IsNullOrEmpty(script))
-        {
-            string local = Path.Combine(Path.GetDirectoryName(script), "Models", "milo.vrm").Replace('\\', '/');
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(local) != null) return local;
-        }
-        var paths = AssetDatabase.FindAssets("milo", new[]{"Assets"}).Select(AssetDatabase.GUIDToAssetPath)
-            .Where(p => string.Equals(Path.GetFileName(p), "milo.vrm", StringComparison.OrdinalIgnoreCase))
-            .Where(p => AssetDatabase.LoadAssetAtPath<GameObject>(p) != null).Distinct().ToArray();
-        if (paths.Length == 1) return paths[0];
-        throw new InvalidOperationException(paths.Length == 0
-            ? T("Milo is not imported. Import UniVRM and Milo (or select another imported VRM).", "Miloが見つかりません．UniVRMを導入してMiloをインポートするか，別のVRMを選択してください．")
-            : T("Several Milo assets found. Select one in Project.", "Miloが複数あります．Projectで使用するVRMを指定してください．"));
-    }
+    string FindMilo()=>SampleScene.DefaultModelPath();
     void RequireEditable()
     {
         if (!Editable) throw new InvalidOperationException(T("Exit Play Mode and Prefab Mode first.", "Play ModeとPrefab Modeを終了してください．"));
@@ -156,10 +132,8 @@ public sealed class VoiceAvatarStudio : EditorWindow
             throw new InvalidOperationException(T("Select an imported prefab or VRM with a valid root Humanoid Animator. Check UniVRM.", "有効なHumanoid Animatorをルートに持つインポート済みVRMまたはPrefabを選択してください．UniVRMも確認してください．"));
         if (!ValidateConfig()) return;
         if (!knownMilo && !ConfirmPose()) return;
-        string path = EditorUtility.SaveFilePanelInProject(T("Save new VoiceAvatar scene", "新規VoiceAvatarシーンを保存"), "VoiceAvatar", "unity", T("Choose a new scene file.", "新しいシーンファイルを指定してください．"));
-        if (string.IsNullOrEmpty(path)) return;
-        if (File.Exists(Absolute(path)) || AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != null)
-            throw new InvalidOperationException(T("Choose a new filename; existing scenes will not be overwritten.", "既存シーンは上書きしません．新しいファイル名を指定してください．"));
+        SampleScene.EnsureFolder(folder);
+        string path=SampleScene.NextPath(folder,"LLMChat");
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var root = PrefabUtility.InstantiatePrefab(asset, scene) as GameObject;
@@ -168,8 +142,9 @@ public sealed class VoiceAvatarStudio : EditorWindow
         root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
         target = Setup(root.GetComponent<Animator>(), true, true, null, null, true);
         if (!EditorSceneManager.SaveScene(scene, path)) throw new IOException(T("Scene was created but could not be saved. Save it manually.", "シーンを作成しましたが保存できませんでした．手動で保存してください．"));
-        Selection.activeGameObject = root;
-        Report(T("Scene ready. Start Play Mode, then Connect in Game view.", "シーンの準備が完了しました．Play Modeを開始し，GameビューでConnectを押してください．"));
+        createdPath=path;SampleScene.PingScene(path);
+        Report(T("Created: ","作成済み：")+path);
+
     }
     void Attach()
     {
@@ -188,7 +163,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
             target = Setup(animator, capture, manageExistingView, existingCamera, existingLight, addMissingView);
             Undo.CollapseUndoOperations(group);
             Selection.activeGameObject = animator.gameObject;
-            Report(T("VoiceAvatar ready. Save the scene and start Play Mode.", "VoiceAvatarを追加しました．シーンを保存してPlay Modeを開始してください．"));
+            Report(T("LLMChat ready. Save the scene and start Play Mode.", "LLMChatを追加しました．シーンを保存してPlay Modeを開始してください．"));
         }
         catch { Undo.RevertAllDownToGroup(group); throw; }
     }
@@ -289,86 +264,60 @@ public sealed class VoiceAvatarStudio : EditorWindow
     void OnGUI()
     {
         FindTarget();
-        using (new EditorGUILayout.HorizontalScope())
+        using(new EditorGUILayout.HorizontalScope())
         {
-            GUILayout.Label("Avatar Studio", EditorStyles.boldLabel); GUILayout.FlexibleSpace();
-            if (GUILayout.Button(japanese ? "EN" : "日本語", EditorStyles.miniButton, GUILayout.Width(55))) { japanese = !japanese; EditorPrefs.SetBool(Pref("japanese"), japanese); }
+            GUILayout.Label("LLMChatStudio",EditorStyles.boldLabel);GUILayout.FlexibleSpace();
+            if(GUILayout.Button(japanese?"EN":"日本語",EditorStyles.miniButton,GUILayout.Width(55))){japanese=!japanese;EditorPrefs.SetBool(Pref("japanese"),japanese);}
         }
-        scroll = EditorGUILayout.BeginScrollView(scroll);
-        Heading(T("1. Connection settings", "1．接続設定"));
-        using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+        scroll=EditorGUILayout.BeginScrollView(scroll);
+        EditorGUILayout.LabelField("settings.json",EffectiveConfig,EditorStyles.wordWrappedLabel);
+        if(Button(T("Open Settings","Settingsを開く")))MotionAISettings.Open();
+        if(!ConfigExists())EditorGUILayout.HelpBox(T("Select a private settings.json first.","先に非公開settings.jsonを指定してください．"),MessageType.Warning);
+        tab=GUILayout.Toolbar(tab,new[]{T("Create scene","シーン作成"),T("Existing scene","既存シーン")});
+        if(Application.isPlaying)
         {
-            EditorGUILayout.LabelField("avatar.json", EditorStyles.miniBoldLabel);
-            using (new EditorGUI.DisabledScope(EnvironmentConfig != null || EditorApplication.isPlayingOrWillChangePlaymode))
-            {
-                var next = EditorGUILayout.TextField(config);
-                if (next != config) { config = next; EditorPrefs.SetString(Pref("config"), config); }
-                if (Button(T("Choose settings file…", "設定ファイルを選択…"))) Try(ChooseConfig);
-            }
-            if (EnvironmentConfig != null) EditorGUILayout.HelpBox(T("AVATAR_CONFIG takes priority: ", "環境変数AVATAR_CONFIGが優先されます：") + EnvironmentConfig, MessageType.Info);
-            if (!ConfigExists()) EditorGUILayout.HelpBox(T("Select your existing avatar.json. Do not put secrets in Assets or Git.", "既存のavatar.jsonを指定してください．APIキーをAssetsやGitに含めないでください．"), MessageType.Warning);
-            if (Button(T("Validate settings file (no network)", "設定ファイルの確認（通信なし）"), ConfigExists())) Try(() => { if (ValidateConfig()) Report(T("Settings file is readable.", "設定ファイルを読み込めました．")); });
+            EditorGUILayout.HelpBox(T("Use Connect and conversation controls in Game view.","対話の開始・停止などはGameビューで操作します．"),MessageType.Info);
+            if(Button(T("Exit Play Mode","Play Modeを終了")))EditorApplication.isPlaying=false;
         }
-        if (!Application.isPlaying)
+        else if(tab==0)
         {
-            Heading(T("2. Prepare a character", "2．キャラクターの準備"));
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using(new EditorGUI.DisabledScope(!Editable))
             {
-                EditorGUILayout.LabelField(T("Create a new demo scene", "新しいデモシーンを作る"), EditorStyles.boldLabel);
-                if (Button(T("Create with Milo", "Miloでシーンを作る"), Editable && ConfigExists(), true)) Try(() => CreateScene(AssetDatabase.LoadAssetAtPath<GameObject>(FindMilo()), true));
-                using (new EditorGUI.DisabledScope(!Editable))
-                {
-                    prefab = (GameObject)EditorGUILayout.ObjectField(T("Imported VRM / prefab", "VRM・Prefab"), prefab, typeof(GameObject), false);
-                    if (Button(T("Use Project selection", "Projectの選択を使用"))) prefab = Selection.activeObject as GameObject;
-                }
-                if (Button(T("Create with selected model", "指定モデルでシーンを作る"), Editable && ConfigExists() && prefab != null)) Try(() => CreateScene(prefab, false));
-                GUILayout.Space(8);
-                EditorGUILayout.LabelField(T("Use an existing scene", "既存シーンに追加する"), EditorStyles.boldLabel);
-                using (new EditorGUI.DisabledScope(!Editable))
-                {
-                    character = (GameObject)EditorGUILayout.ObjectField(T("Character", "キャラクター"), character, typeof(GameObject), true);
-                    if (Button(T("Use Hierarchy selection", "Hierarchyの選択を使用"))) character = Selection.activeGameObject;
-                    manageExistingView = EditorGUILayout.ToggleLeft(T("Let VoiceAvatar control camera / lighting", "カメラ・照明をVoiceAvatarで調整する"), manageExistingView);
-                    addMissingView = EditorGUILayout.ToggleLeft(T("Add missing camera / light / listener", "不足するカメラ・照明・AudioListenerを追加"), addMissingView);
-                    existingCamera = (Camera)EditorGUILayout.ObjectField(T("Camera (optional)", "カメラ（任意）"), existingCamera, typeof(Camera), true);
-                    existingLight = (Light)EditorGUILayout.ObjectField(T("Light (optional)", "照明（任意）"), existingLight, typeof(Light), true);
-                }
-                if (Button(T("Add VoiceAvatar to character", "キャラクターにVoiceAvatarを追加"), Editable && ConfigExists() && character != null)) Try(Attach);
-                EditorGUILayout.HelpBox(T("Existing cameras are not driven unless you enable view control. For external display/XR rigs, keep it off and disable missing-object creation as needed.", "カメラ制御は明示的にONにした場合だけ有効です．外部ディスプレイ・XR用のシーンではOFFのままにし，不要なオブジェクトの追加もOFFにしてください．"), MessageType.Info);
+                prefab=VrmModels.Choose(prefab);
+                prefab=(GameObject)EditorGUILayout.ObjectField(T("Custom model","個別モデル"),prefab,typeof(GameObject),false);
+                if(Button(T("VRM Models…","VRM登録を開く")))VrmModels.Open();
+                Heading(T("Scene save folder","シーン保存先"));
+                folder=EditorGUILayout.TextField(folder);
+                if(Button(T("Choose Assets folder…","Assets内のフォルダを選択…")))folder=SampleScene.ChooseFolder(folder);
+                string preview=null;try{preview=SampleScene.NextPath(folder,"LLMChat");}catch{}
+                EditorGUILayout.HelpBox(preview??T("Choose an Assets folder.","Assets内のフォルダを指定してください．"),preview==null?MessageType.Warning:MessageType.Info);
+                if(Button(T("Create scene","シーンを作成"),Editable&&ConfigExists()&&preview!=null&&(prefab==null||VrmModels.Valid(prefab)),true))Try(()=>CreateScene(prefab!=null?prefab:AssetDatabase.LoadAssetAtPath<GameObject>(FindMilo()),prefab==null));
+                if(!string.IsNullOrEmpty(createdPath)&&Button(T("Show scene in Project","Projectでシーンを表示")))SampleScene.PingScene(createdPath);
             }
         }
-        Heading(T("3. Run LLMChat", "3．LLMChatを起動"));
-        using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+        else
         {
-            using (new EditorGUI.DisabledScope(Application.isPlaying))
-                target = (VoiceAvatar)EditorGUILayout.ObjectField(T("Target", "対象"), target, typeof(VoiceAvatar), true);
-            if (SceneObject(target))
+            Heading(T("Attach to an existing Humanoid","既存Humanoidへの組み込み"));
+            character=(GameObject)EditorGUILayout.ObjectField(T("Character","キャラクター"),character,typeof(GameObject),true);
+            if(Button(T("Use Hierarchy selection","Hierarchyの選択を使用")))character=Selection.activeGameObject;
+            detailed=EditorGUILayout.Foldout(detailed,T("View / lighting options","カメラ・照明の詳細設定"),true);
+            if(detailed)
             {
-                var chat = target.GetComponent<UnityVoiceAvatar>();
-                if (target.viewCamera == null) EditorGUILayout.HelpBox(T("No camera assigned. Check the active scene camera.", "カメラが未指定です．シーンのカメラを確認してください．"), MessageType.Warning);
-                if (chat != null && chat.mouthMesh == null) EditorGUILayout.HelpBox(T("Mouth blend shape not found. Conversation still works; assign it in UnityVoiceAvatar Inspector if needed.", "口のBlendShapeを検出できませんでした．会話は可能です．必要に応じてInspectorで設定してください．"), MessageType.Info);
-                if (!Application.isPlaying)
-                {
-                    if (Button(T("Apply settings to selected VoiceAvatar", "設定を対象に反映"), Editable && ConfigExists())) Try(() => { if (ValidateConfig()) { ApplyConfig(target); Report(T("Settings applied. Save the scene.", "設定を反映しました．シーンを保存してください．")); } });
-                    if (Button(T("Start Play Mode", "Play Modeを開始"), Editable && ConfigExists() && target.isActiveAndEnabled, true)) Try(Play);
-                }
-                else if (chat != null)
-                {
-                    EditorGUILayout.LabelField(T("Status", "状態"), chat.Status);
-                    EditorGUILayout.LabelField(T("Motion", "モーション"), chat.MotionStatus);
-                    if (Button(chat.Running ? T("Disconnect", "音声対話を停止") : T("Connect / start conversation", "音声対話を開始"), (chat.Running || !EditorApplication.isPaused), true))
-                    {
-                        if (chat.Running) chat.StopChat(); else _ = chat.StartChatAsync();
-                    }
-                    using (new EditorGUI.DisabledScope(!chat.Running)) chat.Muted = EditorGUILayout.ToggleLeft(T("Mute microphone", "マイクをミュート"), chat.Muted);
-                    EditorGUILayout.LabelField(T("You: ", "ユーザ：") + chat.UserText, EditorStyles.wordWrappedLabel);
-                    EditorGUILayout.LabelField(T("Avatar: ", "アバター：") + chat.AssistantText, EditorStyles.wordWrappedLabel);
-                }
+                manageExistingView=EditorGUILayout.ToggleLeft(T("Let LLMChat manage camera / lighting","LLMChatでカメラ・照明を調整"),manageExistingView);
+                addMissingView=EditorGUILayout.ToggleLeft(T("Add missing camera / light / listener","不足するカメラ・照明・AudioListenerを追加"),addMissingView);
+                existingCamera=(Camera)EditorGUILayout.ObjectField(T("Camera (optional)","カメラ（任意）"),existingCamera,typeof(Camera),true);
+                existingLight=(Light)EditorGUILayout.ObjectField(T("Light (optional)","照明（任意）"),existingLight,typeof(Light),true);
+                EditorGUILayout.HelpBox(T("For external display / XR keep both options off unless needed.","外部ディスプレイ・XRでは必要な場合を除き両方OFFにしてください．"),MessageType.Info);
             }
-            else EditorGUILayout.HelpBox(T("Prepare a character or open a scene containing VoiceAvatar.", "キャラクターを準備するか，VoiceAvatarがあるシーンを開いてください．"), MessageType.Info);
-            if (Application.isPlaying && Button(T("Exit Play Mode", "Play Modeを終了"))) EditorApplication.isPlaying = false;
+            if(Button(T("Attach LLMChat","LLMChatを組み込む"),Editable&&ConfigExists()&&character!=null,true))Try(Attach);
         }
-        if (!string.IsNullOrEmpty(status)) EditorGUILayout.HelpBox(status, error ? MessageType.Error : MessageType.Info);
+        if(!Application.isPlaying)
+        {
+            Heading(T("Run","実行"));
+            target=(VoiceAvatar)EditorGUILayout.ObjectField(T("Scene target","シーン内の対象"),target,typeof(VoiceAvatar),true);
+            if(Button(T("Play scene","Play Modeを開始"),Editable&&ConfigExists()&&SceneObject(target)&&target.isActiveAndEnabled,true))Try(Play);
+        }
+        if(!string.IsNullOrEmpty(status))EditorGUILayout.HelpBox(status,error?MessageType.Error:MessageType.Info);
         EditorGUILayout.EndScrollView();
     }
 }

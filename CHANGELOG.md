@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.5 (development)
+
+- Unified desktop `settings.json` for motion and Realtime Chat; legacy config readers retained.
+- Unity examples/tools are built into the package; shared Milo and VRM registry.
+- Settings replaces Getting Started; scene creation windows show the save folder and resulting scene.
+- LLMChatStudio separates scene creation from existing-scene integration; conversation controls live in Game view.
+- Preserve Android identities and existing core APIs. Unity and Android runtime verification pending.
+
 ## v0.9.4 (development)
 
 - Unified examples: SimpleMotion, VoiceMotion and LLMChat; integrated Motion Tester in both renderers.

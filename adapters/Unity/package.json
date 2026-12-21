@@ -1,35 +1,13 @@
 {
   "name": "jp.takago.motionai",
-  "version": "0.9.4",
+  "version": "0.9.5",
   "displayName": "MotionAI SDK for Unity",
-  "description": "MotionAI SDK: Humanoid animation, Engine integration and optional uChatEngine Realtime chat.",
+  "description": "MotionAI SDK with built-in motion and realtime chat examples, testing and authoring tools.",
   "unity": "6000.0",
   "license": "MIT",
   "dependencies": {
     "com.unity.nuget.newtonsoft-json": "3.2.1"
   },
-  "samples": [
-    {
-      "displayName": "SimpleMotion",
-      "description": "Generate one or continuous five-second motions. Import and open Window > MotionAI > SimpleMotion. Requires UniVRM and Engine.",
-      "path": "Samples~/SimpleMotion"
-    },
-    {
-      "displayName": "VoiceMotion",
-      "description": "Continuous spoken motion instructions. Requires UniVRM, microphone and Engine.",
-      "path": "Samples~/VoiceMotion"
-    },
-    {
-      "displayName": "LLMChat",
-      "description": "Realtime AI avatar conversation. Requires UniVRM, Engine, Realtime API and avatar.json. Includes optional LLMChatStudio Editor menu.",
-      "path": "Samples~/LLMChat"
-    },
-    {
-      "displayName": "Motion Tester",
-      "description": "Integrated motion testing, including offline playback.",
-      "path": "Samples~/MotionTester"
-    }
-  ],
   "author": {
     "name": "TAKAGO LAB",
     "url": "https://github.com/takago"

@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using MotionAI;
 
-// Configure the MotionPlayer connection in the Inspector.
+// Configure the shared settings.json in Window > MotionAI > Settings.
 [RequireComponent(typeof(MotionPlayer))]
 public sealed class SingleMotion : MonoBehaviour
 {
@@ -12,8 +12,8 @@ public sealed class SingleMotion : MonoBehaviour
         player = GetComponent<MotionPlayer>();
         try
         {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MOTION_API_KEY")))
-            { Debug.LogError("Set the API key in MotionPlayer Inspector before Play.", this); return; }
+            var settings=player.useStandaloneConnectionOverride?null:UnifiedConnection.ReadMotion();
+            if(settings!=null){player.generationModel=settings.GenerationModel;player.inputLanguage=settings.Language;player.outputLanguage=settings.OutputLanguage;player.useSse=settings.Stream;}
             await player.GenerateAndPlayAsync("両腕を真上に上げて，体をひねる", duration: 5);
         }
         catch (OperationCanceledException) { }

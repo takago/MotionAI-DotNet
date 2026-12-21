@@ -5,7 +5,7 @@ using StereoKit;
 
 if (args.Length != 4 || args[2] is not ("--single" or "--continuous") || args[3] is not ("--simulator" or "--xr"))
 {
-    Console.Error.WriteLine("Usage: SimpleMotion avatar.vrm engine.json --single|--continuous --simulator|--xr");
+    Console.Error.WriteLine("Usage: SimpleMotion avatar.vrm settings.json --single|--continuous --simulator|--xr");
     return 1;
 }
 var settings = new EngineConnectionSettings();
@@ -17,7 +17,7 @@ try
         settings = EngineConnectionSettings.Read(file, requireBaseUrl: false);
     }
     else if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MOTION_API_BASE_URL")))
-        throw new FileNotFoundException("Configure engine.json or MOTION_API_BASE_URL.");
+        throw new FileNotFoundException("Configure settings.json or MOTION_API_BASE_URL.");
     settings.BaseUrl = Environment.GetEnvironmentVariable("MOTION_API_BASE_URL") ?? settings.BaseUrl;
     settings.ApiKey = Environment.GetEnvironmentVariable("MOTION_API_KEY") ?? settings.ApiKey;
     settings.Validate();
@@ -25,7 +25,7 @@ try
 }
 catch (Exception e)
 {
-    Console.Error.WriteLine("Engine settings: " + e.GetType().Name + "; check engine.json and environment overrides.");
+    Console.Error.WriteLine("Engine settings: " + e.GetType().Name + "; check settings.json and environment overrides.");
     return 1;
 }
 if (settings.SkipTlsVerification) Console.Error.WriteLine("WARNING: Engine TLS certificate verification disabled.");
@@ -51,7 +51,7 @@ try
         if (job?.IsCompleted == true)
         {
             try { next = job.GetAwaiter().GetResult(); }
-            catch (Exception e) { Console.Error.WriteLine("Motion generation failed: " + e.GetType().Name + "; verify engine.json and environment overrides."); failed = true; }
+            catch (Exception e) { Console.Error.WriteLine("Motion generation failed: " + e.GetType().Name + "; verify settings.json and environment overrides."); failed = true; }
             job = null;
         }
         if (!failed && !player.Playing && next != null)

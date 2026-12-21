@@ -142,7 +142,7 @@ public sealed class VoiceAvatar : MonoBehaviour
     void Awake()
     {
         avatar=GetComponent<UnityVoiceAvatar>();
-        configPath=Environment.GetEnvironmentVariable("AVATAR_CONFIG")??avatar.settingsPath;
+        configPath=UnifiedConnection.ChatPath(avatar.settingsPath);
         view=AvatarViewSettings.Load(configPath,false,out viewStatus);
         viewOrigin=transform.position;
         if(manageView&&viewCamera==null)viewCamera=Camera.main;

@@ -7,7 +7,7 @@ using StereoKit;
 // Only the HTTP request and VRMA decoding run on the worker.
 if (args.Length != 4 || args[3] is not ("--simulator" or "--xr"))
 {
-    Console.WriteLine("Usage: VoiceMotion avatar.vrm engine.json microphone --simulator|--xr");
+    Console.WriteLine("Usage: VoiceMotion avatar.vrm settings.json microphone --simulator|--xr");
     return 1;
 }
 var engine = new EngineConnectionSettings();
@@ -21,7 +21,7 @@ engine.ApiKey = Environment.GetEnvironmentVariable("MOTION_API_KEY") ?? engine.A
 engine.Validate();
 if (string.IsNullOrWhiteSpace(engine.ApiKey))
 {
-    Console.Error.WriteLine("Configure an Engine API key in engine.json or MOTION_API_KEY.");
+    Console.Error.WriteLine("Configure an Engine API key in settings.json or MOTION_API_KEY.");
     return 1;
 }
 if (engine.SkipTlsVerification) Console.Error.WriteLine("WARNING: Engine TLS certificate verification disabled.");

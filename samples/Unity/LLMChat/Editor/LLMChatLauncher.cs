@@ -1,12 +1,18 @@
+using System;
 using UnityEditor;
 using UnityEngine;
 using MotionAI.Editor;
 using MotionAI;
 
-public static class LLMChatLauncher
+public sealed class LLMChatLauncher : SampleLauncherWindow
 {
-    [MenuItem("Window/MotionAI/LLMChat", false, 13)]
-    public static void Open() => SampleScene.Create(typeof(VoiceAvatar), "LLMChat", (root, camera, light) =>
+    [MenuItem("Window/MotionAI/LLMChat", false, 12)]
+    public static void Open()=>GetWindow<LLMChatLauncher>("LLMChat");
+    protected override string SampleTitle=>"LLMChat";
+    protected override string[] SceneNames=>new[]{"LLMChat"};
+    protected override Type[] Components=>new[]{typeof(VoiceAvatar)};
+    protected override bool RequiresRealtime=>true;
+    protected override void Configure(GameObject root,Camera camera,Light light)
     {
         var view = root.GetComponent<VoiceAvatar>(); view.viewCamera = camera; view.keyLight = light;
         var chat = root.GetComponent<UnityVoiceAvatar>();
@@ -33,5 +39,5 @@ public static class LLMChatLauncher
         }
         view.gridMaterial = material;
         EditorUtility.SetDirty(view); EditorUtility.SetDirty(chat);
-    });
+    }
 }

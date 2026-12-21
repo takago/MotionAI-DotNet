@@ -1,10 +1,11 @@
+using System;
 using UnityEditor;
 using MotionAI.Editor;
-
-public static class SimpleMotionLauncher
+public sealed class SimpleMotionLauncher : SampleLauncherWindow
 {
-    [MenuItem("Window/MotionAI/SimpleMotion/Single", false, 10)]
-    public static void Single() => SampleScene.Create(typeof(SingleMotion), "SingleMotion");
-    [MenuItem("Window/MotionAI/SimpleMotion/Continuous", false, 11)]
-    public static void Continuous() => SampleScene.Create(typeof(ContinuousMotion), "ContinuousMotion");
+    [MenuItem("Window/MotionAI/SimpleMotion", false, 10)]
+    public static void Open() => GetWindow<SimpleMotionLauncher>("SimpleMotion");
+    protected override string SampleTitle=>"SimpleMotion";
+    protected override string[] SceneNames=>new[]{"SingleMotion","ContinuousMotion"};
+    protected override Type[] Components=>new[]{typeof(SingleMotion),typeof(ContinuousMotion)};
 }
