@@ -1,5 +1,13 @@
 > Migrated reference from the former StereoKit repository. Use the root README and Makefile for current build instructions.
 
+## v0.9.2 — VoiceAvatar Studio
+
+- Unity Editor menu: Window > MotionAI > VoiceAvatar Studio.
+- Create and save a new demo scene from bundled Milo or an imported Humanoid VRM/prefab; start conversation in Play Mode without a desktop build.
+- Add VoiceAvatar to an existing scene while leaving custom camera and lighting control opt-in.
+- Choose an external avatar.json without copying credentials; retain CLI builds.
+- Rebuild both Android packages with incremented version codes; Quest hardware validation remains pending.
+
 ## v0.9.1 — FullDemo usability
 
 - Task-oriented Unity FullDemo: Character, Actions, Files, Settings.

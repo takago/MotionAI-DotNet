@@ -11,6 +11,8 @@ public sealed class VoiceAvatar : MonoBehaviour
 {
     public Camera viewCamera;
     public Light keyLight;
+    // VoiceAvatar Studio: optional scene-owned view control
+    public bool manageView = true;
     // Serialized template in the generated scene retains the unlit shader in the player.
     public Material gridMaterial;
     GameObject gridObject;
@@ -143,13 +145,14 @@ public sealed class VoiceAvatar : MonoBehaviour
         configPath=Environment.GetEnvironmentVariable("AVATAR_CONFIG")??avatar.settingsPath;
         view=AvatarViewSettings.Load(configPath,false,out viewStatus);
         viewOrigin=transform.position;
-        if(viewCamera==null)viewCamera=Camera.main;
+        if(manageView&&viewCamera==null)viewCamera=Camera.main;
         ApplyView();
         ApplyGrid();
-        LoadDisplay();
+        if (manageView) LoadDisplay();
     }
     void ApplyView()
     {
+        if (!manageView) return;
         view.Normalize();
         if(keyLight!=null){
             keyLight.intensity=view.KeyLight;
@@ -240,13 +243,16 @@ public sealed class VoiceAvatar : MonoBehaviour
         GUILayout.BeginArea(new Rect(Mathf.Max(12,Screen.width-312),12,300,Mathf.Max(100,Screen.height-24)),GUI.skin.box);
         settingsScroll=GUILayout.BeginScrollView(settingsScroll);
         GUILayout.Label("View settings");
+        bool viewGui=GUI.enabled; GUI.enabled=viewGui&&manageView;
+        if(!manageView) GUILayout.Label("Camera / lighting controlled by the scene.");
         float k=Slider("Key light",view.KeyLight,0,2), a=Slider("Ambient light",view.Ambient,0,1), d=Slider("Camera distance (m)",view.Distance,.7f,6), h=Slider("Camera height (m)",view.Height,0,2.5f), y=Slider("View yaw (deg)",view.Yaw,-180,180);
         if(k!=view.KeyLight||a!=view.Ambient||d!=view.Distance||h!=view.Height||y!=view.Yaw){view.KeyLight=k;view.Ambient=a;view.Distance=d;view.Height=h;view.Yaw=y;ApplyView();viewStatus="Unsaved changes";}
+        GUI.enabled=viewGui;
         GridPanel();
         if(GUILayout.Button("Save view")){try{view.Save(configPath);viewStatus="View saved";}catch(Exception e){viewStatus="Save failed: "+e.GetType().Name;}}
         if(GUILayout.Button("Reset view")){view=AvatarViewSettings.Defaults();ApplyView();ApplyGrid();viewStatus="Defaults (not saved)";}
         if(viewStatus.Length>0)GUILayout.Label(viewStatus);
-        DisplayPanel();
+        if (manageView) DisplayPanel();
         GUILayout.EndScrollView();
         GUILayout.EndArea();
     }

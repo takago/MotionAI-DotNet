@@ -223,6 +223,11 @@ def stage_full_demo_assets(package):
           'TextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
     # Let UniVRM generate its own ScriptedImporter metadata for Milo.
     shutil.copy2(CORE/'samples/Shared/assets/README.md',models/'ASSET-NOTICE.md')
+    # VoiceAvatar can be imported without Full Demo. Use canonical Milo and notice.
+    voice_models=package/'Samples~/VoiceAvatar/Models'
+    voice_models.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(CORE/'samples/Shared/assets/milo.vrm',voice_models/'milo.vrm')
+    shutil.copy2(CORE/'samples/Shared/assets/README.md',voice_models/'ASSET-NOTICE.md')
 
 def validate_package_metadata(package):
     missing=[]

@@ -413,7 +413,7 @@ namespace MotionAI.Editor
             {
                 GUILayout.Label("MotionAI Unity Demo",EditorStyles.boldLabel);
                 GUILayout.FlexibleSpace();
-                GUILayout.Label("0.9.1",EditorStyles.miniLabel);
+                GUILayout.Label("0.9.2",EditorStyles.miniLabel);
                 if(GUILayout.Button(japanese?"EN":"日本語",EditorStyles.miniButton,GUILayout.Width(55))){japanese=!japanese;SaveSettings();}
             }
             var names=new[]{T("Character","キャラクター"),T("Actions","動作"),T("Files","ファイル"),T("Settings","設定")};
