@@ -37,7 +37,7 @@ namespace MotionAI
                 if(!player.Rig.Calibrated)player.Rig.CaptureTPose();
                 var m=settings.Motion;player.SetStudioConnection(m.BaseUrl,m.ApiKey,m.AllowInsecureRemoteHttp,!m.SkipTlsVerification);player.generationModel=m.GenerationModel;player.recognitionModel=m.RecognitionModel;player.inputLanguage=m.Language;player.outputLanguage=m.OutputLanguage;player.useSse=m.Stream;player.progressivePlayback=m.Stream;player.movement=MovementMode.RootMotion;
                 pose.recognize=true;pose.recognitionModel=m.RecognitionModel;pose.outputLanguage=m.OutputLanguage;_=pose.ConnectAsync();
-                chat=new UChatEngine(settings.Chat,(uri,key,skip,ct)=>EngineWebSocket.ConnectAsync(uri,key,!skip,ct));avatar=new AvatarSession(chat,new UnityAvatarMotion(player,pose));
+                chat=new UChatEngine(settings.Chat,(uri,key,skip,ct)=>EngineWebSocket.ConnectAsync(uri,key,!skip,ct));avatar=new AvatarSession(chat,new UnityAvatarMotion(player,pose),settings);
                 await avatar.ConnectAsync();c.Token.ThrowIfCancellationRequested();
                 audio=new UnityUChatAudio(chat,GetComponent<AudioSource>());await audio.StartAsync(c.Token);c.Token.ThrowIfCancellationRequested();Status="Ready";
             }catch(Exception e){if(ReferenceEquals(life,c)){StopChat();Status=e.GetType().Name;Debug.LogWarning("VoiceAvatar: "+Status);}}

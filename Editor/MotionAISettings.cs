@@ -86,8 +86,7 @@ namespace MotionAI.Editor
             var bytes=new UTF8Encoding(false).GetBytes(document.ToString(Newtonsoft.Json.Formatting.Indented)+"\n");
             try {
                 using(var stream=new MemoryStream(bytes,false)) EngineSettings.Read(stream);
-                if(!string.IsNullOrWhiteSpace(Value(Section(document,"chat"),"model")))
-                    using(var stream=new MemoryStream(bytes,false)) AvatarSettings.Read(stream);
+                using(var stream=new MemoryStream(bytes,false)) AvatarSettings.Read(stream,requireChat:!string.IsNullOrWhiteSpace(Value(Section(document,"chat"),"model")));
                 return bytes;
             }
             catch { Array.Clear(bytes,0,bytes.Length);throw; }
@@ -142,6 +141,21 @@ namespace MotionAI.Editor
             catch(Exception e){status=T("Connection failed: ","接続失敗：")+e.GetType().Name;}
             finally{if(bytes!=null)Array.Clear(bytes,0,bytes.Length);if(test==c)test=null;c.Dispose();if(this!=null)Repaint();}
         }
+        async void CheckSpeech()
+        {
+            var c=new System.Threading.CancellationTokenSource();test=c;byte[] bytes=null;
+            try{
+                bytes=new UTF8Encoding(false).GetBytes(document.ToString(Newtonsoft.Json.Formatting.None));
+                AvatarSettings config;using(var f=new MemoryStream(bytes,false))config=AvatarSettings.Read(f,requireChat:false);
+                if(!config.Llm.Enabled)throw new InvalidOperationException("Analysis disabled");
+                using(var analyzer=new SpeechMotionAnalyzer(config.Llm)){
+                    status=T("Checking analysis LLM…","解析LLMを確認中…");Repaint();
+                    await analyzer.AnalyzeAsync("こんにちは！","normal",c.Token);
+                    status=T("Analysis connection successful.","解析LLMの接続成功．");}
+            }catch(OperationCanceledException){status=T("Canceled or timed out.","中止またはタイムアウト．");}
+            catch(Exception e){status=T("Analysis failed: ","解析失敗：")+e.GetType().Name;}
+            finally{if(bytes!=null)Array.Clear(bytes,0,bytes.Length);if(test==c)test=null;c.Dispose();if(this!=null)Repaint();}
+        }
         void OnGUI()
         {
             scroll=EditorGUILayout.BeginScrollView(scroll);
@@ -154,7 +168,7 @@ namespace MotionAI.Editor
             {if(GUILayout.Button(T("Select file…","ファイルを選択…")))Choose();if(GUILayout.Button(T("Create new…","新規作成…")))NewFile();}
             if(EnvironmentOverride)EditorGUILayout.HelpBox("MOTIONAI_SETTINGS overrides the selected path.",MessageType.Info);
             using(new EditorGUI.DisabledScope(test!=null))if(GUILayout.Button(T("Reload file","再読み込み"))&&Discard())Reload();
-            tab=GUILayout.Toolbar(tab,new[]{"Motion Engine","Realtime Chat"});
+            tab=GUILayout.Toolbar(tab,new[]{"Motion Engine","Realtime Chat","Speech Motion"});
             if(document!=null)
             using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode||loadedPath!=path||test!=null))
             {
@@ -173,7 +187,7 @@ namespace MotionAI.Editor
                     }
                     if(GUILayout.Button(T("Test connection","接続テスト")))CheckMotion();
                 }
-                else
+                else if(tab==1)
                 {
                     Text(chat,"url","WebSocket URL");Text(chat,"model",T("Model / profile","モデル・プロファイル"));Text(chat,"apiKey","API key","",true);Text(chat,"voice",T("Voice","音声"));
                     EditorGUILayout.LabelField(T("Instructions","会話指示"));var instructions=Value(chat,"instructions");var next=EditorGUILayout.TextArea(instructions,GUILayout.MinHeight(50));if(next!=instructions)Put(chat,"instructions",new JValue(next));
@@ -181,6 +195,23 @@ namespace MotionAI.Editor
                     Toggle(chat,"allowInsecureRemoteWs",T("Allow trusted LAN WebSocket (ws)","信頼できるLANのwsを許可"));
                     Toggle(chat,"skipTlsVerification",T("Disable TLS verification (development only)","TLS検証を無効化（開発専用）"));
                     EditorGUILayout.LabelField(T("An empty profile is allowed for motion-only use.","モーションだけ使う場合はプロファイルを空欄にできます．"),EditorStyles.wordWrappedMiniLabel);
+                }
+                else
+                {
+                    var llm=Section(document,"llm");var speech=Section(document,"speechMotion");
+                    if(llm==null||speech==null){if(GUILayout.Button(T("Add speech motion settings","会話連動設定を追加"))){
+                        if(llm==null)Put(document,"llm",new JObject{["enabled"]=false,["baseUrl"]="https://localhost:18765/v1",["apiKey"]="",["model"]="",["reasoningEffort"]="auto",["timeout"]=10});
+                        if(speech==null)Put(document,"speechMotion",new JObject{["frequency"]="normal"});}}
+                    else{
+                        Toggle(llm,"enabled",T("Enable analysis LLM","発話解析LLMを有効にする"));
+                        Text(llm,"baseUrl","API Base URL","https://localhost:18765/v1");Text(llm,"apiKey","API key","",true);Text(llm,"model","Model");
+                        var efforts=new[]{"auto","none","minimal","low","medium","high","xhigh"};int oldEffort=Array.IndexOf(efforts,Value(llm,"reasoningEffort","auto"));int nextEffort=EditorGUILayout.Popup("Reasoning effort",Math.Max(0,oldEffort),efforts);if(nextEffort!=oldEffort)Put(llm,"reasoningEffort",new JValue(efforts[nextEffort]));
+                        int oldTimeout=(int?)llm.GetValue("timeout",StringComparison.OrdinalIgnoreCase)??10;int newTimeout=EditorGUILayout.IntField("Timeout (sec)",oldTimeout);if(newTimeout!=oldTimeout)Put(llm,"timeout",new JValue(newTimeout));
+                        Toggle(llm,"allowInsecureRemoteHttp",T("Allow trusted LAN HTTP","信頼できるLANのHTTPを許可"));
+                        var levels=new[]{"off","low","normal","high"};int oldLevel=Array.IndexOf(levels,Value(speech,"frequency","normal"));int nextLevel=EditorGUILayout.Popup(T("Motion frequency","動作頻度"),Math.Max(0,oldLevel),new[]{"Off","Low","Normal","High"});if(nextLevel!=oldLevel)Put(speech,"frequency",new JValue(levels[nextLevel]));
+                        using(new EditorGUI.DisabledScope((bool?)llm.GetValue("enabled",StringComparison.OrdinalIgnoreCase)!=true))if(GUILayout.Button(T("Test analysis connection","解析LLM接続テスト")))CheckSpeech();
+                        EditorGUILayout.HelpBox(T("Separate from Realtime chat. Reconnect to apply changes.","Realtime会話とは独立した解析用LLMです．設定変更後は再接続してください．"),MessageType.Info);
+                    }
                 }
                 if(GUILayout.Button(T("Validate settings (no network)","設定を確認（通信なし）")))try{var b=Validate();Array.Clear(b,0,b.Length);status=T("Settings valid.","設定を確認しました．");}catch(Exception e){status=T("Invalid settings: ","設定エラー：")+e.GetType().Name;}
                 using(new EditorGUI.DisabledScope(!changed))if(GUILayout.Button(T("Save private file","非公開ファイルを保存"),GUILayout.Height(32)))Save();
