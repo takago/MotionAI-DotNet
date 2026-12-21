@@ -20,6 +20,7 @@ public sealed class AvatarMotionCoordinator : IDisposable
     readonly ISpeechAvatarMotion? speech;
     readonly ISpeechMotionAnalyzer? analyzer;
     readonly SpeechMotionSettings settings;
+    readonly bool externalAnalysis;
     readonly Stopwatch clock=Stopwatch.StartNew();
     readonly CancellationTokenSource life=new();
     const double MaxGestureAge=10;
@@ -35,8 +36,17 @@ public sealed class AvatarMotionCoordinator : IDisposable
     public string LastError {get;private set;}="";
     public string Status=>LastError.Length!=0?LastError:pendingExplicit!=null?"explicit queued":generation!=null?activeCancelled?"cancelling":activeSpeech?"speech "+motion.Status:motion.Status:analysis!=null?"speech analyzing":pendingSpeech!=null?"speech waiting":motion.Status;
     public AvatarMotionCoordinator(IAvatarMotion motion,SpeechMotionSettings settings,ISpeechMotionAnalyzer? analyzer)
-    {this.motion=motion;this.settings=settings;this.analyzer=analyzer;speech=motion as ISpeechAvatarMotion;}
-    bool Enabled=>speech!=null&&analyzer!=null&&settings.Frequency!="off";
+     :this(motion,settings,analyzer,false){}
+    public AvatarMotionCoordinator(IAvatarMotion motion,SpeechMotionSettings settings,ISpeechMotionAnalyzer? analyzer,bool externalAnalysis)
+    {this.motion=motion;this.settings=settings;this.analyzer=analyzer;this.externalAnalysis=externalAnalysis;speech=motion as ISpeechAvatarMotion;}
+    public bool CanAcceptSpeech=>Enabled&&!suppressed&&pendingExplicit==null&&!(generation!=null&&!activeSpeech);
+    public void OfferSpeech(long sourceEpoch,SpeechMotionDecision gesture,double age)
+    {
+        if(disposed||!externalAnalysis||sourceEpoch!=epoch||!CanAcceptSpeech||age<0||age>MaxGestureAge)return;
+        submittedAt=clock.Elapsed.TotalSeconds-age;pendingSpeech=gesture;
+    }
+    public void InvalidateConversation(){InvalidateSpeech();}
+    bool Enabled=>speech!=null&&(analyzer!=null||externalAnalysis)&&settings.Frequency!="off";
     bool Fresh=>clock.Elapsed.TotalSeconds-submittedAt<=MaxGestureAge;
     static bool MotionTool(string name)=>name is "generate_motion" or "stop_motion" or "set_motion_behavior";
     public void Observe(UChatResponseSnapshot snapshot)
@@ -45,7 +55,7 @@ public sealed class AvatarMotionCoordinator : IDisposable
         if(snapshot.Epoch!=epoch){epoch=snapshot.Epoch;submitted=suppressed=false;InvalidateSpeech();}
         if(snapshot.Tools.Any(MotionTool)){suppressed=true;InvalidateSpeech();}
         if(!Enabled){InvalidateSpeech();return;}
-        if(suppressed||submitted||snapshot.Text.Trim().Length==0)return;
+        if(externalAnalysis||suppressed||submitted||snapshot.Text.Trim().Length==0)return;
         // One meaningful early sentence per user turn, or the completed unpunctuated response.
         int boundary=snapshot.Text.IndexOfAny(new[]{'。','！','？','．','!','?','\n','.'});
         if(boundary<0&&!snapshot.Completed)return;
@@ -75,7 +85,7 @@ public sealed class AvatarMotionCoordinator : IDisposable
         if(disposed)return;
         if(!Enabled)InvalidateSpeech();
         if(analysis?.IsCompleted==true){try{var decision=analysis.GetAwaiter().GetResult();if(analysisEpoch==epoch&&!suppressed&&Enabled&&Fresh&&analysisToken?.IsCancellationRequested==false)pendingSpeech=decision;}
-            catch(OperationCanceledException){}catch(Exception e){if(analysisEpoch==epoch&&!suppressed&&analysisToken?.IsCancellationRequested==false)LastError="speech analysis failed: "+e.GetType().Name;}
+            catch(OperationCanceledException){}catch(Exception e){if(analysisEpoch==epoch&&!suppressed&&analysisToken?.IsCancellationRequested==false)LastError="解析LLM："+MotionAI.DotNet.LLM.LlmError.Describe(e);}
             analysis=null;analysisToken?.Dispose();analysisToken=null;}
         if(generation!=null){
             if(activeSpeech&&!activeCancelled){startedPlaying|=speech!.IsPlaying;if(!startedPlaying&&!Fresh){CancelGeneration();speech.CancelSpeech();}}
@@ -87,7 +97,7 @@ public sealed class AvatarMotionCoordinator : IDisposable
         }
         if(pendingExplicit is {} explicitRequest){if(generation==null){pendingExplicit=null;Start(explicitRequest.Prompt,explicitRequest.Duration,explicitRequest.Repeat,false);}return;}
         if(suppressed||!Enabled)return;
-        if(analysis==null&&pendingText.Length!=0){string text=pendingText;pendingText="";if(Fresh&&!(generation!=null&&!activeSpeech)){
+        if(!externalAnalysis&&analysis==null&&pendingText.Length!=0){string text=pendingText;pendingText="";if(Fresh&&!(generation!=null&&!activeSpeech)){
             analysisEpoch=epoch;analysisToken=CancellationTokenSource.CreateLinkedTokenSource(life.Token);var ct=analysisToken.Token;string frequency=settings.Frequency;LastError="";
             analysis=Task.Run(()=>analyzer!.AnalyzeAsync(text,frequency,ct),ct);}}
         if(pendingSpeech!=null&&!Fresh)pendingSpeech=null;

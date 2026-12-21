@@ -38,7 +38,7 @@ need(package['name']=='jp.takago.motionai' and package['version']==version,'UPM 
 android=ET.parse(root/'demos/StereoKit/MotionTester.Android/MotionTester.Android.csproj')
 need(android.findtext('.//ApplicationDisplayVersion')==version,'Android display version mismatch')
 need((android.findtext('.//ApplicationVersion') or '').isdigit() and int(android.findtext('.//ApplicationVersion'))>0,'Invalid Android versionCode')
-need(set(package['dependencies'])=={'com.unity.nuget.newtonsoft-json'},'Unexpected Unity package dependencies')
+need(set(package['dependencies'])=={'com.unity.nuget.newtonsoft-json','com.unity.ugui'},'Unexpected Unity package dependencies')
 need(not package.get('samples'),'Built-in examples must not require Samples import')
 guids={}
 for d in ('adapters/Unity','samples/Unity','demos/Unity','tools/Unity'):
@@ -78,4 +78,8 @@ need((root/'demos/Unity/MotionTester/Fixtures/test-wave.vrma').is_file(),'Origin
 need('EngineConnectionSettings.Read' in (root/'samples/StereoKit/SimpleMotion/Program.cs').read_text(),'SimpleMotion must read engine settings')
 need('PasswordField' in (root/'adapters/Unity/Editor/MotionAISettings.cs').read_text(),'Missing masked Settings token field')
 need('settings.json' in (root/'Makefile').read_text(),'Missing unified settings default')
-print('v0.9.6 built-in examples, unified settings and Android identities: PASS')
+need((root/'adapters/Unity/Runtime/Avatar/UnityPerformanceView.cs.meta').is_file(),'Missing Unity performance metadata')
+need((core/'Avatar/Performance/PerformanceCoordinator.cs').is_file(),'Missing common performance coordinator')
+need((root/'adapters/StereoKit/Avatar/StereoKitMorphExpressions.cs').is_file(),'Missing StereoKit morph adapter')
+need((root/'adapters/Unity/Runtime/Avatar/UnityEmotionTextAnchor.cs.meta').is_file(),'Missing TMP anchor metadata')
+print('v'+version+' built-in examples, unified settings, performance and Android identities: PASS')

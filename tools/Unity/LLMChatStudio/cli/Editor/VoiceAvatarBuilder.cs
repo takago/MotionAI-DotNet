@@ -10,10 +10,49 @@ using MotionAI;
 
 public static class VoiceAvatarBuilder
 {
+    static Shader EmotionTextShader()
+    {
+        return Shader.Find("TextMeshPro/Mobile/Distance Field") ?? Shader.Find("TextMeshPro/Distance Field");
+    }
+    // Called in a separate Editor process after UPM has resolved packages.
+    // Do not queue an AssetDatabase.ImportPackage and immediately try to build.
+    public static void ResolveEmotionTextResources()
+    {
+        string result=Environment.GetEnvironmentVariable("MOTIONAI_TMP_RESOURCES_RESULT");
+        if(string.IsNullOrEmpty(result))throw new InvalidOperationException("MOTIONAI_TMP_RESOURCES_RESULT missing");
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        if(EmotionTextShader()!=null && Resources.Load<TMPro.TMP_Settings>("TMP Settings")!=null)
+        {
+            File.WriteAllText(result,"READY");
+            return;
+        }
+        var info=UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(p=>p.name=="com.unity.ugui")
+            ?? UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.unity.ugui");
+        if(info==null || !Directory.Exists(info.resolvedPath))throw new InvalidOperationException("Cannot resolve installed uGUI package directory");
+        string archive=Path.Combine(info.resolvedPath,"Package Resources","TMP Essential Resources.unitypackage");
+        if(!File.Exists(archive))archive=Directory.GetFiles(info.resolvedPath,"TMP Essential Resources.unitypackage",SearchOption.AllDirectories).FirstOrDefault();
+        if(string.IsNullOrEmpty(archive) || !File.Exists(archive))throw new InvalidOperationException("TMP Essential Resources archive missing in uGUI "+info.version+" at "+info.resolvedPath);
+        File.WriteAllText(result,Path.GetFullPath(archive));
+        Debug.Log("MotionAI: TMP resources found in uGUI "+info.version);
+    }
+    static void EnsureEmotionTextResources()
+    {
+        var shader=EmotionTextShader();
+        if(shader==null || Resources.Load<TMPro.TMP_Settings>("TMP Settings")==null)
+            throw new InvalidOperationException("TMP resources incomplete after CLI import; inspect dist/unity-tmp-resolve.log and dist/unity-tmp-import.log");
+        const string folder="Assets/VoiceAvatar/Resources";
+        if(!AssetDatabase.IsValidFolder(folder))AssetDatabase.CreateFolder("Assets/VoiceAvatar","Resources");
+        const string path=folder+"/MotionAIEmotionText.mat";
+        var material=AssetDatabase.LoadAssetAtPath<Material>(path);
+        if(material==null)AssetDatabase.CreateAsset(new Material(shader),path);
+        else if(material.shader!=shader){material.shader=shader;EditorUtility.SetDirty(material);}
+        AssetDatabase.SaveAssets();
+    }
     public static void Build()
     {
         const string asset="Assets/VoiceAvatar/Avatar.vrm";
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        EnsureEmotionTextResources();
         var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(asset);
         if(prefab==null)throw new InvalidOperationException("VRM import failed; check UniVRM dependencies");
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);

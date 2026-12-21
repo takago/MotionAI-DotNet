@@ -32,6 +32,25 @@ if a.action in ('prepare','build','run'):
             print('Test Framework version not found in Editor; relying on package dependencies.',file=sys.stderr)
     manifest.write_text(json.dumps(data,indent=2)+'\n')
 if a.action in ('build','run'):
+    # TMP is part of uGUI, but Unity 6.x still requires project-local Essentials.
+    # Probe the actual registered package, import with the CLI in its own process,
+    # then start the build with a fresh asset database. Only touch our generated project.
+    tmp_settings=project/'Assets'/'TextMesh Pro'/'Resources'/'TMP Settings.asset'
+    tmp_shaders=project/'Assets'/'TextMesh Pro'/'Shaders'
+    if not (tmp_settings.is_file() and tmp_shaders.is_dir() and any(tmp_shaders.rglob('*.shader'))):
+        result=project/'Library'/'MotionAI-TMP-Resources.txt'
+        result.parent.mkdir(parents=True,exist_ok=True);result.unlink(missing_ok=True)
+        common=[editor,'-batchmode','-nographics','-quit','-projectPath',str(project)]
+        print('Resolving installed TMP Essential Resources...',flush=True)
+        subprocess.run(common+['-executeMethod','VoiceAvatarBuilder.ResolveEmotionTextResources','-logFile',str(ROOT/'dist'/'unity-tmp-resolve.log')],env=dict(os.environ,MOTIONAI_TMP_RESOURCES_RESULT=str(result)),check=True)
+        if not result.is_file():sys.exit('TMP resource discovery produced no result; inspect dist/unity-tmp-resolve.log')
+        resource=result.read_text(encoding='utf-8-sig').strip()
+        if resource!='READY':
+            archive=pathlib.Path(resource)
+            if not archive.is_file() or archive.name!='TMP Essential Resources.unitypackage':sys.exit('Invalid TMP Essentials path; inspect dist/unity-tmp-resolve.log')
+            print('Importing TMP Essential Resources into generated project...',flush=True)
+            subprocess.run(common+['-importPackage',str(archive),'-logFile',str(ROOT/'dist'/'unity-tmp-import.log')],check=True)
+        result.unlink(missing_ok=True)
     output.parent.mkdir(parents=True,exist_ok=True);env=dict(os.environ,VOICEAVATAR_BUILD=str(output));log=ROOT/'dist'/'unity-llmchat.log'
     subprocess.run([editor,'-batchmode','-nographics','-quit','-projectPath',str(project),'-buildTarget','Win64' if os.name=='nt' else 'Linux64','-executeMethod','VoiceAvatarBuilder.Build','-logFile',str(log)],env=env,check=True)
     if not output.is_file():sys.exit('No Unity player; inspect '+str(log))

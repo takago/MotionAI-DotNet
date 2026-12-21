@@ -148,13 +148,20 @@ namespace MotionAI.Editor
                 bytes=new UTF8Encoding(false).GetBytes(document.ToString(Newtonsoft.Json.Formatting.None));
                 AvatarSettings config;using(var f=new MemoryStream(bytes,false))config=AvatarSettings.Read(f,requireChat:false);
                 if(!config.Llm.Enabled)throw new InvalidOperationException("Analysis disabled");
-                using(var analyzer=new SpeechMotionAnalyzer(config.Llm)){
+                using(var analyzer=new PerformanceAnalyzer(config.Llm)){
                     status=T("Checking analysis LLM…","解析LLMを確認中…");Repaint();
-                    await analyzer.AnalyzeAsync("こんにちは！","normal",c.Token);
+                    await analyzer.AnalyzeAsync(new PerformanceRequest("こんにちは！",new PerformancePolicy("normal","normal","low"),PerformanceAnalyzer.StandardExpressions),c.Token);
                     status=T("Analysis connection successful.","解析LLMの接続成功．");}
             }catch(OperationCanceledException){status=T("Canceled or timed out.","中止またはタイムアウト．");}
-            catch(Exception e){status=T("Analysis failed: ","解析失敗：")+e.GetType().Name;}
+            catch(Exception e){status=T("Analysis failed: ","解析失敗：")+MotionAI.DotNet.LLM.LlmError.Describe(e);}
             finally{if(bytes!=null)Array.Clear(bytes,0,bytes.Length);if(test==c)test=null;c.Dispose();if(this!=null)Repaint();}
+        }
+        void Frequency(JObject parent,string key,string label,string fallback)
+        {
+            var section=Section(parent,key);var levels=new[]{"off","low","normal","high"};
+            int old=Array.IndexOf(levels,section==null?fallback:Value(section,"frequency",fallback));
+            int next=EditorGUILayout.Popup(label,Math.Max(0,old),new[]{"Off","Low","Normal","High"});
+            if(next!=old){if(section==null){section=new JObject();Put(parent,key,section);}Put(section,"frequency",new JValue(levels[next]));}
         }
         void OnGUI()
         {
@@ -168,7 +175,7 @@ namespace MotionAI.Editor
             {if(GUILayout.Button(T("Select file…","ファイルを選択…")))Choose();if(GUILayout.Button(T("Create new…","新規作成…")))NewFile();}
             if(EnvironmentOverride)EditorGUILayout.HelpBox("MOTIONAI_SETTINGS overrides the selected path.",MessageType.Info);
             using(new EditorGUI.DisabledScope(test!=null))if(GUILayout.Button(T("Reload file","再読み込み"))&&Discard())Reload();
-            tab=GUILayout.Toolbar(tab,new[]{"Motion Engine","Realtime Chat","Speech Motion"});
+            tab=GUILayout.Toolbar(tab,new[]{"Motion Engine","Realtime Chat","Avatar Performance"});
             if(document!=null)
             using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode||loadedPath!=path||test!=null))
             {
@@ -208,7 +215,10 @@ namespace MotionAI.Editor
                         var efforts=new[]{"auto","none","minimal","low","medium","high","xhigh"};int oldEffort=Array.IndexOf(efforts,Value(llm,"reasoningEffort","auto"));int nextEffort=EditorGUILayout.Popup("Reasoning effort",Math.Max(0,oldEffort),efforts);if(nextEffort!=oldEffort)Put(llm,"reasoningEffort",new JValue(efforts[nextEffort]));
                         int oldTimeout=(int?)llm.GetValue("timeout",StringComparison.OrdinalIgnoreCase)??10;int newTimeout=EditorGUILayout.IntField("Timeout (sec)",oldTimeout);if(newTimeout!=oldTimeout)Put(llm,"timeout",new JValue(newTimeout));
                         Toggle(llm,"allowInsecureRemoteHttp",T("Allow trusted LAN HTTP","信頼できるLANのHTTPを許可"));
-                        var levels=new[]{"off","low","normal","high"};int oldLevel=Array.IndexOf(levels,Value(speech,"frequency","normal"));int nextLevel=EditorGUILayout.Popup(T("Motion frequency","動作頻度"),Math.Max(0,oldLevel),new[]{"Off","Low","Normal","High"});if(nextLevel!=oldLevel)Put(speech,"frequency",new JValue(levels[nextLevel]));
+                        var performance=Section(document,"performance");
+                        if(performance==null&&GUILayout.Button(T("Enable new performance settings","演技設定を追加"))){performance=new JObject{["motion"]=new JObject{["frequency"]=Value(speech,"frequency","normal")},["expression"]=new JObject{["frequency"]="normal"},["emotionText"]=new JObject{["frequency"]="low"}};Put(document,"performance",performance);}
+                        if(performance!=null){Frequency(performance,"motion",T("Motion frequency","動作頻度"),Value(speech,"frequency","normal"));Frequency(performance,"expression",T("Expression frequency","表情頻度"),"off");Frequency(performance,"emotionText",T("Emotion text frequency","感情テキスト頻度"),"off");}
+                        else Frequency(document,"speechMotion",T("Motion frequency","動作頻度"),"normal");
                         using(new EditorGUI.DisabledScope((bool?)llm.GetValue("enabled",StringComparison.OrdinalIgnoreCase)!=true))if(GUILayout.Button(T("Test analysis connection","解析LLM接続テスト")))CheckSpeech();
                         EditorGUILayout.HelpBox(T("Separate from Realtime chat. Reconnect to apply changes.","Realtime会話とは独立した解析用LLMです．設定変更後は再接続してください．"),MessageType.Info);
                     }

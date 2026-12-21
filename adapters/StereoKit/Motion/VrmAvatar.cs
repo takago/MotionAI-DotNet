@@ -79,11 +79,19 @@ public sealed class VrmAvatar
         PoseWire.CompletePoints(points);
         return PoseWire.Frame(pose,points,sequence,time);
     }
-    public void Draw(Vec3 origin,Vector3 travel,float scale=1)
+    public bool HasHead=>bindings.Any(b=>b.Name=="head");
+    public bool TryHeadWorld(Vec3 origin,Vector3 travel,out Vec3 point)
+    {
+        var head=bindings.FirstOrDefault(b=>b.Name=="head");if(head==null){point=default;return false;}
+        var matrix=DrawTransform(origin,travel,1);
+        var p=Vector3.Transform(head.Node.ModelTransform.m.Translation,matrix.m);point=new Vec3(p.X,p.Y,p.Z);return true;
+    }
+    Matrix DrawTransform(Vec3 origin,Vector3 travel,float scale)
     {
         // Travel is in canonical coordinates. Account for configurable visual yaw.
         float angle=(YawDegrees+(Rig.IsVrm0?0:180))*MathF.PI/180;
         var shift=Vector3.Transform(travel*(Rig.HipHeight/.9f)*scale,Quaternion.CreateFromAxisAngle(Vector3.UnitY,angle));
-        Model.Draw(Matrix.TRS(new Vec3(origin.x+shift.X,origin.y+shift.Y,origin.z+shift.Z),Quat.FromAngles(0,YawDegrees,0),scale));
+        return Matrix.TRS(new Vec3(origin.x+shift.X,origin.y+shift.Y,origin.z+shift.Z),Quat.FromAngles(0,YawDegrees,0),scale);
     }
+    public void Draw(Vec3 origin,Vector3 travel,float scale=1)=>Model.Draw(DrawTransform(origin,travel,scale));
 }

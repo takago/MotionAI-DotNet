@@ -4,7 +4,7 @@
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine) を利用するオープンソースの.NET SDKです．モーション生成・認識・ストリーミング・再生と自律動作を，共通CoreとUnity / StereoKitアダプタで提供します．
 
-**v0.9.5 — 開発版（behavior-v2専用）**
+**v0.9.7 — 開発版（behavior-v2専用）**
 
 ## サンプルと総合試験
 
@@ -16,14 +16,14 @@
 | LLMChat | Window > MotionAI > LLMChat | `make llmchat-stereokit` |
 | Motion Tester | Window > MotionAI > Motion Tester | `make motion-tester` |
 
-SimpleMotionは5秒の動作生成を試す最小例です．単発は「両腕を真上に上げて，体をひねる」，連続は「恐る恐る歩く」です．UnityはSettings，StereoKitはsettings.jsonで接続先を設定します．VoiceMotionは音声による連続動作指示，LLMChatは音声・テキスト対話の例です．Motion Testerはオフライン再生を含む総合試験ツールです．
+SimpleMotionは5秒の動作生成を試す最小例です．単発は「両腕を真上に上げて，体をひねる」，連続は「恐る恐る歩く」です．UnityはSettings，StereoKitはsettings.jsonで接続先を設定します．VoiceMotionは音声による連続動作指示，LLMChatは音声・テキスト対話と，発話に応じた身振り・表情・頭上の感情テキストを統合する[Avatar Performance](docs/AVATAR-PERFORMANCE-dev.ja.md)の例です．Motion Testerはオフライン再生を含む総合試験ツールです．
 
 ## Unity 6
 
 Package ManagerのInstall package from git URLに次を指定します．
 
 ```text
-https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.5
+https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.7
 ```
 
 UniVRM 1.0 / UniGLTFを導入してください．SDKに全サンプルとツールを標準収録し，Importは不要です．**Window > MotionAI > Settings**で非公開の`settings.json`を選択または作成し，Motion Engineと必要に応じてRealtime Chatを設定します．SimpleMotion，VoiceMotionまたはLLMChatを開き，Miloまたは登録済みVRMとシーン保存先を選んで作成します．標準は`Assets/MotionAI/Scenes`で，作成先を表示しProjectで選択します．Playで実行します．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
@@ -35,7 +35,7 @@ UniVRM 1.0 / UniGLTFを導入してください．SDKに全サンプルとツー
 ```sh
 git clone https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
-git checkout v0.9.5
+git checkout v0.9.7
 make setup
 # 必要に応じて (umask 077; cp -n settings.example.json settings.json); chmod 600 settings.json
 # settings.json の motion.baseUrl と motion.apiKey を設定

@@ -235,6 +235,8 @@ public sealed class VoiceAvatar : MonoBehaviour
         if(GUILayout.Button(avatar.Running?"Disconnect":"Connect")){if(avatar.Running)avatar.StopChat();else _=avatar.StartChatAsync();}
         avatar.Muted=GUILayout.Toggle(avatar.Muted,"Mute microphone");
         if(GUILayout.Button("Interrupt response"))avatar.Interrupt();
+        if(GUILayout.Button(avatar.TextTestActive?"Hide test emotion text":"Test emotion text"))avatar.TestEmotionText();
+        if(!string.IsNullOrEmpty(avatar.TextTestStatus))GUILayout.Label(avatar.TextTestStatus);
         showView=GUILayout.Toggle(showView,"View settings");
         text=GUILayout.TextField(text);if(GUILayout.Button("Send")&&avatar.SendText(text))text="";
         GUILayout.Label("You: "+avatar.UserText);GUILayout.Label("Avatar: "+avatar.AssistantText);GUILayout.EndArea();

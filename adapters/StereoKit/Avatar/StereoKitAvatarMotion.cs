@@ -31,6 +31,7 @@ public sealed class StereoKitAvatarMotion : ISpeechAvatarMotion,IDisposable
     bool localMotionReserved;
     public bool IsBusy=>job!=null||player.Playing;
     public bool IsPlaying=>player.Playing;
+    public System.Numerics.Vector3 Travel=>player.Travel;
     public void SetSpeechReservation(bool reserved)=>localMotionReserved=reserved;
     public Task GenerateSpeechAsync(string prompt,float duration,CancellationToken ct)
     {
@@ -116,13 +117,14 @@ public sealed class StereoKitAvatarMotion : ISpeechAvatarMotion,IDisposable
             // endpoint. A short generation gap is preferable to jumping to frame zero.
         }catch(Exception e){if(g.Started)player.Pause();job=null;FinishAbandoned(g,e);}
     }
-    public void Tick(float dt,Vec3 origin)
+    public void Tick(float dt,Vec3 origin)=>Tick(dt,origin,null);
+    public void Tick(float dt,Vec3 origin,Action? beforeDraw)
     {
         PollGeneration();
         if(pose.Active is { } active&&(!ReferenceEquals(player.Clip,active.Clip)||!player.Playing)){if(ReferenceEquals(player.Clip,active.Clip)&&player.CompletedNaturally)pose.ConfirmFinished(active);else pose.StopActive(active);}
         var next=pose.Poll(localMotionReserved||job!=null||player.Playing);if(pose.TakePlaybackInterrupted())player.Pause();
         if(next!=null){player.Loop=false;player.Play(next.Clip);if(!pose.ConfirmStarted(next))player.Pause();}
-        player.Update(dt);avatar.Apply(player.Current);avatar.Draw(origin,player.Travel);
+        player.Update(dt);avatar.Apply(player.Current);beforeDraw?.Invoke();avatar.Draw(origin,player.Travel);
         if(pose.Active is { } completed&&ReferenceEquals(player.Clip,completed.Clip)&&player.CompletedNaturally)pose.ConfirmFinished(completed);
         pose.Publish((seq,t)=>avatar.CaptureFrame(seq,t,player.Travel),localMotionReserved||job!=null||player.Playing);
     }

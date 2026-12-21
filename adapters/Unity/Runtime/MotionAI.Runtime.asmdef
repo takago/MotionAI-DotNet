@@ -1,7 +1,7 @@
 {
   "name": "MotionAI.Runtime",
   "rootNamespace": "MotionAI",
-  "references": [],
+  "references": ["Unity.TextMeshPro"],
   "autoReferenced": true,
   "overrideReferences": true,
   "precompiledReferences": [

@@ -35,5 +35,10 @@
   },
   "speechMotion": {
     "frequency": "normal"
+  },
+  "performance": {
+    "motion": { "frequency": "normal" },
+    "expression": { "frequency": "normal" },
+    "emotionText": { "frequency": "low" }
   }
 }

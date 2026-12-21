@@ -47,6 +47,7 @@ m=new FakeMotion{Busy=true,Playing=true};a=new FakeAnalyzer();var settings=new S
     settings.Frequency="off";c.Observe(Snap(1,"ありがとう．",true));m.Busy=m.Playing=false;c.Tick();Need(m.SpeechCalls==0,"off played queued gesture");
     c.Observe(Snap(2,"こんにちは！",true));c.Tick();Need(a.Calls==1,"off contacted LLM");
 }
+PerformanceTests.Run();
 Console.WriteLine("SpeechMotionSmoke PASS");
 
 sealed class FakeAnalyzer:ISpeechMotionAnalyzer

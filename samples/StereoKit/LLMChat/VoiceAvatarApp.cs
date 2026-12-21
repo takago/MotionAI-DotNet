@@ -19,7 +19,12 @@ public static int Run(string vrmPath,string configPath,string microphone,bool xr
 try{
     var uiFont=new StereoKitUiFont();
     var model=new VrmAvatar(vrmPath);
+    var performanceView=new StereoKitPerformanceView(model,uiFont,vrmPath,settings.Llm.Enabled&&settings.Performance.Resolve(settings.SpeechMotion).Expression!="off");
     using var motion=new StereoKitAvatarMotion(model,settings.Motion);
+    // Use the same frame timeline and world-space renderer as analyzed emotion text.
+    var testFrame = new EmotionTextFrame("やっほー！",1f,0f,1.2f,1f,.68f,.25f);
+    bool textTestActive = false;
+    string textTestStatus = "";
     var view=AvatarViewSettings.Load(configPath,true,out string viewStatus);
     var originalLight=Renderer.SkyLight;float baseYaw=model.YawDegrees;
     var viewPanel=new global::StereoKit.Pose(new Vec3(-.45f,androidFloor?1.52f:.12f,-.9f),Quat.Identity);
@@ -53,8 +58,8 @@ try{
     ApplyView();
     UChatEngine? chat=null;AvatarSession? avatar=null;StereoKitUChatAudio? audio=null;Task? connection=null;
     string text="",error="";var origin=new Vec3(0,(androidFloor?1.4f:0)-view.Height,-view.Distance);var panel=new global::StereoKit.Pose(new Vec3(.45f,androidFloor?1.52f:.12f,-.9f),Quat.Identity);
-    void Stop(){audio?.Dispose();audio=null;avatar?.Dispose();avatar=null;chat?.Dispose();chat=null;if(connection!=null)_=connection.ContinueWith(t=>{_=t.Exception;},TaskScheduler.Default);connection=null;motion.Stop();}
-    void Start(){Stop();error="";if(canRecord?.Invoke()==false){error="Microphone permission required; restart after granting permission";return;}chat=new UChatEngine(settings.Chat);avatar=new AvatarSession(chat,motion,settings);connection=avatar.ConnectAsync();}
+    void Stop(){textTestActive=false;textTestStatus="";audio?.Dispose();audio=null;avatar?.Dispose();avatar=null;chat?.Dispose();chat=null;if(connection!=null)_=connection.ContinueWith(t=>{_=t.Exception;},TaskScheduler.Default);connection=null;motion.Stop();}
+    void Start(){Stop();error="";if(canRecord?.Invoke()==false){error="Microphone permission required; restart after granting permission";return;}chat=new UChatEngine(settings.Chat);avatar=new AvatarSession(chat,motion,settings,performanceView.Expressions,performanceView.SupportsText);connection=avatar.ConnectAsync();}
     int seenPause=pauseRevision?.Invoke()??0;
     var clock=Stopwatch.StartNew();double last=clock.Elapsed.TotalSeconds;
     try{SK.Run(()=>{
@@ -65,10 +70,18 @@ try{
         double now=clock.Elapsed.TotalSeconds;float dt=(float)Math.Clamp(now-last,0,.1);last=now;
         try{if(connection?.IsCompleted==true){connection.GetAwaiter().GetResult();connection=null;audio=new StereoKitUChatAudio(chat!);if(canRecord?.Invoke()==false)throw new UnauthorizedAccessException();audio.Start(microphone);}avatar?.Tick();audio?.Tick(origin+new Vec3(0,1.5f,0));if(audio!=null&&chat?.Connected!=true){Stop();error="Disconnected; connect again";}}catch(Exception e){Stop();error=e.GetType().Name;}
         DrawGrid(origin);
-        motion.Tick(dt,origin);
+        motion.Tick(dt,origin,()=>performanceView.ApplyExpressions(avatar?.ExpressionWeights,chat?.Audio.Level??0));
+        performanceView.Draw(textTestActive ? testFrame : avatar?.EmotionText,origin,motion.Travel);
+        if(textTestActive)textTestStatus=performanceView.TextDrawStatus;
         UI.WindowBegin("LLMChat",ref panel,new Vec2(.4f,0));UI.Label(uiFont.Available?"音声対話 / Voice chat":"Voice chat (Japanese font unavailable)");UI.Label(chat?.Status??"Disconnected");UI.Label(avatar?.MotionStatus??motion.Status);
         if(UI.Button(chat==null?"Connect":"Disconnect")){if(chat==null)Start();else Stop();}
         if(chat!=null){if(UI.Button(chat.MicMuted?"Unmute microphone":"Mute microphone"))chat.MicMuted=!chat.MicMuted;if(UI.Button("Interrupt response"))chat.Interrupt();UI.Input("Message",ref text);if(UI.Button("Send")&&chat.SendText(text))text="";UI.Text("You: "+chat.UserText,TextAlign.TopLeft);UI.Text("Avatar: "+chat.AssistantText,TextAlign.TopLeft);}
+        if(UI.Button(textTestActive?"Hide test emotion text":"Test emotion text")){
+            textTestActive=!textTestActive;
+            textTestStatus=textTestActive?"Text test: waiting for draw":"";
+            Console.WriteLine("[MotionAI] emotion text test "+(textTestActive?"ON":"OFF"));
+        }
+        if(textTestStatus.Length>0)UI.Label(textTestStatus);
         if(UI.Button(showView?"Hide view settings":"View settings"))showView=!showView;
         if(error.Length>0)UI.Label(error);if(UI.Button("Quit"))SK.Quit();UI.WindowEnd();
         if(showView){

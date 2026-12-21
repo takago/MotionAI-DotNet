@@ -7,6 +7,7 @@ public sealed class StereoKitUiFont
 {
     readonly Font? font;
     readonly TextStyle style;
+    public TextStyle WorldStyle {get;}
     public bool Available=>font!=null;
     public StereoKitUiFont()
     {
@@ -32,7 +33,7 @@ public sealed class StereoKitUiFont
                 string full=Path.GetFullPath(path);if(!File.Exists(full))continue;
                 var candidate=Font.FromFile(full);if(candidate==null)continue;
                 var candidateStyle=Text.MakeStyle(candidate,UI.TextStyle.CharHeight,Color.White);
-                font=candidate;style=candidateStyle;Console.WriteLine("[MotionAI] UI font: "+full);return;
+                WorldStyle=Text.MakeStyle(candidate,.055f,Color.White);font=candidate;style=candidateStyle;Console.WriteLine("[MotionAI] UI font: "+full);return;
             }catch(Exception e){Console.Error.WriteLine("[MotionAI] UI font load failed: "+e.GetType().Name);}
         }
         Console.Error.WriteLine("[MotionAI] Japanese font unavailable; set MOTIONAI_FONT to a Japanese TTF/OTF/TTC. Linux: install fonts-noto-cjk or fonts-ipafont-gothic.");
