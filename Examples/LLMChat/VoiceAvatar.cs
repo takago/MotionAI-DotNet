@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using MotionAI;
 using MotionAI.DotNet.Avatar;
+using MotionAI.DotNet.UChat;
 
 [RequireComponent(typeof(UnityVoiceAvatar))]
 public sealed class VoiceAvatar : MonoBehaviour
@@ -23,6 +24,7 @@ public sealed class VoiceAvatar : MonoBehaviour
     static readonly int[] GridSizes={10,20,40};
     static readonly string[] GridSizeLabels={"10 m","20 m","40 m"};
     UnityVoiceAvatar avatar;
+    static readonly string[] AudioModes={"Settings file","AEC full duplex","Half duplex","Full duplex (AEC off)"};
     AvatarViewSettings view;
     string configPath,viewStatus="";
     Vector3 viewOrigin;
@@ -232,6 +234,12 @@ public sealed class VoiceAvatar : MonoBehaviour
     {
         GUILayout.BeginArea(new Rect(12,12,380,Screen.height-24),GUI.skin.box);
         GUILayout.Label("LLMChat / uChatEngine");GUILayout.Label(avatar.Status+" / "+avatar.MotionStatus);
+        bool audioGui=GUI.enabled;GUI.enabled=audioGui&&!avatar.Running;
+        int selectedMode=GUILayout.SelectionGrid(avatar.AudioModeOverride.HasValue?(int)avatar.AudioModeOverride.Value+1:0,AudioModes,2);
+        avatar.AudioModeOverride=selectedMode==0?(UChatAudioMode?)null:(UChatAudioMode)(selectedMode-1);
+        GUI.enabled=audioGui;
+        if(!string.IsNullOrEmpty(avatar.AudioDiagnostics))GUILayout.Label(avatar.AudioDiagnostics);
+        if(avatar.CanRecalibrateAudio&&GUILayout.Button("Recalibrate audio")){if(!avatar.RecalibrateAudio())Debug.Log("Wait until the conversation is idle");}
         if(GUILayout.Button(avatar.Running?"Disconnect":"Connect")){if(avatar.Running)avatar.StopChat();else _=avatar.StartChatAsync();}
         avatar.Muted=GUILayout.Toggle(avatar.Muted,"Mute microphone");
         if(GUILayout.Button("Interrupt response"))avatar.Interrupt();

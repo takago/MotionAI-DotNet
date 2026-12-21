@@ -47,6 +47,7 @@ namespace MotionAI
             TextTestActive = false; textTestView?.Dispose(); textTestView = null; TextTestStatus = "";
         }
         CancellationTokenSource life;
+        bool connectionReady;
         MotionPlayer player;
         SharedPoseSession pose;
         public string Status {get;private set;}="Stopped";
@@ -54,6 +55,10 @@ namespace MotionAI
         public string AssistantText=>chat?.AssistantText??"";
         public string MotionStatus=>avatar?.MotionStatus??"";
         public bool Running=>life!=null;
+        public UChatAudioMode? AudioModeOverride {get;set;}
+        public bool CanRecalibrateAudio=>audio!=null&&chat!=null&&chat.AudioProcessing.Mode==UChatAudioMode.AecFullDuplex&&!chat.AudioProcessing.CalibrationActive;
+        public bool RecalibrateAudio()=>audio?.Recalibrate()==true;
+        public string AudioDiagnostics=>chat?.AudioProcessing.Status??"";
         public bool Muted {get=>chat?.MicMuted??false;set{if(chat!=null)chat.MicMuted=value;}}
         public bool SendText(string text)=>chat?.SendText(text)==true;
         public void Interrupt()=>chat?.Interrupt();
@@ -61,7 +66,7 @@ namespace MotionAI
         {
             if(Running)return;ClearTextTest();var c=new CancellationTokenSource();life=c;var token=c.Token;Status="Connecting";
             try{
-                string path=UnifiedConnection.ChatPath(settingsPath);using var f=File.OpenRead(path);var settings=AvatarSettings.Read(f);
+                string path=UnifiedConnection.ChatPath(settingsPath);using var f=File.OpenRead(path);var settings=AvatarSettings.Read(f);if(AudioModeOverride.HasValue)settings.Chat.AudioMode=AudioModeOverride.Value;
                 player=GetComponent<MotionPlayer>();pose=GetComponent<SharedPoseSession>();
                 if(!player.Rig.Calibrated)player.Rig.CaptureTPose();
                 var m=settings.Motion;player.SetStudioConnection(m.BaseUrl,m.ApiKey,m.AllowInsecureRemoteHttp,!m.SkipTlsVerification);player.generationModel=m.GenerationModel;player.recognitionModel=m.RecognitionModel;player.inputLanguage=m.Language;player.outputLanguage=m.OutputLanguage;player.useSse=m.Stream;player.progressivePlayback=m.Stream;player.movement=MovementMode.RootMotion;
@@ -69,11 +74,13 @@ namespace MotionAI
                 var policy=settings.Performance.Resolve();
                 performance=new UnityPerformanceView(gameObject,mouthMesh,mouthBlendShape,settings.Llm.Enabled&&policy.Expression!="off",settings.Llm.Enabled&&policy.EmotionText!="off");
                 chat=new UChatEngine(settings.Chat,(uri,key,skip,ct)=>EngineWebSocket.ConnectAsync(uri,key,!skip,ct));avatar=new AvatarSession(chat,new UnityAvatarMotion(player,pose),settings,performance.Expressions,performance.SupportsText);
-                await avatar.ConnectAsync();token.ThrowIfCancellationRequested();
-                audio=new UnityUChatAudio(chat,GetComponent<AudioSource>());await audio.StartAsync(token);token.ThrowIfCancellationRequested();Status="Ready";
+                audio=new UnityUChatAudio(chat,GetComponent<AudioSource>());await audio.StartAsync(token);token.ThrowIfCancellationRequested();
+                Status="Audio calibration";
+                while(chat.AudioProcessing.CalibrationActive){await Task.Delay(30,token);token.ThrowIfCancellationRequested();}
+                Status="Connecting";await avatar.ConnectAsync();token.ThrowIfCancellationRequested();connectionReady=true;Status="Ready";
             }catch(Exception e){if(ReferenceEquals(life,c)){StopChat();Status=e.GetType().Name;Debug.LogWarning("VoiceAvatar: "+Status);}}
         }
-        void Update(){if(!Running)return;try{avatar?.Tick();audio?.Tick();if(audio!=null&&chat!=null){Status=chat.Status;if(!chat.Connected){StopChat();Status="Disconnected; start again";return;}}}catch(Exception e){StopChat();Status=e.GetType().Name;}}
+        void Update(){if(!Running)return;try{audio?.Tick();if(connectionReady)avatar?.Tick();if(connectionReady&&audio!=null&&chat!=null){Status=chat.AudioProcessing.CalibrationActive?"Audio calibration":chat.Status;if(!chat.Connected){StopChat();Status="Disconnected; start again";return;}}}catch(Exception e){StopChat();Status=e.GetType().Name;}}
         void LateUpdate()
         {
             var frame = TextTestActive ? testFrame : null;
@@ -87,7 +94,7 @@ namespace MotionAI
                 TextTestStatus = target == null ? "Text test: no view" : target.TextDrawStatus;
             }
         }
-        public void StopChat(){ClearTextTest();var old=life;life=null;old?.Cancel();audio?.Dispose();audio=null;performance?.Dispose();performance=null;avatar?.Dispose();avatar=null;chat?.Dispose();chat=null;if(pose!=null)pose.Disconnect();if(player!=null)player.Stop();old?.Dispose();Status="Stopped";}
+        public void StopChat(){ClearTextTest();var old=life;life=null;connectionReady=false;old?.Cancel();audio?.Dispose();audio=null;performance?.Dispose();performance=null;avatar?.Dispose();avatar=null;chat?.Dispose();chat=null;if(pose!=null)pose.Disconnect();if(player!=null)player.Stop();old?.Dispose();Status="Stopped";}
         void OnDisable()=>StopChat();
     }
 }

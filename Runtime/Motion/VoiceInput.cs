@@ -33,6 +33,7 @@ namespace MotionAI
         readonly MotionAI.DotNet.VoicePcmEncoder inner;
         public VoicePcmEncoder(int sourceRate,int channels):this(sourceRate,channels,Rate){}
         public VoicePcmEncoder(int sourceRate,int channels,int targetRate){inner=new MotionAI.DotNet.VoicePcmEncoder(sourceRate,channels,targetRate);}
+        public int PendingSamples=>inner.PendingSamples;
         public void Feed(float[] data,Action<byte[]> emit)=>inner.Feed(data,emit);
         public static byte[] Wav(byte[] pcm)=>MotionAI.DotNet.VoicePcmEncoder.Wav(pcm);
     }
@@ -109,17 +110,19 @@ namespace MotionAI
         }
         internal static int AvailableSamples(int read,int write,int length,int safety)
         {return Math.Max(0,(write-read+length)%length-safety);}
-        public void Poll(Action<byte[]> emit)
+        public void Poll(Action<byte[]> emit,Action<long> beginCapture=null)
         {
             if(!Microphone.IsRecording(device))throw new IOException("Microphone stopped unexpectedly");
             double now=clock.Elapsed.TotalSeconds;double gap=now-lastPoll;
             if(gap>=clip.samples/(double)clip.frequency-.5)throw new IOException("Microphone buffer overrun (Editor paused or stalled for "+gap.ToString("F2")+" s)");lastPoll=now;
-            int next=Microphone.GetPosition(device);if(next<0||next>=clip.samples)throw new IOException("Invalid microphone position");
+            int next=Microphone.GetPosition(device);long captureTime=beginCapture==null?0:MotionAI.DotNet.UChat.UChatAudioProcessor.NowSamples;if(next<0||next>=clip.samples)throw new IOException("Invalid microphone position");
             int advanced=(next-writePosition+clip.samples)%clip.samples;
             if(advanced>(now-lastAdvance+.75)*clip.frequency)throw new IOException("Microphone write position jumped: "+writePosition+" -> "+next+" ("+advanced+" samples in "+(now-lastAdvance).ToString("F2")+" s). Check microphone device / Editor pause.");
             if(advanced>0){writePosition=next;lastAdvance=now;}else if(now-lastAdvance>2)throw new IOException("Microphone write position stopped: "+(device??"System default")+". Check Unity Audio, Play Mode pause/focus and device permissions.");
             int count=AvailableSamples(position,writePosition,clip.samples,safetySamples);
             Level*=(float)Math.Exp(-gap/.25);if(count==0)return;
+            // Capture timestamps include the 40 ms safety margin and the encoder carry.
+            beginCapture?.Invoke(captureTime-(long)(count+safetySamples)*targetRate/clip.frequency-encoder.PendingSamples);
             capturedSamples+=count;float peak=0;double energy=0;int valid=0;
             while(count>0){int n=Math.Min(count,Math.Min(2048,clip.samples-position));var block=new float[n*clip.channels];if(!clip.GetData(block,position))throw new IOException("Could not read microphone samples");foreach(float v in block)if(!float.IsNaN(v)&&!float.IsInfinity(v)){peak=Math.Max(peak,Math.Abs(v));energy+=(double)v*v;valid++;}encoder.Feed(block,emit);position=(position+n)%clip.samples;count-=n;}
             rms=valid>0?(float)Math.Sqrt(energy/valid):0;peakEver=Math.Max(peakEver,peak);Level=Math.Max(peak,Level);
