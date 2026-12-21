@@ -35,8 +35,8 @@ public sealed class VoiceAvatarStudio : EditorWindow
     static Animator SelectedAnimator(GameObject go) => go == null ? null : go.GetComponentInParent<Animator>(true);
     static bool Editable => !EditorApplication.isPlayingOrWillChangePlaymode && PrefabStageUtility.GetCurrentPrefabStage() == null;
 
-    [MenuItem("Window/MotionAI/VoiceAvatar Studio")]
-    public static void Open() => GetWindow<VoiceAvatarStudio>("VoiceAvatar Studio");
+    [MenuItem("Window/MotionAI/Avatar Studio", false, 30)]
+    public static void Open() => GetWindow<VoiceAvatarStudio>("Avatar Studio");
     void OnEnable()
     {
         minSize = new Vector2(390, 530);
@@ -290,7 +290,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
         FindTarget();
         using (new EditorGUILayout.HorizontalScope())
         {
-            GUILayout.Label("VoiceAvatar Studio", EditorStyles.boldLabel); GUILayout.FlexibleSpace();
+            GUILayout.Label("Avatar Studio", EditorStyles.boldLabel); GUILayout.FlexibleSpace();
             if (GUILayout.Button(japanese ? "EN" : "日本語", EditorStyles.miniButton, GUILayout.Width(55))) { japanese = !japanese; EditorPrefs.SetBool(Pref("japanese"), japanese); }
         }
         scroll = EditorGUILayout.BeginScrollView(scroll);

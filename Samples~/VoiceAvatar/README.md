@@ -3,9 +3,9 @@
 Import the SDK sample, configure `UnityVoiceAvatar.settingsPath` or the `AVATAR_CONFIG` environment variable, and attach `VoiceAvatar` to a calibrated Humanoid. See the root repository `docs/VOICEAVATAR.md` for CLI project generation, optional UniVRM, configuration and testing. Requires a Realtime API and VRM-Motion-Engine. Use a headset or half duplex; there is no AEC.
 
 <!-- voiceavatar-studio -->
-## VoiceAvatar Studio (Unity Editor)
+## Avatar Studio (Unity Editor)
 
-Import the **VoiceAvatar** sample from Package Manager. Install UniVRM 1.0/UniGLTF and import a VRM before creating a scene. Open **Window > MotionAI > VoiceAvatar Studio**.
+Import the **Avatar Studio** sample from Package Manager. Install UniVRM 1.0/UniGLTF and import a VRM before creating a scene. Open **Window > MotionAI > Avatar Studio**.
 
 1. Choose your existing `avatar.json` outside `Assets` and Git. The optional `AVATAR_CONFIG` environment variable takes precedence. The Studio stores only the path, not the credentials. The file check does not contact either server.
 2. Click **Create with Milo** (if imported) or select an imported VRM/Prefab with a valid root Humanoid Animator and click **Create with selected model**. Confirm the T-pose for custom models and choose a new `.unity` file. Current scene changes prompt for saving; existing scene files are not overwritten. The new scene includes camera, light, AudioListener and the sample UI.

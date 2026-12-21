@@ -1,14 +1,14 @@
-# Unity Full Demo
+# Unity Motion Tester
 
 [English](README.md) · [外部プロジェクトへの謝辞とライセンス](THIRD-PARTY-NOTICES.md)
 
-Package ManagerのMotionAI SDK for Unityから任意のサンプル **Full Demo** をImportし，**Window > MotionAI > MotionAI Unity Demo** を開きます．SDK本体とQuick Startは，このデモやUniVRMを導入しなくても利用できます．
+Package ManagerのMotionAI SDK for Unityから任意のサンプル **Motion Tester** をImportし，**Window > MotionAI > Motion Tester** を開きます．SDK本体とQuick Startは，このデモやUniVRMを導入しなくても利用できます．
 
 ## Milo：VRM 1.0デモ
 
 1. Unity 6のプロジェクトに[UniVRMのVRM 1.0対応版](https://vrm.dev/univrm1/install/)を導入します．現行版では同じ公式リリースの `com.vrmc.gltf` と `com.vrmc.vrm` を使用します．[公式リリース](https://github.com/vrm-c/UniVRM/releases)を参照してください．glTFastなど，同じ拡張子を扱うインポーターを重複導入しないでください．
-2. Full DemoをImportします．UniVRM導入前にImportしていた場合は，Import先の `Models/milo.vrm` を再インポートし，Consoleでエラーがないことを確認します．
-3. 通常のシーンをEdit Modeで開き，MotionAI Unity Demoの **Miloを配置（VRM 1.0）** を押します．インポートされたPrefabを配置し，既存のMotionPlayer/HumanoidRigを設定してMiloのTポーズを記録します．シーンを保存してください．
+2. Motion TesterをImportします．UniVRM導入前にImportしていた場合は，Import先の `Models/milo.vrm` を再インポートし，Consoleでエラーがないことを確認します．
+3. 通常のシーンをEdit Modeで開き，Motion Testerの **Miloを配置（VRM 1.0）** を押します．インポートされたPrefabを配置し，既存のMotionPlayer/HumanoidRigを設定してMiloのTポーズを記録します．シーンを保存してください．
 4. Play Modeを開始し，ファイル画面で **サンプル動作を読み込む（オフライン）** と **再生** を押します．この確認にはEngineとの接続は不要です．生成・自律行動には従来どおりEngine接続を設定します．
 5. モデルが見えない場合はHierarchyでMiloを選択し，SceneビューでFキーを押して表示範囲を合わせます．Gameビュー用カメラと照明は必要に応じて配置してください．既存シーンのカメラ・照明は自動変更しません．
 
