@@ -11,7 +11,7 @@ namespace MotionAI
     [RequireComponent(typeof(MotionPlayer),typeof(SharedPoseSession),typeof(AudioSource))]
     public sealed class UnityVoiceAvatar : MonoBehaviour
     {
-        public string settingsPath="avatar.json";
+        public string settingsPath="settings.json";
         public SkinnedMeshRenderer mouthMesh;
         public int mouthBlendShape=-1;
         UChatEngine chat;
@@ -32,7 +32,7 @@ namespace MotionAI
         {
             if(Running)return;var c=new CancellationTokenSource();life=c;Status="Connecting";
             try{
-                string path=Environment.GetEnvironmentVariable("AVATAR_CONFIG")??settingsPath;using var f=File.OpenRead(path);var settings=AvatarSettings.Read(f);
+                string path=UnifiedConnection.ChatPath(settingsPath);using var f=File.OpenRead(path);var settings=AvatarSettings.Read(f);
                 player=GetComponent<MotionPlayer>();pose=GetComponent<SharedPoseSession>();
                 if(!player.Rig.Calibrated)player.Rig.CaptureTPose();
                 var m=settings.Motion;player.SetStudioConnection(m.BaseUrl,m.ApiKey,m.AllowInsecureRemoteHttp,!m.SkipTlsVerification);player.generationModel=m.GenerationModel;player.recognitionModel=m.RecognitionModel;player.inputLanguage=m.Language;player.outputLanguage=m.OutputLanguage;player.useSse=m.Stream;player.progressivePlayback=m.Stream;player.movement=MovementMode.RootMotion;

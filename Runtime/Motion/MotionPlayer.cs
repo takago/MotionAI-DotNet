@@ -62,8 +62,16 @@ namespace MotionAI
         public MotionApiClient CreateClient()
         {
             if(HasStudioConnection)return new MotionApiClient(studioUrl,studioKey??Environment.GetEnvironmentVariable("MOTION_API_KEY")){AllowInsecureRemoteHttp=studioLan,VerifyTlsCertificate=studioVerify};
+            MotionAI.DotNet.EngineConnectionSettings common=null;
+            if(!useStandaloneConnectionOverride)common=UnifiedConnection.ReadMotion();
+            else { try{common=UnifiedConnection.ReadMotion();}catch(System.IO.IOException){}catch(FormatException){}catch(ArgumentException){} }
+            if(!useStandaloneConnectionOverride&&common!=null)
+                return new MotionApiClient(common.BaseUrl,apiKey??common.ApiKey){AllowInsecureRemoteHttp=common.AllowInsecureRemoteHttp,VerifyTlsCertificate=!common.SkipTlsVerification};
             var shared=useStandaloneConnectionOverride?null:MotionConnectionSettings.Load();
-            return new MotionApiClient(shared!=null?shared.baseUrl:baseUrl,apiKey??Environment.GetEnvironmentVariable("MOTION_API_KEY")){AllowInsecureRemoteHttp=shared!=null?shared.allowTrustedLanHttp:allowTrustedLanHttp,VerifyTlsCertificate=shared!=null?shared.verifyTlsCertificate:verifyTlsCertificate};
+            var endpoint=shared!=null?shared.baseUrl:baseUrl;
+            // A per-scene URL must not receive credentials saved for a different endpoint.
+            var commonKey=common!=null&&MotionApiClient.NormalizeBaseUrl(endpoint)==MotionApiClient.NormalizeBaseUrl(common.BaseUrl)?common.ApiKey:null;
+            return new MotionApiClient(endpoint,apiKey??commonKey??Environment.GetEnvironmentVariable("MOTION_API_KEY")){AllowInsecureRemoteHttp=shared!=null?shared.allowTrustedLanHttp:allowTrustedLanHttp,VerifyTlsCertificate=shared!=null?shared.verifyTlsCertificate:verifyTlsCertificate};
         }
         void Awake(){Rig=GetComponent<HumanoidRig>();}
         void Check(){if(Rig==null)Rig=GetComponent<HumanoidRig>();if(!Rig.Calibrated)throw new InvalidOperationException("Capture target T-pose in HumanoidRig before playback");}

@@ -9,6 +9,8 @@
   ],
   "overrideReferences": true,
   "precompiledReferences": [
-    "Newtonsoft.Json.dll"
+    "Newtonsoft.Json.dll",
+    "MotionAI.DotNet.dll",
+    "System.Text.Json.dll"
   ]
 }

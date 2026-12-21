@@ -1,12 +1,18 @@
 # MotionAI SDK for Unity
 
-In Unity 6 Package Manager install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.4`, then open Window > MotionAI > Getting Started. Install UniVRM 1.0 / UniGLTF and import the desired sample. Getting Started accepts defaults for new scenes and a shared session key; the scene URL is saved but the masked key is process-only.
+Install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.5` in Unity 6 Package Manager and install UniVRM 1.0 / UniGLTF. All examples and tools are installed automatically.
 
-- SimpleMotion: single and continuous five-second generation. Create the scene, configure URL and session API key in MotionPlayer Inspector, then enter Play Mode.
-- VoiceMotion: spoken motion commands. Create the scene, Play and Start listening.
-- LLMChat: realtime conversation. Configure private `avatar.json`, Play and Connect. Includes optional LLMChatStudio.
-- Motion Tester: integrated testing including offline VRMA playback.
+Open **Window > MotionAI > Settings** and choose or create a private `settings.json` outside the Unity project. The Motion Engine tab edits `motion`; Realtime Chat edits `chat`. API keys are masked, saved only in the private file, not in Assets or EditorPrefs. The Realtime profile specifies LLM/STT/TTS on the Gateway. Motion Engine offers a `/v1/models` test; Chat validation is local only.
 
-Back up old samples with their `.meta` files outside Assets; never commit actual keys. The SDK works without samples.
+- VRM Models: register imported VRM / Humanoid prefabs.
+- SimpleMotion: single / continuous five-second generation.
+- VoiceMotion: spoken motion commands; Play and Start listening.
+- LLMChat: realtime conversation; Play and Connect.
+- Motion Tester: integrated testing, including offline playback. Loads the common configuration when opened.
+- LLMChatStudio: create a scene or attach to an existing Humanoid; use Game view for conversation.
+
+Choose a model and folder before creating a scene. Default: `Assets/MotionAI/Scenes`; the exact unique filename is displayed and selected after saving. Existing scenes are never overwritten. Milo is extracted once from the built-in package to `Assets/MotionAI/Models/MotionAI-Milo.vrm` and imported by UniVRM.
+
+For a built player, set `MOTIONAI_SETTINGS` to an external file or provide `settings.json` in the working directory. Explicit environment overrides remain supported. Do not commit credentials. No sample import is necessary.
 
 See [root README](https://github.com/takago/MotionAI-DotNet), [API](Documentation~/API.md), [user guide](Documentation~/USER-GUIDE.md), [architecture](Documentation~/ARCHITECTURE.md), [limitations](Documentation~/LIMITATIONS.md) and [troubleshooting](Documentation~/TROUBLESHOOTING.md).

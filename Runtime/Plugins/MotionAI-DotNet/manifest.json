@@ -1,10 +1,10 @@
 {
-  "core_commit": "eb8bb2ec90523fac246ff522ca2ea6ec972c5fa5",
-  "core_source_sha256": "ba953ee9a1b7a729613a840a0a84c75d9f8be17110f72641ffc8a11a508acb07",
+  "core_commit": "c55cbb41f1c87f2d3cd4c7f3d5b507eb05ef2ea1",
+  "core_source_sha256": "b2395bbb40428a3d6f388d756f25a1236582a760258bf326e64e4cd211346510",
   "target": "netstandard2.1",
   "dlls": {
     "Microsoft.Bcl.AsyncInterfaces.dll": "6e94e2df42383aa440637d74cbe76dd607178f3663ffc1ea22a1a2e7d2171a75",
-    "MotionAI.DotNet.dll": "6764edadaf7968bd7e2658f0bb6a8e4221ca48f95d792cba94e74238c2c85f53",
+    "MotionAI.DotNet.dll": "049544d3b933fd035ec0826327167b3ea5012a356358be3454ff8d7905c3d40e",
     "System.IO.Pipelines.dll": "103598b3f0fc92a78ae6cf7a876ff9ce00b787222d2312f4c25ad1324796736c",
     "System.Runtime.CompilerServices.Unsafe.dll": "fd67abc4c4af10affbcd42fd68a2a7bc361b26714afe6965d4d0d139459d8297",
     "System.Text.Encodings.Web.dll": "91d9cafceded3c65d998819105a6b46ca6696ad665cfa54ce7db901950687568",

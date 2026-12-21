@@ -1,0 +1,13 @@
+{
+  "name": "MotionAI.Examples.Runtime",
+  "references": [
+    "MotionAI.Runtime"
+  ],
+  "autoReferenced": true,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "MotionAI.DotNet.dll",
+    "System.Text.Json.dll",
+    "Newtonsoft.Json.dll"
+  ]
+}

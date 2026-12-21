@@ -1,12 +1,18 @@
 # MotionAI SDK for Unity
 
-Unity 6のPackage Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.4` を追加し，Window > MotionAI > Getting Startedを開きます．UniVRM 1.0 / UniGLTFを導入し，必要なサンプルをImportしてください．Getting Startedで新規シーン用URLと共通セッションキーを指定できます．InspectorのURLはシーンに保存されますが，キーはEditorプロセス内だけで保持します．
+Unity 6のPackage Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.5` を追加し，UniVRM 1.0 / UniGLTFを導入します．全サンプルとツールは標準収録され，Importは不要です．
 
-- SimpleMotion：単発・連続5秒の生成．対応するシーンを作成し，MotionPlayerのInspectorでURLとAPIキーを設定してPlay．
-- VoiceMotion：音声指示．シーンを作成しPlay後にStart listening．
-- LLMChat：Realtime APIによる対話．`avatar.json`を設定し，Play後にConnect．任意のLLMChatStudioを含みます．
-- Motion Tester：オフライン再生とAI機能の総合試験．
+**Window > MotionAI > Settings**でUnityプロジェクト外の非公開`settings.json`を選択または作成します．Motion EngineとRealtime Chatの2タブで設定します．APIキーはマスク表示し，非公開ファイルだけに保存します．LLM・STT・TTSはGatewayのRealtimeプロファイルに任せます．Motion Engineは`/v1/models`による接続テスト，Realtime Chatは通信なしの設定確認ができます．
 
-旧サンプルは`.meta`ごとAssets外に退避し，実際の接続情報をGitに含めないでください．SDK本体はサンプルなしでも使えます．
+- VRM Models：インポート済みVRM・Humanoid Prefabを登録．
+- SimpleMotion：単発・連続5秒の生成．
+- VoiceMotion：音声指示．Play後にStart listening．
+- LLMChat：Realtime対話．Play後にConnect．
+- Motion Tester：オフライン再生を含む総合試験．起動時に共通設定を読み込む．
+- LLMChatStudio：新規シーン作成と既存Humanoidへの組み込み．対話操作はGameビューで行う．
+
+シーン作成前にモデル・保存先を選択します．標準は`Assets/MotionAI/Scenes`で，作成したファイルのパスを表示しProjectで選択します．既存シーンは上書きしません．Miloは初回使用時に`Assets/MotionAI/Models/MotionAI-Milo.vrm`へ展開し，UniVRMでインポートします．
+
+ビルドしたアプリでは`MOTIONAI_SETTINGS`で外部ファイルを指定するか，作業ディレクトリの`settings.json`を使用します．環境変数による上書きも有効です．APIキーをGitやAssetsに含めないでください．
 
 詳細は[ルートREADME](https://github.com/takago/MotionAI-DotNet/blob/main/README.ja.md)，[API](Documentation~/API.ja.md)，[ユーザガイド](Documentation~/USER-GUIDE.ja.md)，[アーキテクチャ](Documentation~/ARCHITECTURE.ja.md)，[制限](Documentation~/LIMITATIONS.ja.md)，[トラブルシューティング](Documentation~/TROUBLESHOOTING.ja.md) を参照してください．

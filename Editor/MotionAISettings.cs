@@ -1,0 +1,194 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEngine;
+using MotionAI.DotNet.Avatar;
+using MotionAI;
+using EngineSettings = MotionAI.DotNet.EngineConnectionSettings;
+
+namespace MotionAI.Editor
+{
+    public sealed class MotionAISettings : EditorWindow
+    {
+        static string ProjectRoot => UnifiedConnection.ProjectRoot;
+        public static string EffectivePath => UnifiedConnection.SettingsPath;
+        public static bool EnvironmentOverride => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MOTIONAI_SETTINGS"));
+        public static void SelectPath(string path) { if(!EnvironmentOverride) EditorPrefs.SetString(UnifiedConnection.PreferenceKey,Path.GetFullPath(path)); }
+        int tab;
+        bool advanced;
+        System.Threading.CancellationTokenSource test;
+        JObject document;
+        string loadedPath, loadedText, status = "";
+        bool changed;
+        Vector2 scroll;
+        bool Ja => Application.systemLanguage == SystemLanguage.Japanese;
+        string T(string en,string ja) => Ja ? ja : en;
+        [MenuItem("Window/MotionAI/Settings", false, 1)]
+        public static void Open() => GetWindow<MotionAISettings>("Settings");
+        void OnEnable() { minSize = new Vector2(420,420); Reload(); }
+        void OnDisable() { test?.Cancel(); document = null; loadedText = null; }
+        // Never persist private values in EditorPrefs, assets or window serialization.
+        static JObject Section(JObject obj,string name) => obj.GetValue(name,StringComparison.OrdinalIgnoreCase) as JObject;
+        static string Value(JObject obj,string name,string fallback="") => (string)obj.GetValue(name,StringComparison.OrdinalIgnoreCase) ?? fallback;
+        void Put(JObject obj,string name,JToken value)
+        {
+            var p = obj.Properties().FirstOrDefault(x=>string.Equals(x.Name,name,StringComparison.OrdinalIgnoreCase));
+            if (p != null) { if (JToken.DeepEquals(p.Value,value)) return; p.Value=value; }
+            else obj[name]=value;
+            changed=true;
+        }
+        void Text(JObject obj,string name,string label,string fallback="",bool secret=false)
+        {
+            var old = Value(obj,name,fallback);
+            var next = secret ? EditorGUILayout.PasswordField(label,old) : EditorGUILayout.TextField(label,old);
+            if (next!=old) Put(obj,name,new JValue(next));
+        }
+        bool Discard() => !changed || EditorUtility.DisplayDialog("Settings",T("Discard unsaved edits?","未保存の変更を破棄しますか？"),T("Discard","破棄"),T("Cancel","キャンセル"));
+        void Reload()
+        {
+            document=null; loadedPath=null; loadedText=null; changed=false;
+            try
+            {
+                loadedPath=EffectivePath;
+                if (!File.Exists(loadedPath)) { status=T("Select or create a private settings.json.","非公開のsettings.jsonを選択または作成してください．");return; }
+                if (new FileInfo(loadedPath).Length>65536) throw new FormatException();
+                loadedText=File.ReadAllText(loadedPath); document=JObject.Parse(loadedText,new JsonLoadSettings{DuplicatePropertyNameHandling=DuplicatePropertyNameHandling.Error});
+                if (Section(document,"motion")==null || Section(document,"chat")==null) throw new FormatException();
+                status=T("Configuration loaded. No network request was made.","設定を読み込みました．ネットワーク通信は行っていません．");
+            }
+            catch(Exception e){document=null;status=T("Cannot load configuration: ","設定を読み込めません：")+e.GetType().Name;}
+        }
+        void Choose()
+        {
+            if (!Discard()) return;
+            var file=EditorUtility.OpenFilePanel("settings.json",ProjectRoot,"json");
+            if (!string.IsNullOrEmpty(file)) { SelectPath(file); Reload(); }
+        }
+        void NewFile()
+        {
+            if (!Discard()) return;
+            var path=EditorUtility.SaveFilePanel(T("Create private settings.json","非公開のsettings.jsonを作成"),Environment.GetFolderPath(Environment.SpecialFolder.Personal),"settings","json");
+            if (string.IsNullOrEmpty(path)) return;
+            if (File.Exists(path)) { status=T("Choose a new file; existing files are not overwritten here.","新しいファイル名を選択してください．");return; }
+            SelectPath(path); loadedPath=EffectivePath; loadedText=null;
+            var p=MotionAI.MotionConnectionSettings.Load();
+            document=new JObject {
+                ["motion"]=new JObject{["baseUrl"]=p!=null?p.baseUrl:"http://127.0.0.1:28003/v1",["apiKey"]="",["language"]="auto",["outputLanguage"]="ja",["stream"]=true},
+                ["chat"]=new JObject{["url"]="wss://localhost:18765/v1/realtime",["model"]="",["apiKey"]="",["voice"]="",["instructions"]="日本語で自然に短く応答してください．",["gatewayExtensions"]=true,["transcriptionLanguage"]="ja"}
+            }; changed=true; status=T("New configuration; edit and save explicitly.","新規設定です．編集してから保存してください．");
+        }
+        byte[] Validate()
+        {
+            var bytes=new UTF8Encoding(false).GetBytes(document.ToString(Newtonsoft.Json.Formatting.Indented)+"\n");
+            try {
+                using(var stream=new MemoryStream(bytes,false)) EngineSettings.Read(stream);
+                if(!string.IsNullOrWhiteSpace(Value(Section(document,"chat"),"model")))
+                    using(var stream=new MemoryStream(bytes,false)) AvatarSettings.Read(stream);
+                return bytes;
+            }
+            catch { Array.Clear(bytes,0,bytes.Length);throw; }
+        }
+        [DllImport("libc",SetLastError=true)] static extern int chmod(string path,uint mode);
+        void Save()
+        {
+            byte[] bytes=null;string temp=null;
+            try
+            {
+                if (document==null || loadedPath!=EffectivePath) throw new InvalidOperationException();
+                var full=Path.GetFullPath(loadedPath);
+                // Do not write credential files into Unity import/build trees.
+                // New or edited files must live outside the project to avoid accidental Git commits.
+                var root=Path.GetFullPath(ProjectRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar;
+                var comparison=Application.platform==RuntimePlatform.WindowsEditor?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal;
+                if (full.StartsWith(root,comparison)) { status=T("Save private settings outside the Unity project. Use an existing external file or Create new.","秘密情報はUnityプロジェクト外に保存してください．外部ファイルを選ぶか，新規作成してください．");return; }
+                if (File.Exists(full) != (loadedText!=null) || (loadedText!=null && File.ReadAllText(full)!=loadedText)) { status=T("File changed externally. Reload before saving.","ファイルが外部で変更されました．再読み込みしてください．");return; }
+                bytes=Validate();
+                if (!EditorUtility.DisplayDialog("Settings",T("Write the selected private JSON file? API keys are stored as plaintext in that file, not in Unity assets.","指定した非公開JSONに保存しますか？APIキーはファイル内に平文で保存されますが，Unityアセットには保存しません．"),T("Save","保存"),T("Cancel","キャンセル"))) return;
+                temp=Path.Combine(Path.GetDirectoryName(full),".motionai-"+Guid.NewGuid().ToString("N")+".tmp");
+                using(var f=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                {
+                    // On Unix set owner-only permission before writing any credentials.
+                    if (Application.platform!=RuntimePlatform.WindowsEditor && chmod(temp,384)!=0) throw new IOException("chmod failed");
+                    f.Write(bytes,0,bytes.Length); f.Flush();
+                }
+                if (File.Exists(full)) File.Replace(temp,full,null); else File.Move(temp,full);
+                temp=null; loadedText=File.ReadAllText(full); changed=false;status=T("Private configuration saved.","非公開設定を保存しました．");
+            }
+            catch(Exception e) {status=T("Could not save configuration: ","設定を保存できません：")+e.GetType().Name;}
+            finally {if(bytes!=null)Array.Clear(bytes,0,bytes.Length);if(temp!=null)try{File.Delete(temp);}catch{}}
+        }
+        void Toggle(JObject obj,string name,string label,bool fallback=false)
+        {
+            var old=(bool?)obj.GetValue(name,StringComparison.OrdinalIgnoreCase)??fallback;
+            var next=EditorGUILayout.ToggleLeft(label,old);if(next!=old)Put(obj,name,new JValue(next));
+        }
+        async void CheckMotion()
+        {
+            var c=new System.Threading.CancellationTokenSource();test=c;
+            byte[] bytes=null;
+            try
+            {
+                bytes=new UTF8Encoding(false).GetBytes(document.ToString(Newtonsoft.Json.Formatting.None));
+                EngineSettings m;using(var f=new MemoryStream(bytes,false))m=EngineSettings.Read(f);
+                var api=new MotionApiClient(m.BaseUrl,m.ApiKey){AllowInsecureRemoteHttp=m.AllowInsecureRemoteHttp,VerifyTlsCertificate=!m.SkipTlsVerification,TimeoutSeconds=15};
+                status=T("Checking /v1/models…","接続を確認中…");Repaint();await api.ModelsAsync(c.Token);
+                status=T("Connection successful (/v1/models).","接続成功（/v1/models）．");
+            }
+            catch(OperationCanceledException){status=T("Canceled.","中止しました．");}
+            catch(Exception e){status=T("Connection failed: ","接続失敗：")+e.GetType().Name;}
+            finally{if(bytes!=null)Array.Clear(bytes,0,bytes.Length);if(test==c)test=null;c.Dispose();if(this!=null)Repaint();}
+        }
+        void OnGUI()
+        {
+            scroll=EditorGUILayout.BeginScrollView(scroll);
+            EditorGUILayout.LabelField("MotionAI Settings",EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(T("One private settings.json for Unity and StereoKit. Realtime profiles select LLM, STT and TTS.","Unity・StereoKit共通の非公開settings.jsonです．LLM・STT・TTSはRealtime側のプロファイルで選択します．"),MessageType.Info);
+            string path;try{path=EffectivePath;}catch{path=T("Invalid path","無効なパス");}
+            EditorGUILayout.LabelField("settings.json",path,EditorStyles.wordWrappedLabel);
+            using(new EditorGUI.DisabledScope(EnvironmentOverride||EditorApplication.isPlayingOrWillChangePlaymode||test!=null))
+            using(new EditorGUILayout.HorizontalScope())
+            {if(GUILayout.Button(T("Select file…","ファイルを選択…")))Choose();if(GUILayout.Button(T("Create new…","新規作成…")))NewFile();}
+            if(EnvironmentOverride)EditorGUILayout.HelpBox("MOTIONAI_SETTINGS overrides the selected path.",MessageType.Info);
+            using(new EditorGUI.DisabledScope(test!=null))if(GUILayout.Button(T("Reload file","再読み込み"))&&Discard())Reload();
+            tab=GUILayout.Toolbar(tab,new[]{"Motion Engine","Realtime Chat"});
+            if(document!=null)
+            using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode||loadedPath!=path||test!=null))
+            {
+                var chat=Section(document,"chat");var motion=Section(document,"motion");
+                if(tab==0)
+                {
+                    Text(motion,"baseUrl","API Base URL");Text(motion,"apiKey","API key","",true);
+                    Toggle(motion,"allowInsecureRemoteHttp",T("Allow trusted LAN HTTP","信頼できるLANのHTTPを許可"));
+                    Toggle(motion,"skipTlsVerification",T("Disable TLS verification (development only)","TLS検証を無効化（開発専用）"));
+                    if((bool?)motion.GetValue("skipTlsVerification",StringComparison.OrdinalIgnoreCase)==true)EditorGUILayout.HelpBox(T("TLS verification is disabled.","TLS検証が無効です．"),MessageType.Warning);
+                    advanced=EditorGUILayout.Foldout(advanced,T("Advanced motion settings","モーション詳細設定"),true);
+                    if(advanced)
+                    {
+                        Text(motion,"generationModel","Generation model","ardy");Text(motion,"recognitionModel","Recognition model","mg-motionllm-m2t");
+                        Text(motion,"language","Input language","auto");Text(motion,"outputLanguage","Output language","ja");Toggle(motion,"stream",T("Stream","ストリーミング"),true);
+                    }
+                    if(GUILayout.Button(T("Test connection","接続テスト")))CheckMotion();
+                }
+                else
+                {
+                    Text(chat,"url","WebSocket URL");Text(chat,"model",T("Model / profile","モデル・プロファイル"));Text(chat,"apiKey","API key","",true);Text(chat,"voice",T("Voice","音声"));
+                    EditorGUILayout.LabelField(T("Instructions","会話指示"));var instructions=Value(chat,"instructions");var next=EditorGUILayout.TextArea(instructions,GUILayout.MinHeight(50));if(next!=instructions)Put(chat,"instructions",new JValue(next));
+                    Toggle(chat,"halfDuplex",T("Half duplex","半二重"));Toggle(chat,"gatewayExtensions",T("Gateway extensions","Gateway拡張"),true);
+                    Toggle(chat,"allowInsecureRemoteWs",T("Allow trusted LAN WebSocket (ws)","信頼できるLANのwsを許可"));
+                    Toggle(chat,"skipTlsVerification",T("Disable TLS verification (development only)","TLS検証を無効化（開発専用）"));
+                    EditorGUILayout.LabelField(T("An empty profile is allowed for motion-only use.","モーションだけ使う場合はプロファイルを空欄にできます．"),EditorStyles.wordWrappedMiniLabel);
+                }
+                if(GUILayout.Button(T("Validate settings (no network)","設定を確認（通信なし）")))try{var b=Validate();Array.Clear(b,0,b.Length);status=T("Settings valid.","設定を確認しました．");}catch(Exception e){status=T("Invalid settings: ","設定エラー：")+e.GetType().Name;}
+                using(new EditorGUI.DisabledScope(!changed))if(GUILayout.Button(T("Save private file","非公開ファイルを保存"),GUILayout.Height(32)))Save();
+            }
+            if(test!=null&&GUILayout.Button(T("Cancel test","テスト中止")))test.Cancel();
+            EditorGUILayout.HelpBox(T("MOTION_API_* / UCHAT_* environment variables can override file values. Keep the private file outside the Unity project and Git.","環境変数による上書きは引き続き有効です．非公開JSONはUnityプロジェクトとGitの外に置いてください．"),MessageType.Info);
+            if(!string.IsNullOrEmpty(status))EditorGUILayout.HelpBox(status,MessageType.Info);
+            EditorGUILayout.EndScrollView();
+        }
+    }
+}

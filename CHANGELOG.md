@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.9.4 (development)
+## v0.9.5 (development)
 
 - Unified examples: SimpleMotion, VoiceMotion and LLMChat; integrated Motion Tester in both renderers.
 - Added five-second single and pose-conditioned continuous generation, plus Unity Milo scene creation.
