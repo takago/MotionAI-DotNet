@@ -59,3 +59,24 @@ try
 }
 finally { Environment.SetEnvironmentVariable("MOTION_API_BASE_URL", oldUrl); Environment.SetEnvironmentVariable("MOTION_API_KEY", oldKey); }
 Console.WriteLine("SettingsSmoke OK");
+
+// dev8: old and new formats must produce identical settings and wire JSON.
+var oldChat = System.Text.Json.JsonSerializer.Deserialize<MotionAI.DotNet.UChat.UChatSettings>("""
+{"url":"wss://example.com/v1/realtime","model":"test","apiKey":"test-key","halfDuplex":true,"aecEnabled":true,"gatewayExtensions":false,"speechStartMs":81,"vadThreshold":0.31,"prefixPaddingMs":900,"silenceDurationMs":300,"transcriptionModel":"test-asr","aecNearEndVadSensitivity":0.85,"aecOnsetLookaheadMs":400,"skipTlsVerification":true,"allowInsecureRemoteWs":true,"aecHoldAdaptationOnDoubleTalk":false,"responseTimeoutSeconds":70}
+""")!;
+var groupedJson=System.Text.Json.JsonSerializer.Serialize(oldChat);
+var newChat=System.Text.Json.JsonSerializer.Deserialize<MotionAI.DotNet.UChat.UChatSettings>(groupedJson)!;
+if(newChat.AudioMode!=MotionAI.DotNet.UChat.UChatAudioMode.HalfDuplex||newChat.AecNearEndVadSensitivity!=.85f||newChat.AecOnsetLookaheadMs!=400||!newChat.SkipTlsVerification||!newChat.AllowInsecureRemoteWs||newChat.AecHoldAdaptationOnDoubleTalk||newChat.GatewayExtensions||newChat.ResponseTimeoutSeconds!=70||newChat.ApiKey!="test-key"||newChat.TranscriptionModel!="test-asr"||newChat.PrefixPaddingMs!=900||newChat.SpeechStartMs!=81||newChat.VadThreshold!=.31f)throw new Exception("Grouped chat migration mismatch");
+using(var doc=System.Text.Json.JsonDocument.Parse(groupedJson)){
+    if(doc.RootElement.EnumerateObject().Count()!=2||!doc.RootElement.TryGetProperty("OpenAI_RealtimeAPI_Param",out _)||!doc.RootElement.TryGetProperty("Client_Internal_Param",out _))throw new Exception("Grouped serialization shape");
+}
+var mixed=System.Text.Json.JsonSerializer.Deserialize<MotionAI.DotNet.UChat.UChatSettings>("""{"model":"old","halfDuplex":true,"OpenAI_RealtimeAPI_Param":{"model":"new"},"Client_Internal_Param":{"audioMode":"fullDuplex"}}""")!;
+if(mixed.Model!="new"||mixed.AudioMode!=MotionAI.DotNet.UChat.UChatAudioMode.FullDuplex)throw new Exception("Grouped precedence");
+var copied=newChat.WithAudioMode(MotionAI.DotNet.UChat.UChatAudioMode.AecFullDuplex);copied.ApiKey="different";
+if(newChat.AudioMode!=MotionAI.DotNet.UChat.UChatAudioMode.HalfDuplex||newChat.ApiKey!="test-key")throw new Exception("Grouped settings clone isolation");
+var defaults=new MotionAI.DotNet.UChat.UChatSettings();
+if(defaults.AecNearEndVadSensitivity!=.50f||defaults.AecOnsetLookaheadMs!=800)throw new Exception("Chat defaults");
+foreach(var bad in new[]{"{\"Client_Internal_Param\":null}","{\"Client_Internal_Param\":{\"audioMode\":\"bad\"}}","{\"OpenAI_RealtimeAPI_Param\":{\"url\":\"a\",\"Url\":\"b\"}}"}){
+    try{System.Text.Json.JsonSerializer.Deserialize<MotionAI.DotNet.UChat.UChatSettings>(bad);throw new Exception("Invalid grouped settings accepted");}catch(System.Text.Json.JsonException){}
+}
+Console.WriteLine("Grouped chat settings OK");

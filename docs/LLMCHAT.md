@@ -6,6 +6,8 @@ Unity and StereoKit use the same uChatEngine and AvatarSession. The existing ful
 
 ## Configure and run
 
+Chat settings are grouped into `chat.OpenAI_RealtimeAPI_Param` (standard Realtime and Gateway extensions) and `chat.Client_Internal_Param` (local audio and transport controls). Flat legacy files remain readable; grouped values take precedence. Explicit migration: `python3 tools/migrate-chat-settings.py settings.json` (owner-only `.pre-dev8.bak` backup). Keep both files private. `gatewayExtensions` and `speechStartMs` are not standard OpenAI fields.
+
 Reuse a working `settings.json`. To migrate local FusionVRM settings, run `python3 tools/import-fusionvrm-avatar.py` (creates a private file without overwriting an existing one). See the Japanese guide for the complete field/override table. Otherwise use the example below.
 
 ```sh
@@ -18,7 +20,7 @@ make llmchat-stereokit
 make llmchat-xr
 ```
 
-Select Connect in the app, speak to the avatar, ask it to wave, stop, describe its pose, or start autonomous behavior. `MIC=default` or a named StereoKit microphone device, `VRM=/path/to/avatar.vrm`, and `SETTINGS_CONFIG=/path/to/settings.json` are supported. For full duplex use headphones. The config file is not part of the package build. A changed URL override does not reuse the stored API key or insecure transport exceptions; set the matching key explicitly. `UCHAT_URL`, `UCHAT_MODEL`, `MOTION_API_BASE_URL` also override the file.
+Select Connect in the app, speak to the avatar, ask it to wave, stop, describe its pose, or start autonomous behavior. `MIC=default` or a named StereoKit microphone device, `VRM=/path/to/avatar.vrm`, and `SETTINGS_CONFIG=/path/to/settings.json` are supported. AEC full duplex is the default in v0.9.9; use headphones or half duplex if echo remains. See [AEC modes and diagnostics](AEC.md). The config file is not part of the package build. A changed URL override does not reuse the stored API key or insecure transport exceptions; set the matching key explicitly. `UCHAT_URL`, `UCHAT_MODEL`, `MOTION_API_BASE_URL` also override the file.
 
 ## StereoKit Japanese font and repeated motions
 
@@ -58,7 +60,7 @@ These targets stage a generated project under `dist/LLMChatUnity`; they do not c
 - Run `make audit`, `make test`, and `make release`; inspect the generated UPM and check `make unity-audit UNITY_PROJECT=...`.
 - Test Unity SimpleMotion and Motion Tester regressions; build and run VoiceAvatar.
 - Run StereoKit SimpleMotion, VoiceMotion, the existing full demo, and VoiceAvatar in the simulator and OpenXR.
-- Verify audio is heard before the entire response finishes, full-duplex interruption works with a headset, half-duplex prevents feedback, mute and disconnect stop capture, and network interruption is handled.
+- Verify streaming playback, all three audio modes, double talk, delay/ERLE diagnostics, headset interruption, half-duplex feedback prevention, mute, disconnect and network interruption. Run `make test-aec` first.
 - Verify motion generation, progressive SSE playback, natural completion, stop, current-pose recognition and autonomous behavior. Check tool calls are not duplicated. Verify the use of the actual pose and root translation at clip boundaries.
 - Review model redistribution authorization before publishing the shared Milo assets (same existing source). Android standalone VoiceAvatar is experimental; see [Quest setup](LLMCHAT-QUEST.md). ELF-SR2-specific integration is deferred. The existing Android full demo remains separate.
 
@@ -79,4 +81,4 @@ LLMChat and LLMChatStudio are built into the SDK. Install UniVRM 1.0/UniGLTF and
 
 To use your existing scene (including a custom display or XR camera), select its Humanoid in Hierarchy and click **Attach LLMChat**. Existing calibration is kept when valid. View control and adding missing camera/light/listener are opt-in for existing scenes; the Studio does not move their cameras or lights during setup. Use one VoiceAvatar sample per loaded scene set. For external displays, leave view control off; the sample's floor grid and Game-view overlay are still present and can be adjusted. Actual display SDK/XR integration is separate.
 
-The Studio is a sample, not a new networking backend. Existing `make llmchat-unity` and CLI builds remain supported. For FusionVRM settings migration, run `python3 tools/import-fusionvrm-avatar.py` in the source repository and choose its resulting `settings.json` (never publish the private configuration). Use a headset or half duplex; no AEC is included.
+The Studio is a sample, not a new networking backend. Existing `make llmchat-unity` and CLI builds remain supported. For FusionVRM settings migration, run `python3 tools/import-fusionvrm-avatar.py` in the source repository and choose its resulting `settings.json` (never publish the private configuration). Choose experimental AEC full duplex, half duplex or headset full duplex before connecting. See [AEC](AEC.md).

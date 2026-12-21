@@ -7,6 +7,7 @@ using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
 using MotionAI.DotNet.Avatar;
+using MotionAI.DotNet.UChat;
 using MotionAI;
 using EngineSettings = MotionAI.DotNet.EngineConnectionSettings;
 
@@ -48,6 +49,35 @@ namespace MotionAI.Editor
             if (next!=old) Put(obj,name,new JValue(next));
         }
         bool Discard() => !changed || EditorUtility.DisplayDialog("Settings",T("Discard unsaved edits?","未保存の変更を破棄しますか？"),T("Discard","破棄"),T("Cancel","キャンセル"));
+        // Normalize the editable document without writing private settings until Save.
+        static void NormalizeChat(JObject chat)
+        {
+            string apiName=UChatSettingsConverter.ApiSection, clientName=UChatSettingsConverter.ClientSection;
+            JObject Move(string section,string[] fields)
+            {
+                var existing=chat.GetValue(section,StringComparison.OrdinalIgnoreCase);
+                if(existing!=null && !(existing is JObject))throw new FormatException("Invalid chat section");
+                var group=existing as JObject ?? new JObject();
+                foreach(var field in fields)
+                {
+                    var old=chat.Properties().FirstOrDefault(x=>string.Equals(x.Name,field,StringComparison.OrdinalIgnoreCase));
+                    if(old==null)continue;
+                    if(group.GetValue(field,StringComparison.OrdinalIgnoreCase)==null)group[field]=old.Value.DeepClone();
+                    old.Remove();
+                }
+                if(existing==null)chat[section]=group;
+                return group;
+            }
+            Move(apiName,new[]{"url","model","apiKey","voice","instructions","vadThreshold","prefixPaddingMs","silenceDurationMs","gatewayExtensions","speechStartMs","transcriptionLanguage","transcriptionModel"});
+            var client=Move(clientName,new[]{"aecAutoCalibration","aecRecordWav","aecHoldAdaptationOnDoubleTalk","aecNearEndVadEnabled","aecNearEndVadSensitivity","aecLogEvents","aecOnsetLookaheadMs","playbackBufferSeconds","aecTaps","aecMaxDelayMs","allowInsecureRemoteWs","skipTlsVerification","responseTimeoutSeconds","audioMode"});
+            if(client.GetValue("audioMode",StringComparison.OrdinalIgnoreCase)==null)
+            {
+                bool half=(bool?)chat.GetValue("halfDuplex",StringComparison.OrdinalIgnoreCase)??false;
+                bool aec=(bool?)chat.GetValue("aecEnabled",StringComparison.OrdinalIgnoreCase)??true;
+                client["audioMode"]=half?"halfDuplex":aec?"aecFullDuplex":"fullDuplex";
+            }
+            foreach(var old in chat.Properties().Where(x=>string.Equals(x.Name,"halfDuplex",StringComparison.OrdinalIgnoreCase)||string.Equals(x.Name,"aecEnabled",StringComparison.OrdinalIgnoreCase)).ToArray())old.Remove();
+        }
         void Reload()
         {
             document=null; loadedPath=null; loadedText=null; changed=false;
@@ -58,6 +88,7 @@ namespace MotionAI.Editor
                 if (new FileInfo(loadedPath).Length>65536) throw new FormatException();
                 loadedText=File.ReadAllText(loadedPath); document=JObject.Parse(loadedText,new JsonLoadSettings{DuplicatePropertyNameHandling=DuplicatePropertyNameHandling.Error});
                 if (Section(document,"motion")==null || Section(document,"chat")==null) throw new FormatException();
+                var original=(JObject)document.DeepClone(); NormalizeChat(Section(document,"chat")); changed=!JToken.DeepEquals(original,document);
                 status=T("Configuration loaded. No network request was made.","設定を読み込みました．ネットワーク通信は行っていません．");
             }
             catch(Exception e){document=null;status=T("Cannot load configuration: ","設定を読み込めません：")+e.GetType().Name;}
@@ -79,14 +110,14 @@ namespace MotionAI.Editor
             document=new JObject {
                 ["motion"]=new JObject{["baseUrl"]=p!=null?p.baseUrl:"http://127.0.0.1:28003/v1",["apiKey"]="",["language"]="auto",["outputLanguage"]="ja",["stream"]=true},
                 ["chat"]=new JObject{["url"]="wss://localhost:18765/v1/realtime",["model"]="",["apiKey"]="",["voice"]="",["instructions"]="日本語で自然に短く応答してください．",["gatewayExtensions"]=true,["transcriptionLanguage"]="ja"}
-            }; changed=true; status=T("New configuration; edit and save explicitly.","新規設定です．編集してから保存してください．");
+            }; NormalizeChat(Section(document,"chat")); changed=true; status=T("New configuration; edit and save explicitly.","新規設定です．編集してから保存してください．");
         }
         byte[] Validate()
         {
             var bytes=new UTF8Encoding(false).GetBytes(document.ToString(Newtonsoft.Json.Formatting.Indented)+"\n");
             try {
                 using(var stream=new MemoryStream(bytes,false)) EngineSettings.Read(stream);
-                using(var stream=new MemoryStream(bytes,false)) AvatarSettings.Read(stream,requireChat:!string.IsNullOrWhiteSpace(Value(Section(document,"chat"),"model")));
+                using(var stream=new MemoryStream(bytes,false)) AvatarSettings.Read(stream,requireChat:!string.IsNullOrWhiteSpace(Value(Section(Section(document,"chat"),UChatSettingsConverter.ApiSection),"model")));
                 return bytes;
             }
             catch { Array.Clear(bytes,0,bytes.Length);throw; }
@@ -179,7 +210,7 @@ namespace MotionAI.Editor
             if(document!=null)
             using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode||loadedPath!=path||test!=null))
             {
-                var chat=Section(document,"chat");var motion=Section(document,"motion");
+                var chat=Section(document,"chat");var api=Section(chat,UChatSettingsConverter.ApiSection);var local=Section(chat,UChatSettingsConverter.ClientSection);var motion=Section(document,"motion");
                 if(tab==0)
                 {
                     Text(motion,"baseUrl","API Base URL");Text(motion,"apiKey","API key","",true);
@@ -196,11 +227,17 @@ namespace MotionAI.Editor
                 }
                 else if(tab==1)
                 {
-                    Text(chat,"url","WebSocket URL");Text(chat,"model",T("Model / profile","モデル・プロファイル"));Text(chat,"apiKey","API key","",true);Text(chat,"voice",T("Voice","音声"));
-                    EditorGUILayout.LabelField(T("Instructions","会話指示"));var instructions=Value(chat,"instructions");var next=EditorGUILayout.TextArea(instructions,GUILayout.MinHeight(50));if(next!=instructions)Put(chat,"instructions",new JValue(next));
-                    Toggle(chat,"halfDuplex",T("Half duplex","半二重"));Toggle(chat,"gatewayExtensions",T("Gateway extensions","Gateway拡張"),true);
-                    Toggle(chat,"allowInsecureRemoteWs",T("Allow trusted LAN WebSocket (ws)","信頼できるLANのwsを許可"));
-                    Toggle(chat,"skipTlsVerification",T("Disable TLS verification (development only)","TLS検証を無効化（開発専用）"));
+                    EditorGUILayout.LabelField(UChatSettingsConverter.ApiSection,EditorStyles.boldLabel);
+                    Text(api,"url","WebSocket URL");Text(api,"model",T("Model / profile","モデル・プロファイル"));Text(api,"apiKey","API key","",true);Text(api,"voice",T("Voice","音声"));
+                    EditorGUILayout.LabelField(T("Instructions","会話指示"));var instructions=Value(api,"instructions");var next=EditorGUILayout.TextArea(instructions,GUILayout.MinHeight(50));if(next!=instructions)Put(api,"instructions",new JValue(next));
+                    Toggle(api,"gatewayExtensions",T("Gateway extensions","Gateway拡張"),true);
+                    EditorGUILayout.LabelField(UChatSettingsConverter.ClientSection,EditorStyles.boldLabel);
+                    var modes=new[]{"aecFullDuplex","halfDuplex","fullDuplex"};
+                    int mode=Array.IndexOf(modes,Value(local,"audioMode",modes[0]));
+                    int selected=EditorGUILayout.Popup(T("Audio mode","音声モード"),Math.Max(0,mode),new[]{T("AEC full duplex","AEC付き全二重"),T("Half duplex","半二重"),T("Full duplex (AEC off)","全二重（AECなし）")});
+                    if(selected!=mode && mode>=0)Put(local,"audioMode",new JValue(modes[selected]));
+                    Toggle(local,"allowInsecureRemoteWs",T("Allow trusted LAN WebSocket (ws)","信頼できるLANのwsを許可"));
+                    Toggle(local,"skipTlsVerification",T("Disable TLS verification (development only)","TLS検証を無効化（開発専用）"));
                     EditorGUILayout.LabelField(T("An empty profile is allowed for motion-only use.","モーションだけ使う場合はプロファイルを空欄にできます．"),EditorStyles.wordWrappedMiniLabel);
                 }
                 else

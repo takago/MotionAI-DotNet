@@ -46,3 +46,7 @@ settings.json
 settings.local.json
 settings.json.*.tmp
 settings.local.json.*.tmp
+
+# Private configuration migration backups
+*.pre-dev8.bak
+.motionai-settings-*

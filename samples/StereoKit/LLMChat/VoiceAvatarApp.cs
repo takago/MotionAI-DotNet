@@ -56,10 +56,11 @@ try{
     }
     void Slider(string name,ref float value,float min,float max,float step){UI.Label($"{name}: {value:F2}");UI.HSlider(name,ref value,min,max,step);}
     ApplyView();
-    UChatEngine? chat=null;AvatarSession? avatar=null;StereoKitUChatAudio? audio=null;Task? connection=null;
+    UChatEngine? chat=null;AvatarSession? avatar=null;StereoKitUChatAudio? audio=null;Task? connection=null;bool connectionStarted=false;
+    UChatAudioMode? audioModeOverride=null;var configuredMode=settings.Chat.AudioMode;
     string text="",error="";var origin=new Vec3(0,(androidFloor?1.4f:0)-view.Height,-view.Distance);var panel=new global::StereoKit.Pose(new Vec3(.45f,androidFloor?1.52f:.12f,-.9f),Quat.Identity);
-    void Stop(){textTestActive=false;textTestStatus="";audio?.Dispose();audio=null;avatar?.Dispose();avatar=null;chat?.Dispose();chat=null;if(connection!=null)_=connection.ContinueWith(t=>{_=t.Exception;},TaskScheduler.Default);connection=null;motion.Stop();}
-    void Start(){Stop();error="";if(canRecord?.Invoke()==false){error="Microphone permission required; restart after granting permission";return;}chat=new UChatEngine(settings.Chat);avatar=new AvatarSession(chat,motion,settings,performanceView.Expressions,performanceView.SupportsText);connection=avatar.ConnectAsync();}
+    void Stop(){textTestActive=false;textTestStatus="";audio?.Dispose();audio=null;avatar?.Dispose();avatar=null;chat?.Dispose();chat=null;if(connection!=null)_=connection.ContinueWith(t=>{_=t.Exception;},TaskScheduler.Default);connection=null;connectionStarted=false;motion.Stop();}
+    void Start(){Stop();error="";if(canRecord?.Invoke()==false){error="Microphone permission required; restart after granting permission";return;}var sessionSettings=new AvatarSettings{Motion=settings.Motion,Llm=settings.Llm,Performance=settings.Performance,Chat=settings.Chat.WithAudioMode(audioModeOverride??configuredMode)};chat=new UChatEngine(sessionSettings.Chat);avatar=new AvatarSession(chat,motion,sessionSettings,performanceView.Expressions,performanceView.SupportsText);try{audio=new StereoKitUChatAudio(chat);audio.Start(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null);}catch(Exception e){Stop();error=e.GetType().Name;}}
     int seenPause=pauseRevision?.Invoke()??0;
     var clock=Stopwatch.StartNew();double last=clock.Elapsed.TotalSeconds;
     try{SK.Run(()=>{
@@ -68,12 +69,16 @@ try{
         using var fontScope=uiFont.Push();
         origin=new Vec3(0,(androidFloor?1.4f:0)-view.Height,-view.Distance);
         double now=clock.Elapsed.TotalSeconds;float dt=(float)Math.Clamp(now-last,0,.1);last=now;
-        try{if(connection?.IsCompleted==true){connection.GetAwaiter().GetResult();connection=null;audio=new StereoKitUChatAudio(chat!);if(canRecord?.Invoke()==false)throw new UnauthorizedAccessException();audio.Start(microphone);}avatar?.Tick();audio?.Tick(origin+new Vec3(0,1.5f,0));if(audio!=null&&chat?.Connected!=true){Stop();error="Disconnected; connect again";}}catch(Exception e){Stop();error=e.GetType().Name;}
+        try{audio?.Tick(origin+new Vec3(0,1.5f,0));if(chat!=null&&audio!=null&&!connectionStarted&&!chat.AudioProcessing.CalibrationActive){connectionStarted=true;connection=avatar!.ConnectAsync();}if(connection?.IsCompleted==true){connection.GetAwaiter().GetResult();connection=null;}if(chat?.Connected==true)avatar?.Tick();if(audio!=null&&connectionStarted&&connection==null&&chat?.Connected!=true){Stop();error="Disconnected; connect again";}}catch(Exception e){Stop();error=e.GetType().Name;}
         DrawGrid(origin);
         motion.Tick(dt,origin,()=>performanceView.ApplyExpressions(avatar?.ExpressionWeights,chat?.Audio.Level??0));
         performanceView.Draw(textTestActive ? testFrame : avatar?.EmotionText,origin,motion.Travel,textTestActive);
         if(textTestActive)textTestStatus=performanceView.TextDrawStatus;
-        UI.WindowBegin("LLMChat",ref panel,new Vec2(.4f,0));UI.Label(uiFont.Available?"音声対話 / Voice chat":"Voice chat (Japanese font unavailable)");UI.Label(chat?.Status??"Disconnected");UI.Label(avatar?.MotionStatus??motion.Status);
+        UI.WindowBegin("LLMChat",ref panel,new Vec2(.4f,0));UI.Label(uiFont.Available?"音声対話 / Voice chat":"Voice chat (Japanese font unavailable)");UI.Label(chat?.AudioProcessing.CalibrationActive==true?"Audio calibration":chat?.Status??"Disconnected");UI.Label(avatar?.MotionStatus??motion.Status);
+        if(chat==null){
+            string modeLabel=audioModeOverride?.ToString()??("Settings: "+configuredMode);
+            if(UI.Button("Audio: "+modeLabel))audioModeOverride=audioModeOverride==null?UChatAudioMode.AecFullDuplex:audioModeOverride==UChatAudioMode.AecFullDuplex?UChatAudioMode.HalfDuplex:audioModeOverride==UChatAudioMode.HalfDuplex?UChatAudioMode.FullDuplex:(UChatAudioMode?)null;
+        }else {UI.Label(chat.AudioProcessing.Status);if(audio!=null&&chat.AudioProcessing.Mode==UChatAudioMode.AecFullDuplex&&!chat.AudioProcessing.CalibrationActive&&UI.Button("Recalibrate audio")){if(!audio.Recalibrate())error="Wait until the conversation is idle";else error="";}}
         if(UI.Button(chat==null?"Connect":"Disconnect")){if(chat==null)Start();else Stop();}
         if(chat!=null){if(UI.Button(chat.MicMuted?"Unmute microphone":"Mute microphone"))chat.MicMuted=!chat.MicMuted;if(UI.Button("Interrupt response"))chat.Interrupt();UI.Input("Message",ref text);if(UI.Button("Send")&&chat.SendText(text))text="";UI.Text("You: "+chat.UserText,TextAlign.TopLeft);UI.Text("Avatar: "+chat.AssistantText,TextAlign.TopLeft);}
         if(UI.Button(textTestActive?"Hide test emotion text":"Test emotion text")){

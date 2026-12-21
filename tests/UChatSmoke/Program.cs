@@ -20,6 +20,22 @@ var snapshot=chat.ResponseSnapshot;Need(snapshot.Text=="こんにちは！"&&sna
 const string done="{\"type\":\"response.done\",\"response\":{\"id\":\"r1\",\"status\":\"completed\",\"output\":[{\"type\":\"function_call\",\"status\":\"completed\",\"name\":\"test\",\"call_id\":\"c1\",\"arguments\":\"{}\"}]}}";
 ws.Push(done);ws.Push(done);await ws.Expect("conversation.item.create");await ws.Expect("response.create");Need(invoked==1,"duplicate tool call");Need(chat.Audio.Count==2,"audio received");chat.Interrupt();Need(chat.Audio.Count==0,"interrupt cleared audio");Need(chat.ResponseSnapshot.Epoch>snapshot.Epoch&&chat.ResponseSnapshot.Text=="","speech epoch invalidation");Console.WriteLine("UChatSmoke PASS");
 
+// Grouping must not change the Realtime session.update payload.
+foreach(bool extensions in new[]{true,false})
+{
+    var flat=new UChatSettings{Url="ws://localhost:1234/v1/realtime",Model="test",GatewayExtensions=extensions,SpeechStartMs=85,VadThreshold=.32f,HalfDuplex=true};
+    var grouped=JsonSerializer.Deserialize<UChatSettings>(JsonSerializer.Serialize(flat))!;
+    async Task<JsonElement> Wire(UChatSettings cfg){
+        var sock=new FakeSocket();using var engine=new UChatEngine(cfg,(_,_,_,_)=>Task.FromResult<WebSocket>(sock));
+        var opening=engine.ConnectAsync();var evt=await sock.ReadEvent("session.update");sock.Push("{\"type\":\"session.updated\"}");await opening.WaitAsync(TimeSpan.FromSeconds(5));return evt;
+    }
+    var original=await Wire(flat);var migrated=await Wire(grouped);
+    Need(original.GetRawText()==migrated.GetRawText(),"grouped settings changed Realtime wire payload");
+    var input= migrated.GetProperty("session").GetProperty("audio").GetProperty("input");
+    var detection=input.GetProperty("turn_detection");
+    Need(detection.TryGetProperty("speech_start_ms",out _)==extensions&&!detection.GetProperty("interrupt_response").GetBoolean(),"Gateway extension/half-duplex semantics");
+}
+
 // Text-only tool continuations retain the request modality, and stale results
 // from cancellation-insensitive tools do not reach the next conversation.
 var toolSocket = new FakeSocket();
@@ -56,6 +72,66 @@ using (var toolChat = new UChatEngine(s, (_,_,_,_) => Task.FromResult<WebSocket>
     toolChat.Dispose(); await toolChat.Completion.WaitAsync(TimeSpan.FromSeconds(5));
 }
 Console.WriteLine("UChat cancellation and modality PASS");
+
+// Device adapter entry point: the three local modes retain the same wire PCM format
+// and only half duplex changes server interruption and suppresses outgoing capture.
+foreach(var mode in Enum.GetValues<UChatAudioMode>())
+{
+    var modeSocket=new FakeSocket();
+    using var modeChat=new UChatEngine(s.WithAudioMode(mode),(_,_,_,_)=>Task.FromResult<WebSocket>(modeSocket));
+    var connecting=modeChat.ConnectAsync();
+    var session=(await modeSocket.ReadEvent("session.update")).GetProperty("session");
+    var audioInput=session.GetProperty("audio").GetProperty("input");
+    Need(audioInput.GetProperty("format").GetProperty("rate").GetInt32()==24000,"AEC wire sample rate");
+    var vad=audioInput.GetProperty("turn_detection");
+    Need(vad.GetProperty("type").GetString()=="server_vad"&&vad.GetProperty("interrupt_response").GetBoolean()==(mode!=UChatAudioMode.HalfDuplex),"AEC mode server VAD");
+    modeSocket.Push("{\"type\":\"session.updated\"}");await connecting.WaitAsync(TimeSpan.FromSeconds(5));
+    byte[] capture=new byte[960];capture[0]=23;modeChat.AudioProcessing.BeginCapture(1000000);modeChat.SendCapturedPcm(capture);
+    var append=await modeSocket.ReadEvent("input_audio_buffer.append");
+    Need(Convert.FromBase64String(append.GetProperty("audio").GetString()!).SequenceEqual(capture)&&capture[0]==23,"AEC PCM transport / silent reference");
+    modeSocket.Push("{\"type\":\"response.created\",\"response\":{\"id\":\"mode1\"}}");
+    Need(SpinWait.SpinUntil(()=>modeChat.Busy,TimeSpan.FromSeconds(5)),"mode response active");
+    modeChat.AudioProcessing.BeginCapture(1000480);modeChat.SendCapturedPcm(capture);
+    if(mode!=UChatAudioMode.HalfDuplex)await modeSocket.Expect("input_audio_buffer.append");
+    // Mute sends an ordered clear; a half-duplex PCM event must never precede it.
+    // First let the sender settle to avoid testing only the local DropMic implementation.
+    await Task.Delay(100);modeChat.MicMuted=true;await modeSocket.Expect("input_audio_buffer.clear");
+    modeChat.Dispose();await modeChat.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+}
+Console.WriteLine("UChat AEC modes PASS");
+
+// Long TTS bursts used to close the Realtime session at 30 queued seconds.
+var longSocket=new FakeSocket();
+using(var longChat=new UChatEngine(s,(_,_,_,_)=>Task.FromResult<WebSocket>(longSocket))){
+    var connecting=longChat.ConnectAsync();await longSocket.Expect("session.update");longSocket.Push("{\"type\":\"session.updated\"}");await connecting.WaitAsync(TimeSpan.FromSeconds(5));
+    longSocket.Push("{\"type\":\"response.created\",\"response\":{\"id\":\"long\"}}");
+    var delta=JsonSerializer.Serialize(new{type="response.audio.delta",response_id="long",delta=Convert.ToBase64String(new byte[4800])});
+    for(int i=0;i<450;i++)longSocket.Push(delta);
+    longSocket.Push("{\"type\":\"response.done\",\"response\":{\"id\":\"long\",\"status\":\"completed\",\"output\":[]}}");
+    Need(SpinWait.SpinUntil(()=>longChat.Audio.Count==45*24000&&!longChat.Busy,TimeSpan.FromSeconds(10)),"long audio burst disconnected or truncated");
+    Need(longChat.Connected&&longChat.Audio.CapacitySamples==300*24000,"long audio buffer");
+    longChat.Dispose();await longChat.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+}
+Console.WriteLine("UChat long playback PASS");
+
+var progressSocket=new FakeSocket();
+var progressSettings=new UChatSettings{Url="ws://localhost:1234/v1/realtime",Model="test",ResponseTimeoutSeconds=5};
+using(var progressChat=new UChatEngine(progressSettings,(_,_,_,_)=>Task.FromResult<WebSocket>(progressSocket))){
+    var connecting=progressChat.ConnectAsync();await progressSocket.Expect("session.update");progressSocket.Push("{\"type\":\"session.updated\"}");await connecting.WaitAsync(TimeSpan.FromSeconds(5));
+    progressSocket.Push("{\"type\":\"response.created\",\"response\":{\"id\":\"progress\"}}");
+    Need(SpinWait.SpinUntil(()=>progressChat.Busy,TimeSpan.FromSeconds(5)),"progress response start");
+    for(int i=0;i<3;i++){
+        await Task.Delay(2000);
+        progressSocket.Push("{\"type\":\"response.text.delta\",\"response_id\":\"progress\",\"delta\":\"a\"}");
+        int length=i+1;Need(SpinWait.SpinUntil(()=>progressChat.AssistantText.Length==length,TimeSpan.FromSeconds(2)),"active response timed out");
+    }
+    Need(progressChat.Connected&&progressChat.Busy,"progress did not extend deadline");
+    progressSocket.Push("{\"type\":\"response.done\",\"response\":{\"id\":\"progress\",\"status\":\"completed\",\"output\":[]}}");
+    Need(SpinWait.SpinUntil(()=>!progressChat.Busy,TimeSpan.FromSeconds(2))&&progressChat.Connected,"long response completion");
+    progressChat.Dispose();await progressChat.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+}
+Console.WriteLine("UChat response inactivity timeout PASS");
+
 
 // Presentation settings round trip independently of credentials and renderer.
 var viewDir=Path.Combine(Path.GetTempPath(),"motionai-view-"+Guid.NewGuid().ToString("N"));

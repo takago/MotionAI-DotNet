@@ -15,4 +15,5 @@
   <Project Path="samples/StereoKit/LLMChat/LLMChat.csproj" />
   <Project Path="tests/UChatSmoke/UChatSmoke.csproj" />
   <Project Path="tests/PerformanceSmoke/PerformanceSmoke.csproj" />
+  <Project Path="tests/AecSmoke/AecSmoke.csproj" />
 </Solution>

@@ -27,7 +27,7 @@ This is a development-signed APK. The build checks for ARM64 libraries, the VRM 
 
 ## Configuration
 
-Reuse the working desktop `settings.json` or follow [shared setup](LLMCHAT.md). `motion.baseUrl` must be HTTPS (normally ending `/v1`); `chat.url` must be WSS (normally `/v1/realtime`). Both must be reachable from Quest itself. Loopback addresses are rejected; a PC-only VPN is not shared automatically. Verify DNS, routing, firewall, keys and Realtime profile name (`chat.model`). TLS verification should remain enabled. The usual `MOTION_API_BASE_URL`, `MOTION_API_KEY`, `UCHAT_URL`, `UCHAT_MODEL`, `UCHAT_API_KEY` environment overrides are applied at transfer time. Reasoning effort is set on the Gateway Realtime profile. Set `chat.halfDuplex` to `true` if speakers feed back into the mic; no AEC is provided.
+Reuse the working desktop `settings.json` or follow [shared setup](LLMCHAT.md). `motion.baseUrl` must be HTTPS (normally ending `/v1`); `chat.OpenAI_RealtimeAPI_Param.url` must be WSS (normally `/v1/realtime`). Both must be reachable from Quest itself. Loopback addresses are rejected; a PC-only VPN is not shared automatically. Verify DNS, routing, firewall, keys and Realtime profile name (`chat.OpenAI_RealtimeAPI_Param.model`). TLS verification should remain enabled. The usual `MOTION_API_BASE_URL`, `MOTION_API_KEY`, `UCHAT_URL`, `UCHAT_MODEL`, `UCHAT_API_KEY` environment overrides are applied at transfer time. Reasoning effort is set on the Gateway Realtime profile. Experimental AEC full duplex is the default; set `chat.Client_Internal_Param.audioMode` to `halfDuplex` if feedback remains. See [AEC](AEC.md). Quest performance and audio timing are not verified.
 
 ## Install and launch later
 
@@ -95,4 +95,4 @@ Remove credentials and private URLs from shared logs. Do not uninstall just to r
 - [ ] Pause/resume, network interruption and exit
 - [ ] Update install preserves settings
 
-Not implemented: AEC, StereoKit VRM facial expressions/lip-sync, MR passthrough. Until tested on Quest hardware this remains experimental.
+AEC is implemented experimentally but not verified on Quest. StereoKit VRM facial expressions/lip-sync and MR passthrough are not verified on Quest. Until tested on Quest hardware this remains experimental.

@@ -11,18 +11,36 @@
     "skipTlsVerification": false
   },
   "chat": {
-    "url": "wss://localhost:18765/v1/realtime",
-    "model": "",
-    "apiKey": "",
-    "voice": "",
-    "instructions": "日本語で自然に短く応答してください．",
-    "halfDuplex": false,
-    "gatewayExtensions": true,
-    "vadThreshold": 0.45,
-    "prefixPaddingMs": 1000,
-    "silenceDurationMs": 250,
-    "speechStartMs": 64,
-    "transcriptionLanguage": "ja"
+    "OpenAI_RealtimeAPI_Param": {
+      "url": "wss://localhost:18765/v1/realtime",
+      "model": "",
+      "apiKey": "",
+      "voice": "",
+      "instructions": "日本語で自然に短く応答してください．",
+      "vadThreshold": 0.45,
+      "prefixPaddingMs": 1000,
+      "silenceDurationMs": 250,
+      "gatewayExtensions": true,
+      "speechStartMs": 64,
+      "transcriptionLanguage": "ja",
+      "transcriptionModel": "whisper-1"
+    },
+    "Client_Internal_Param": {
+      "aecAutoCalibration": true,
+      "aecRecordWav": false,
+      "aecHoldAdaptationOnDoubleTalk": true,
+      "aecNearEndVadEnabled": true,
+      "aecNearEndVadSensitivity": 0.5,
+      "aecLogEvents": true,
+      "aecOnsetLookaheadMs": 800,
+      "playbackBufferSeconds": 300,
+      "aecTaps": 1024,
+      "aecMaxDelayMs": 500,
+      "audioMode": "aecFullDuplex",
+      "allowInsecureRemoteWs": false,
+      "skipTlsVerification": false,
+      "responseTimeoutSeconds": 120
+    }
   },
   "llm": {
     "enabled": false,

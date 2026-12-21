@@ -4,17 +4,18 @@
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用し，自然に動く3Dキャラクターを実現するためのオープンソース.NET SDKです．UnityとStereoKitで共通Coreを利用します．
 
-**v0.9.8 — 開発版リリース（behavior-v2専用）．Unity・StereoKitのデスクトップ動作を開発者が確認済みです．QuestとIL2CPPは未検証です．**
+**v0.9.9 — 開発版リリース（behavior-v2専用）．実験的なPure C# AEC・簡易VADを搭載．QuestとIL2CPPは未検証です．**
 
 ## 特徴
 
 - モーション生成・認識・ストリーミング・再生・自律動作・姿勢復帰．
 - 音声・テキスト対話と，身振り・表情・頭上の感情テキストを統合する[Avatar Performance](docs/AVATAR-PERFORMANCE-dev.ja.md)．
+- 共通Pure C# [AEC・簡易VAD](docs/AEC.ja.md)と自動キャリブレーション・プロファイル保存．
 - Unity 6，StereoKit，OpenXR，実験的なAndroid／Quest対応．
 
 ## 利用方法
 
-**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.8` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
+**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.9` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
 
 **StereoKit：** ソースディレクトリで以下を実行します．
 
@@ -41,4 +42,4 @@ make simple-motion
 
 [接続・統合](docs/INTEGRATION.md) · [LLMChat](docs/LLMCHAT.ja.md) · [Avatar Performance](docs/AVATAR-PERFORMANCE-dev.ja.md) · [Android](docs/StereoKit/ANDROID.md) · [Quest](docs/LLMCHAT-QUEST.ja.md) · [開発](docs/DEVELOPMENT.md) · [公開手順](docs/RELEASE.md) · [改修内容](docs/REFACTORING-v0.9.8.md)
 
-コードはMITです．配布前に[素材の利用条件](samples/Shared/assets/README.md)と第三者ライセンスを確認してください．Quest実機とIL2CPPは未検証です．AECは未実装のため，ヘッドホンまたは半二重を利用してください．
+コードはMITです．配布前に[素材の利用条件](samples/Shared/assets/README.md)と第三者ライセンスを確認してください．Quest実機とIL2CPPは未検証です．LLMChatでは実験的なPure C# AECを利用できます．[AECの設定・検証](docs/AEC.ja.md)を参照してください．問題がある場合はヘッドホンまたは半二重を利用してください．

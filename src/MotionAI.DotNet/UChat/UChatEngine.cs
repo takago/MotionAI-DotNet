@@ -24,25 +24,27 @@ public sealed class UChatEngine : IDisposable
     readonly Stopwatch clock=Stopwatch.StartNew();
     string responseId="", status="Disconnected", assistant="", transcript="";
     bool busy,started,disposed,micMuted,awaitingResponse,toolRunning,inputActive,suppressNextResponse;
-    int audioCount,rounds,turn;
+    int audioCount,rounds,turn,captureEpoch;
     double deadline,playbackUntil,inputDeadline;
+    long pendingRenderStart;
     public Task Completion { get; private set; } = Task.CompletedTask;
     bool responseAudio = true;
     CancellationTokenSource? toolCancellation;
     readonly ResponseObservation observation = new();
     public UChatResponseSnapshot ResponseSnapshot { get { lock (gate) return observation.Snapshot; } }
-    public AudioBuffer Audio {get;}=new();
+    public AudioBuffer Audio {get;}
+    public UChatAudioProcessor AudioProcessing {get;}
     public bool Connected=>ready.Task.Status==TaskStatus.RanToCompletion && !life.IsCancellationRequested;
     public string Status {get{lock(gate)return status;}}
     public string AssistantText {get{lock(gate)return assistant;}}
     public string UserText {get{lock(gate)return transcript;}}
     public bool Busy {get{lock(gate)return busy||toolRunning||awaitingResponse;}}
     public bool HalfDuplex=>settings.HalfDuplex;
-    public bool MicMuted {get{lock(gate)return micMuted;}set{lock(gate){if(micMuted==value)return;micMuted=value;if(value){DropMic();if(Connected)QueueEvent(new {type="input_audio_buffer.clear"});}}}}
+    public bool MicMuted {get{lock(gate)return micMuted;}set{lock(gate){if(micMuted==value)return;micMuted=value;captureEpoch++;AudioProcessing.RequestCaptureReset();if(value){DropMic();if(Connected)QueueEvent(new {type="input_audio_buffer.clear"});}}}}
     public long DroppedMicFrames {get;private set;}
     public bool PlaybackActive {get{lock(gate)return Audio.Count>0||clock.Elapsed.TotalSeconds<playbackUntil;}}
     public UChatEngine(UChatSettings settings,Func<Uri,string,bool,CancellationToken,Task<WebSocket>>? connect=null)
-    {this.settings=settings??throw new ArgumentNullException(nameof(settings));this.connect=connect??EngineSocket.ConnectStandardAsync;}
+    {if(settings==null)throw new ArgumentNullException(nameof(settings));this.settings=settings.WithAudioMode(settings.AudioMode);this.connect=connect??EngineSocket.ConnectStandardAsync;Audio=new AudioBuffer(settings.PlaybackBufferSeconds);AudioProcessing=new UChatAudioProcessor(settings.AudioMode,settings.AecTaps,settings.AecMaxDelayMs,settings.AecHoldAdaptationOnDoubleTalk,settings.AecOnsetLookaheadMs,settings.AecNearEndVadEnabled,settings.AecNearEndVadSensitivity){EventLogging=settings.AecLogEvents};}
     public void Register(UChatTool tool){lock(gate){if(started)throw new InvalidOperationException("Register before connecting");tools.Add(tool.Name,tool);}}
     public Task ConnectAsync(string? extraInstructions=null)
     {
@@ -56,26 +58,42 @@ public sealed class UChatEngine : IDisposable
         else if(outgoing.Count-audioCount>=128)throw new IOException("Realtime control queue overflow");
         outgoing.AddLast((e,audio));Signal();
     }
-    void DropMic(){for(var n=outgoing.First;n!=null;){var next=n.Next;if(n.Value.Audio)outgoing.Remove(n);n=next;}audioCount=0;}
+    void DropMic(){captureEpoch++;AudioProcessing.RequestCaptureReset();for(var n=outgoing.First;n!=null;){var next=n.Next;if(n.Value.Audio)outgoing.Remove(n);n=next;}audioCount=0;}
+    // Device adapters supply timestamps and call this; SendPcm remains the raw transport API.
+    public void StartAudioCalibration(string directory,string deviceKey,bool force=false)
+    {AudioProcessing.StartCalibration(directory,deviceKey,settings.AecAutoCalibration||force,force,settings.AecRecordWav);}
+    public bool TryRecalibrateAudio(string directory,string deviceKey)
+    {
+        lock(gate){if(!Connected||AudioProcessing.Mode!=UChatAudioMode.AecFullDuplex||AudioProcessing.CalibrationActive||busy||awaitingResponse||toolRunning||inputActive||PlaybackActive)return false;
+            DropMic();QueueEvent(new {type="input_audio_buffer.clear"});StartAudioCalibration(directory,deviceKey,true);return true;}
+    }
+    public void SendCapturedPcm(byte[] pcm){
+        long renderStart=Interlocked.Exchange(ref pendingRenderStart,0);if(renderStart!=0)AudioProcessing.LogEvent("TTS render start",renderStart);
+        bool calibrating=AudioProcessing.CalibrationActive,canSend;int epoch;
+        lock(gate){epoch=captureEpoch;canSend=Connected&&!micMuted&&!calibrating;}
+        if(!canSend)AudioProcessing.RequestCaptureReset();
+        AudioProcessing.ProcessCapture(pcm);
+        lock(gate){if(canSend&&epoch==captureEpoch&&!AudioProcessing.CalibrationActive)SendPcm(pcm);else AudioProcessing.RequestCaptureReset();}
+    }
     public void SendPcm(byte[] pcm)
     {
         if(pcm.Length==0||pcm.Length%2!=0||pcm.Length>48000)throw new ArgumentException("Invalid 24 kHz PCM chunk");
-        lock(gate){if(!Connected||micMuted||(settings.HalfDuplex&&(busy||awaitingResponse||toolRunning||PlaybackActive)))return;QueueEvent(new {type="input_audio_buffer.append",audio=Convert.ToBase64String(pcm)},true);}
+        lock(gate){if(!Connected||micMuted||AudioProcessing.CalibrationActive||((settings.HalfDuplex||AudioProcessing.CalibrationFailed)&&(busy||awaitingResponse||toolRunning||PlaybackActive)))return;QueueEvent(new {type="input_audio_buffer.append",audio=Convert.ToBase64String(pcm)},true);}
     }
     public bool SendText(string text,bool audio=true)
     {
         if(string.IsNullOrWhiteSpace(text)||text.Length>16000)return false;
-        lock(gate){if(!Connected||busy||awaitingResponse||toolRunning||inputActive||PlaybackActive)return false;DropMic();QueueEvent(new {type="input_audio_buffer.clear"});transcript=text;assistant="";rounds=0;turn++;observation.Boundary();responseAudio=audio;awaitingResponse=true;deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;QueueEvent(new {type="conversation.item.create",item=new {type="message",role="user",content=new[]{new {type="input_text",text}}}});QueueEvent(new {type="response.create",response=new {output_modalities=new[]{audio?"audio":"text"}}});return true;}
+        lock(gate){if(!Connected||AudioProcessing.CalibrationActive||busy||awaitingResponse||toolRunning||inputActive||PlaybackActive)return false;DropMic();QueueEvent(new {type="input_audio_buffer.clear"});transcript=text;assistant="";rounds=0;turn++;observation.Boundary();responseAudio=audio;awaitingResponse=true;deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;QueueEvent(new {type="conversation.item.create",item=new {type="message",role="user",content=new[]{new {type="input_text",text}}}});QueueEvent(new {type="response.create",response=new {output_modalities=new[]{audio?"audio":"text"}}});return true;}
     }
     // Called by audio adapters after delivering samples to their audio device.
     // Latency is a conservative playback guard for half duplex, not exact DAC time.
     public void MarkAudioDelivered(int samples,double deviceLatencySeconds=.15)
-    {if(samples<=0)return;lock(gate)playbackUntil=Math.Max(playbackUntil,clock.Elapsed.TotalSeconds+Math.Max(0,deviceLatencySeconds)+samples/24000.0);}
+    {if(samples<=0)return;lock(gate){if(clock.Elapsed.TotalSeconds>=playbackUntil&&!AudioProcessing.CalibrationActive&&AudioProcessing.EventLogging)Interlocked.Exchange(ref pendingRenderStart,UChatAudioProcessor.NowSamples);playbackUntil=Math.Max(playbackUntil,clock.Elapsed.TotalSeconds+Math.Max(0,deviceLatencySeconds)+(AudioProcessing.CalibrationFailed ? .35 : 0)+samples/24000.0);}}
     public void Interrupt()
     {
-        lock(gate){if(!Connected)return;CancelLocal();DropMic();QueueEvent(new {type="input_audio_buffer.clear"});if(responseId.Length!=0&&busy)QueueEvent(new {type="response.cancel",response_id=responseId});else if(awaitingResponse){suppressNextResponse=true;QueueEvent(new {type="response.cancel"});}status="Interrupted";}
+        lock(gate){if(!Connected||AudioProcessing.CalibrationActive)return;CancelLocal();DropMic();QueueEvent(new {type="input_audio_buffer.clear"});if(responseId.Length!=0&&busy)QueueEvent(new {type="response.cancel",response_id=responseId});else if(awaitingResponse){suppressNextResponse=true;QueueEvent(new {type="response.cancel"});}status="Interrupted";}
     }
-    void CancelLocal(){observation.Boundary();if(responseId.Length!=0)ignored.Add(responseId);Audio.Clear();playbackUntil=0;turn++;rounds=0;toolCancellation?.Cancel();}
+    void CancelLocal(){AudioProcessing.LogEvent("local playback cancelled");observation.Boundary();if(responseId.Length!=0)ignored.Add(responseId);Audio.Clear();playbackUntil=0;turn++;rounds=0;toolCancellation?.Cancel();}
     async Task Run(Uri uri,string extra)
     {
         try{
@@ -87,9 +105,14 @@ public sealed class UChatEngine : IDisposable
             var first=await Task.WhenAny(sender,receiver,watchdog).ConfigureAwait(false);life.Cancel();
             try{ws.Abort();}catch{}
             try{await Task.WhenAll(sender,receiver,watchdog).ConfigureAwait(false);}catch{await first.ConfigureAwait(false);}
-        }catch(OperationCanceledException)when(disposed){}catch(Exception e){lock(gate)status="Connection: "+e.GetType().Name;ready.TrySetException(e);}
+        }catch(OperationCanceledException)when(disposed){}catch(Exception e){string detail=ConnectionFailure(e);lock(gate)status=detail;Console.Error.WriteLine("[Realtime] "+detail);ready.TrySetException(e);}
         finally{life.Cancel();lock(gate){busy=awaitingResponse=toolRunning=inputActive=false;outgoing.Clear();audioCount=0;Audio.Clear();toolCancellation?.Cancel();if(status=="Connecting"||status=="Ready"||status=="Responding")status="Disconnected";}ready.TrySetCanceled();}
     }
+    // Avoid printing arbitrary remote error strings or credentials. Local faults
+    // carry a controlled message; remote close status is numeric only.
+    static string ConnectionFailure(Exception e)
+    {return e is RealtimeFault||(e is TimeoutException&&(e.Message=="session.updated timeout"||e.Message=="Realtime input timeout"||e.Message=="Realtime response timeout"))||(e is IOException&&(e.Message=="Audio playback queue overflow"||e.Message=="Realtime control queue overflow"||e.Message=="Realtime ID history limit; reconnect")) ? "Connection: "+e.Message : "Connection: "+e.GetType().Name;}
+    sealed class RealtimeFault : IOException {public RealtimeFault(string reason):base(reason){}}
     async Task SendLoop(WebSocket ws)
     {
         while(!life.IsCancellationRequested){await wake.WaitAsync(life.Token).ConfigureAwait(false);while(true){object e;lock(gate){if(outgoing.First==null)break;var entry=outgoing.First.Value;outgoing.RemoveFirst();if(entry.Audio)audioCount--;e=entry.Event;}var bytes=JsonSerializer.SerializeToUtf8Bytes(e);await ws.SendAsync(new ArraySegment<byte>(bytes),WebSocketMessageType.Text,true,life.Token).ConfigureAwait(false);}}
@@ -97,7 +120,7 @@ public sealed class UChatEngine : IDisposable
     async Task ReceiveLoop(WebSocket ws)
     {
         var buffer=new byte[16384];using var message=new MemoryStream();
-        while(!life.IsCancellationRequested){var result=await ws.ReceiveAsync(new ArraySegment<byte>(buffer),life.Token).ConfigureAwait(false);if(result.MessageType==WebSocketMessageType.Close)throw new IOException("Realtime closed");if(result.MessageType!=WebSocketMessageType.Text||message.Length+result.Count>4*1024*1024)throw new IOException("Invalid Realtime event");message.Write(buffer,0,result.Count);if(!result.EndOfMessage)continue;using(var doc=JsonDocument.Parse(message.ToArray()))Handle(doc.RootElement);message.SetLength(0);}
+        while(!life.IsCancellationRequested){var result=await ws.ReceiveAsync(new ArraySegment<byte>(buffer),life.Token).ConfigureAwait(false);if(result.MessageType==WebSocketMessageType.Close)throw new RealtimeFault("Realtime closed (code "+(ws.CloseStatus.HasValue?((int)ws.CloseStatus.Value).ToString():"none")+")");if(result.MessageType!=WebSocketMessageType.Text)throw new RealtimeFault("Unexpected non-text Realtime event");if(message.Length+result.Count>32*1024*1024)throw new RealtimeFault("Realtime event exceeds 32 MiB");message.Write(buffer,0,result.Count);if(!result.EndOfMessage)continue;using(var doc=JsonDocument.Parse(message.ToArray()))Handle(doc.RootElement);message.SetLength(0);}
     }
     async Task Watch()
     {
@@ -109,19 +132,23 @@ public sealed class UChatEngine : IDisposable
     {
         lock(gate){string type=Text(e,"type"),id=Text(e,"response_id");if(type=="session.updated"){status="Ready";ready.TrySetResult(true);return;}
             if(type=="error"){status="Realtime error";if(!Connected)throw new IOException("Realtime session rejected");return;}
-            if(type=="input_audio_buffer.speech_started"){if(!settings.HalfDuplex&&!settings.GatewayExtensions){CancelLocal();assistant="";}else observation.Boundary();responseAudio=true;inputActive=true;inputDeadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;return;}
+            if(type=="input_audio_buffer.speech_started"){AudioProcessing.LogEvent("Gateway speech_started");if(!settings.HalfDuplex&&!settings.GatewayExtensions){CancelLocal();assistant="";}else observation.Boundary();responseAudio=true;inputActive=true;inputDeadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;return;}
             if(type=="input_audio_buffer.speech_stopped"||type=="input_audio_buffer.committed"){inputActive=true;inputDeadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;return;}
             if(type=="input_audio_buffer.cleared"||type=="conversation.item.input_audio_transcription.failed"){inputActive=false;return;}
-            if(type=="conversation.item.input_audio_transcription.completed"){inputActive=false;string t=Text(e,"transcript");if(t.Trim().Length>0){if(settings.GatewayExtensions&&!settings.HalfDuplex&&(busy||toolRunning||PlaybackActive))CancelLocal();transcript=t;rounds=0;}return;}
+            if(type=="conversation.item.input_audio_transcription.completed"){AudioProcessing.LogEvent("Gateway transcription completed");inputActive=false;string t=Text(e,"transcript");if(t.Trim().Length>0){if(settings.GatewayExtensions&&!settings.HalfDuplex&&(busy||toolRunning||PlaybackActive))CancelLocal();transcript=t;rounds=0;}return;}
             if(type=="response.created"&&e.TryGetProperty("response",out var created)){responseId=Text(created,"id");if(created.TryGetProperty("output_modalities",out var modalities)&&modalities.ValueKind==JsonValueKind.Array)responseAudio=modalities.EnumerateArray().Any(m=>m.ValueKind==JsonValueKind.String&&m.GetString()=="audio");busy=true;awaitingResponse=false;assistant="";status="Responding";deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;if(suppressNextResponse){suppressNextResponse=false;ignored.Add(responseId);QueueEvent(new {type="response.cancel",response_id=responseId});}else{observation.Begin(responseId);}return;}
-            if(type=="response.done"&&e.TryGetProperty("response",out var response)){string rid=Text(response,"id");if(rid!=responseId)return;busy=false;awaitingResponse=false;responseId="";status="Ready";if(ignored.Remove(rid)||Text(response,"status")!="completed"){if(observation.ResponseId==rid)observation.Boundary();return;}if(observation.ResponseId==rid){observation.Complete();if(response.TryGetProperty("output",out var observedItems)&&observedItems.ValueKind==JsonValueKind.Array)foreach(var item in observedItems.EnumerateArray())observation.ObserveTool(item);}var calls=new List<JsonElement>();if(response.TryGetProperty("output",out var items)&&items.ValueKind==JsonValueKind.Array)foreach(var item in items.EnumerateArray()){string cid=Text(item,"call_id");if(Text(item,"type")=="function_call"&&Text(item,"status")=="completed"&&cid.Length>0&&seen.Add(cid))calls.Add(item.Clone());}if(seen.Count>4096||ignored.Count>4096)throw new IOException("Realtime ID history limit; reconnect");if(calls.Count>0){toolRunning=true;deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;var c=CancellationTokenSource.CreateLinkedTokenSource(life.Token);toolCancellation?.Cancel();toolCancellation=c;int generation=turn;int round=++rounds;bool audio=responseAudio;_=Task.Run(()=>RunTools(calls,generation,round,audio,c));}return;}
+            if(type=="response.done"&&e.TryGetProperty("response",out var response)){string rid=Text(response,"id");if(rid!=responseId)return;AudioProcessing.LogEvent("Gateway response.done: "+Text(response,"status"));busy=false;awaitingResponse=false;responseId="";status="Ready";if(ignored.Remove(rid)||Text(response,"status")!="completed"){if(observation.ResponseId==rid)observation.Boundary();return;}if(observation.ResponseId==rid){observation.Complete();if(response.TryGetProperty("output",out var observedItems)&&observedItems.ValueKind==JsonValueKind.Array)foreach(var item in observedItems.EnumerateArray())observation.ObserveTool(item);}var calls=new List<JsonElement>();if(response.TryGetProperty("output",out var items)&&items.ValueKind==JsonValueKind.Array)foreach(var item in items.EnumerateArray()){string cid=Text(item,"call_id");if(Text(item,"type")=="function_call"&&Text(item,"status")=="completed"&&cid.Length>0&&seen.Add(cid))calls.Add(item.Clone());}if(seen.Count>4096||ignored.Count>4096)throw new IOException("Realtime ID history limit; reconnect");if(calls.Count>0){toolRunning=true;deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;var c=CancellationTokenSource.CreateLinkedTokenSource(life.Token);toolCancellation?.Cancel();toolCancellation=c;int generation=turn;int round=++rounds;bool audio=responseAudio;_=Task.Run(()=>RunTools(calls,generation,round,audio,c));}return;}
             if(id.Length>0&&(ignored.Contains(id)||id!=responseId))return;
+            // A valid event for the active response is progress, not inactivity.
+            if(busy&&id.Length>0&&id==responseId&&type.StartsWith("response.",StringComparison.Ordinal))deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;
             if(id.Length!=0&&id==observation.ResponseId){
                 if((type=="response.output_item.added"||type=="response.output_item.done")&&e.TryGetProperty("item",out var item))observation.ObserveTool(item);
                 if(type=="response.output_audio_transcript.done"||type=="response.audio_transcript.done")observation.ObserveText(type,Text(e,"transcript"),true);
                 if(type=="response.output_text.done"||type=="response.text.done")observation.ObserveText(type,Text(e,"text"),true);
             }
-            if(type=="response.output_audio.delta"||type=="response.audio.delta")Audio.Append(Convert.FromBase64String(Text(e,"delta")));
+            if(type=="response.output_audio.delta"||type=="response.audio.delta"){
+                try{Audio.Append(Convert.FromBase64String(Text(e,"delta")));}catch(IOException ex) when(ex.Message=="Audio playback queue overflow"){throw new RealtimeFault($"Audio playback queue overflow ({Audio.Count/24000.0:F1}/{Audio.CapacitySamples/24000.0:F0} s queued)");}
+            }
             else if(type=="response.output_audio_transcript.delta"||type=="response.audio_transcript.delta"||type=="response.output_text.delta"||type=="response.text.delta"){string delta=Text(e,"delta");if(id.Length!=0&&id==observation.ResponseId)observation.ObserveText(type,delta);assistant+=delta;if(assistant.Length>32000)assistant=assistant.Substring(assistant.Length-32000);}
         }
     }

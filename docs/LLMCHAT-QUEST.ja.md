@@ -49,10 +49,10 @@ PC版で動作した `settings.json` をそのまま利用できます．なけ�
 | 項目 | Questでの条件 |
 |---|---|
 | `motion.baseUrl` | Questから到達できるHTTPSのEngine URL（末尾 `/v1`） |
-| `chat.url` | Questから到達できるWSSのRealtime URL（通常 `/v1/realtime`） |
-| `chat.model` | Gatewayで登録したRealtimeプロファイル名 |
-| `motion.apiKey` / `chat.apiKey` | 各サーバに対応するキー |
-| `chat.halfDuplex` | スピーカーの回り込みがある場合 `true` |
+| `chat.OpenAI_RealtimeAPI_Param.url` | Questから到達できるWSSのRealtime URL（通常 `/v1/realtime`） |
+| `chat.OpenAI_RealtimeAPI_Param.model` | Gatewayで登録したRealtimeプロファイル名 |
+| `motion.apiKey` / `chat.OpenAI_RealtimeAPI_Param.apiKey` | 各サーバに対応するキー |
+| `chat.Client_Internal_Param.audioMode` | `aecFullDuplex`（既定），`fullDuplex`（AECなし），`halfDuplex`（半二重） |
 | `skipTlsVerification` | 原則として両サービスとも `false` |
 
 `localhost` や `127.0.0.1` はQuest自身を指すため転送ツールが拒否します．PCのVPNは自動で共有されません．Questとサーバ間の経路，DNS，ファイアウォール，TLS証明書を確認してください．環境変数 `MOTION_API_BASE_URL`，`MOTION_API_KEY`，`UCHAT_URL`，`UCHAT_MODEL`，`UCHAT_API_KEY` が設定されている場合，転送時にJSONの該当値を上書きします．推論強度はGatewayのRealtimeプロファイル側で設定します．
@@ -135,7 +135,7 @@ adb shell rm -f /sdcard/Android/data/jp.takagolab.voiceavatar/files/settings.jso
 | 起動直後に終了 | 未設定，設定不正，OpenXR初期化失敗をログで確認 |
 | Connectに失敗 | HTTPS/WSS，モデル名，キー，Questからの経路，証明書を確認 |
 | 音声入力できない | マイク権限を許可し再起動，Mute解除を確認 |
-| AIが自身の声に反応する | `chat.halfDuplex: true` にして再転送，音量やイヤホンを調整 |
+| AIが自身の声に反応する | `chat.Client_Internal_Param.audioMode: "halfDuplex"` にして再転送，音量やイヤホンを調整 |
 | 日本語が欠ける | Androidシステムフォントの対応状況を確認 |
 | 床の位置がずれる | Questの境界・床設定とFloor calibrationを確認 |
 
@@ -157,4 +157,4 @@ adb logcat -d -s VoiceAvatar
 - [ ] Questの中断/復帰，ネットワーク切断/復帰，終了
 - [ ] 更新インストール後も保存設定が残る
 
-未対応：AEC，StereoKitのVRM表情・リップシンク，MRパススルー．Quest実機での動作が確認できるまでは実験的機能として扱います．
+AECは実験的な実装で，Quest実機での遅延・処理速度は未検証です．StereoKitのVRM表情・リップシンクはQuestで未検証であり，MRパススルーは未対応です．Quest実機での動作が確認できるまでは実験的機能として扱います．

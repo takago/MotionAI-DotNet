@@ -8,7 +8,8 @@ public sealed class AudioBuffer
     readonly int capacity;
     int offset,count,epoch;
     float level;
-    public AudioBuffer(int seconds=30) { if(seconds<1||seconds>120)throw new ArgumentOutOfRangeException(nameof(seconds)); capacity=24000*seconds; }
+    public AudioBuffer(int seconds=30) { if(seconds<1||seconds>600)throw new ArgumentOutOfRangeException(nameof(seconds)); capacity=24000*seconds; }
+    public int CapacitySamples=>capacity;
     public int Count { get { lock(gate)return count; } }
     public int Epoch { get { lock(gate)return epoch; } }
     public float Level { get { lock(gate)return level; } }

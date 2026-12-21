@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.9 (development release)
+
+- Shared dependency-free Pure C# 24 kHz AEC with 10 ms NLMS, SIMD, delay tracking, double-talk handling and residual echo suppression for Unity and StereoKit.
+- Automatic local calibration, silent reuse of validated profiles, three audio modes and optional diagnostics/WAV traces.
+- Near-end activity detector protects user speech during TTS; default sensitivity 0.50 and ordered onset lookahead 800 ms. Gateway VAD and wire protocol remain unchanged.
+- Larger bounded TTS playback FIFO (300 s default), response inactivity watchdog and disconnect diagnostics for long responses.
+- Group chat settings into `OpenAI_RealtimeAPI_Param` (including Gateway extensions) and `Client_Internal_Param`; retain legacy flat configuration and provide a private migration backup.
+- Experimental audio processing: earlier StereoKit candidates passed calibration and demonstrated full-duplex interruption and long-response playback; sensitivity and onset recovery remain environment-dependent. Release-source smoke tests and desktop checks are required before publication. Quest hardware and IL2CPP remain unverified.
+
 ## v0.9.8 (development release)
 
 - Retire the speech-only analyzer and legacy configuration paths; consolidate Avatar Performance, body arbitration and cancellation.

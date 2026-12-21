@@ -4,17 +4,18 @@
 
 Open-source .NET SDK for naturally moving 3D avatars using [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). A shared Core supports Unity and StereoKit.
 
-**v0.9.8 — early development release; behavior-v2 only.** Desktop operation confirmed by the maintainer; Quest and IL2CPP remain unverified.
+**v0.9.9 — development release; behavior-v2 only.** Experimental managed AEC and near-end VAD; Quest and IL2CPP remain unverified.
 
 ## Features
 
 - Generate, stream, recognize and replay humanoid motions; autonomous motion and pose recovery.
 - Realtime voice/text conversation with optional [Avatar Performance](docs/AVATAR-PERFORMANCE.md): gestures, expressions and floating emotion text.
+- Shared Pure C# [AEC and near-end VAD](docs/AEC.md) with automatic calibration and persistent profiles.
 - Unity 6, StereoKit, OpenXR and experimental Android/Quest support.
 
 ## Quick start
 
-**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.8` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
+**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.9` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
 
 **StereoKit:** from this source tree:
 
@@ -41,4 +42,4 @@ Use `SETTINGS_CONFIG=/path/to/settings.json` to choose a different configuration
 
 [Integration](docs/INTEGRATION.md) · [LLMChat](docs/LLMCHAT.md) · [Avatar Performance](docs/AVATAR-PERFORMANCE.md) · [Android](docs/StereoKit/ANDROID.md) · [Quest LLMChat](docs/LLMCHAT-QUEST.md) · [Development](docs/DEVELOPMENT.md) · [Release checklist](docs/RELEASE.md) · [Refactoring notes](docs/REFACTORING-v0.9.8.md)
 
-Code: MIT. Review [sample asset terms](samples/Shared/assets/README.md) and third-party notices before distribution. Quest hardware and IL2CPP are not verified for this development version. AEC is not included; use headphones or half duplex.
+Code: MIT. Review [sample asset terms](samples/Shared/assets/README.md) and third-party notices before distribution. Quest hardware and IL2CPP are not verified for this development version. Experimental Pure C# AEC is available in both LLMChat samples; see [AEC](docs/AEC.md). Headphones or half duplex remain fallback modes.

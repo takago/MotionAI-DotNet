@@ -10,6 +10,7 @@ public sealed class VoicePcmEncoder
     // Legacy voice-to-motion API constants and WAV format remain unchanged.
     public const int Rate=16000, FrameSamples=512, FrameBytes=1024;
     readonly int sourceRate,channels,targetRate,frameBytes;
+    public int PendingSamples=>offset/2;
     int filled,offset;double sum;byte[] frame;
     public VoicePcmEncoder(int sourceRate,int channels):this(sourceRate,channels,Rate){}
     public VoicePcmEncoder(int sourceRate,int channels,int targetRate)

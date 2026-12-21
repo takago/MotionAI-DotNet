@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Convert local FusionVRM preferences to MotionAI-DotNet v0.9.0 AvatarSettings."""
+from chat_settings import group_chat
 import argparse
 import ipaddress
 import json
@@ -84,13 +85,14 @@ def convert(raw, half_duplex=False, allow_insecure=False):
         'chat': {
             'url': urlunsplit(ru), 'model': model.strip(),
             'apiKey': key(rt.get('api_key') or os.environ.get('VRM_REALTIME_API_KEY', ''), 'realtime.api_key'),
-            'voice': voice, 'instructions': prompt, 'halfDuplex': half_duplex,
+            'voice': voice, 'instructions': prompt, 'halfDuplex': half_duplex, 'aecEnabled': not half_duplex,
             'gatewayExtensions': ru.hostname != 'api.openai.com',
             'vadThreshold': rt.get('threshold', .45), 'prefixPaddingMs': rt.get('prefix_padding_ms', 1000),
             'silenceDurationMs': rt.get('silence_duration_ms', 250), 'speechStartMs': rt.get('speech_start_ms', 64),
             'transcriptionLanguage': 'ja', 'allowInsecureRemoteWs': remote_ws, 'skipTlsVerification': False,
         },
     }
+    result["chat"] = group_chat(result["chat"])
     return result
 
 
@@ -126,7 +128,7 @@ def main():
     for name in ('motion', 'chat'):
         if not data[name]['apiKey']:
             print(f'注意：{name} のAPIキーが空です．必要に応じて設定してください．')
-    print('音声モード：'+('Half Duplex' if args.half_duplex else 'Full Duplex（ヘッドセット推奨）'))
+    print('音声モード：'+('Half Duplex' if args.half_duplex else 'AEC Full Duplex（実験的）'))
     print('TLS証明書検証は有効です．出力ファイルをGitに登録しないでください．')
 
 
