@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.7 (development)
+
+- Unified optional speech-driven gestures, facial expressions and floating emotion text in one LLM analysis; independent visual channels preserve explicit motion priority.
+- Unity optional UniVRM expressions; StereoKit CPU morph expressions enabled for supported models when configured, with a disable override.
+- Independent frequencies, legacy settings compatibility and safe HTTP/TLS/timeout diagnostics; no additional package dependencies.
+- Maintainer confirmed expressions and emotion text in both desktop renderers on the initial development snapshot; final regression and Quest hardware tests remain pending.
+
 ## v0.9.5 (development)
 
 - Unified examples: SimpleMotion, VoiceMotion and LLMChat; integrated Motion Tester in both renderers.
