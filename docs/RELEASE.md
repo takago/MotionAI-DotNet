@@ -13,7 +13,7 @@ make test
 make unity
 ```
 
-Check Unity Editor compilation and tests with the generated `dist/Unity/package.json` and inspect duplicate assemblies with `make unity-audit UNITY_PROJECT=/path/to/project`. Run Quick Start, Motion Tester, and `make run` with a configured Engine. Check playback, manual interruption, reconnection and natural completion. See [behavior-v2](BEHAVIOR-V2.md) and [StereoKit testing](StereoKit/TESTING.md). Review changes and commit before the final package build, so the package manifest records the actual release commit.
+Check Unity Editor compilation and tests with the generated `dist/Unity/package.json` and inspect duplicate assemblies with `make unity-audit UNITY_PROJECT=/path/to/project`. Run SimpleMotion (both modes), VoiceMotion, LLMChat, LLMChatStudio, Motion Tester including offline playback, and `make run` with a configured Engine. Check playback, manual interruption, reconnection and natural completion. See [behavior-v2](BEHAVIOR-V2.md) and [StereoKit testing](StereoKit/TESTING.md). Review changes and commit before the final package build, so the package manifest records the actual release commit.
 
 ## 2. Build distribution files
 
@@ -29,7 +29,7 @@ Outputs:
 - `dist/nuget/MotionAI.StereoKit.X.Y.Z.nupkg`
 - `dist/jp.takago.motionai-X.Y.Z.tgz` (contains `package/`)
 - `dist/Unity/` (the generated UPM tree)
-- `demos/StereoKit/MotionAI.StereoKit.Demo.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk` (development signing, if built)
+- `demos/StereoKit/MotionTester.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk` (development signing, if built)
 
 `make release` only builds local packages. It does not run tests, create tags, upload assets, or publish to nuget.org. `make unity` and `make release` may download pinned third-party license notices; do not skip a failed notice check. Verify generated DLL hashes in `Runtime/Plugins/MotionAI-DotNet/manifest.json`, source commit, package versions, samples, license notices, and absence of credentials. Review the bundled [asset authorization](../samples/Shared/assets/README.md). The APK filename check alone does not prove the absence of secrets.
 

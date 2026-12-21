@@ -1,6 +1,6 @@
 {
   "name": "jp.takago.motionai",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "displayName": "MotionAI SDK for Unity",
   "description": "MotionAI SDK: Humanoid animation, Engine integration and optional uChatEngine Realtime chat.",
   "unity": "6000.0",
@@ -10,19 +10,24 @@
   },
   "samples": [
     {
-      "displayName": "Quick Start",
-      "description": "Offline playback; no Engine or UniVRM. Import, then Window > MotionAI > Quick Start.",
-      "path": "Samples~/QuickStart"
+      "displayName": "SimpleMotion",
+      "description": "Generate one or continuous five-second motions. Import and open Window > MotionAI > SimpleMotion. Requires UniVRM and Engine.",
+      "path": "Samples~/SimpleMotion"
+    },
+    {
+      "displayName": "VoiceMotion",
+      "description": "Continuous spoken motion instructions. Requires UniVRM, microphone and Engine.",
+      "path": "Samples~/VoiceMotion"
+    },
+    {
+      "displayName": "LLMChat",
+      "description": "Realtime AI avatar conversation. Requires UniVRM, Engine, Realtime API and avatar.json. Includes optional LLMChatStudio Editor menu.",
+      "path": "Samples~/LLMChat"
     },
     {
       "displayName": "Motion Tester",
-      "description": "Test motion generation, recognition, playback and autonomy. Import, then Window > MotionAI > Motion Tester.",
-      "path": "Samples~/FullDemo"
-    },
-    {
-      "displayName": "Avatar Studio",
-      "description": "Create or integrate a realtime AI avatar. Import, then Window > MotionAI > Avatar Studio.",
-      "path": "Samples~/VoiceAvatar"
+      "description": "Integrated motion testing, including offline playback.",
+      "path": "Samples~/MotionTester"
     }
   ],
   "author": {

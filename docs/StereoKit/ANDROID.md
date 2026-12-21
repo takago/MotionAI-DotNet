@@ -1,6 +1,6 @@
 # Experimental Android / Quest target
 
-The desktop sample and Android ARM64 app share `demos/StereoKit/MotionAI.StereoKit.Demo/DemoApp.cs`; the desktop solution deliberately excludes the Android project so that ordinary `dotnet build` needs no mobile workload. The APK bundles Milo and wave. Android extracts them into app-private storage; there is no desktop CLI on Android. Engine settings can be edited and saved in the XR Engine panel. Use a reachable HTTPS Engine URL (127.0.0.1 is the headset itself). The API key input uses password mode; the app encrypts the entire settings object with an Android Keystore AES-GCM key and stores it in private app storage, not in the APK. TLS verification defaults to enabled. Do not commit a private config. Android cleartext HTTP is disabled in the manifest.
+The desktop sample and Android ARM64 app share `demos/StereoKit/MotionTester/DemoApp.cs`; the desktop solution deliberately excludes the Android project so that ordinary `dotnet build` needs no mobile workload. The APK bundles Milo and wave. Android extracts them into app-private storage; there is no desktop CLI on Android. Engine settings can be edited and saved in the XR Engine panel. Use a reachable HTTPS Engine URL (127.0.0.1 is the headset itself). The API key input uses password mode; the app encrypts the entire settings object with an Android Keystore AES-GCM key and stores it in private app storage, not in the APK. TLS verification defaults to enabled. Do not commit a private config. Android cleartext HTTP is disabled in the manifest.
 
 ## Import connection settings (no browser)
 
@@ -39,7 +39,7 @@ make doctor-android
 make android-deps ACCEPT_ANDROID_LICENSES=yes
 make apk
 adb devices
-# adb install -r demos/StereoKit/MotionAI.StereoKit.Demo.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk
+# adb install -r demos/StereoKit/MotionTester.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk
 ```
 
 Install JDK 21 and Android SDK command-line tools separately. See [development setup](../DEVELOPMENT.md) for SDK selection and [release checklist](../RELEASE.md) for packaging. The APK filename check is not a comprehensive secret scan.

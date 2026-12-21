@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.4 (development)
+
+- Unified examples: SimpleMotion, VoiceMotion and LLMChat; integrated Motion Tester in both renderers.
+- Added five-second single and pose-conditioned continuous generation, plus Unity Milo scene creation.
+- SimpleMotion and VoiceMotion use MotionPlayer Inspector in Unity and engine.json in StereoKit; no source key edits.
+- Split Unity-specific LLMChatStudio authoring/CLI source; retained offline playback in Motion Tester.
+- Preserved SDK API, Android IDs and retained Unity GUIDs; updated package/build paths and compatibility make aliases.
+
+
 ## v0.9.3 — Unity onboarding
 
 - Rename Full Demo to Motion Tester and VoiceAvatar sample to Avatar Studio; retain source paths and APIs.

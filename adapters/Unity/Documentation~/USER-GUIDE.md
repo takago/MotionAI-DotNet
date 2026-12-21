@@ -4,7 +4,7 @@
 
 ## Character setup and playback
 
-Install the package using the [README quick start](../README.md#quick-start).
+Install the package using the [README quick start](../README.md).
 
 1. Place a Humanoid Animator in the scene, or use GameObject → MotionAI → Create test humanoid (experimental). Install UniVRM separately for VRM 1.0 avatars.
 2. In Demo, choose the target under Target setup / T-pose. Capture a genuine T-pose in Edit Mode, facing +Z with the root at its feet. Keep required transforms exposed.

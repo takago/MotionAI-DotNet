@@ -1,0 +1,3 @@
+# VoiceMotion / Unity
+
+UniVRMを導入し，VoiceMotionをImportします．Window > MotionAI > VoiceMotionでMiloのシーンを作成し，MotionPlayerのInspectorでURLとAPIキーを設定してPlayします．Start listeningを押して動作を指示してください．ローカルVADで発話を区切り，音声をEngineへ送りモーションを生成します．Realtime APIは不要です．待機音声は最大2件です．Stop listeningまたはPlay終了で停止します．48 kHzモノラルマイクを使用します．

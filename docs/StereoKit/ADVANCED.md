@@ -13,7 +13,7 @@ Experimental, opt-in features. Engine and backend versions must support the docu
 
 ## Voice and live capture
 
-For a standalone example that keeps the microphone active across successive spoken commands, run `make sample-voice`. See [Continuous Voice](../../samples/StereoKit/ContinuousVoice/README.md). This uses clip-level HTTP generation, not live-voice WebSocket streaming.
+For a standalone example that keeps the microphone active across successive spoken commands, run `make voice-motion`. See [VoiceMotion](../../samples/StereoKit/VoiceMotion/README.md). This uses clip-level HTTP generation, not live-voice WebSocket streaming.
 
 Optional demo dependency on Linux:
 

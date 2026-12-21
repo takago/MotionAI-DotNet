@@ -35,7 +35,7 @@ for p in files('.','*.csproj'):
 need((root/'adapters/Unity/package.json.meta').is_file(),'Missing UPM package.json.meta')
 package=json.loads((root/'adapters/Unity/package.json').read_text())
 need(package['name']=='jp.takago.motionai' and package['version']==version,'UPM identity/version mismatch')
-android=ET.parse(root/'demos/StereoKit/MotionAI.StereoKit.Demo.Android/MotionAI.StereoKit.Demo.Android.csproj')
+android=ET.parse(root/'demos/StereoKit/MotionTester.Android/MotionTester.Android.csproj')
 need(android.findtext('.//ApplicationDisplayVersion')==version,'Android display version mismatch')
 need((android.findtext('.//ApplicationVersion') or '').isdigit() and int(android.findtext('.//ApplicationVersion'))>0,'Invalid Android versionCode')
 need(set(package['dependencies'])=={'com.unity.nuget.newtonsoft-json'},'Unexpected Unity package dependencies')
@@ -43,7 +43,7 @@ for x in package['samples']:
     src=x['path'].replace('Samples~/','')
     need((root/'samples/Unity'/src).is_dir() or (root/'demos/Unity'/src).is_dir(),'Missing UPM sample '+src)
 guids={}
-for d in ('adapters/Unity','samples/Unity','demos/Unity'):
+for d in ('adapters/Unity','samples/Unity','demos/Unity','tools/Unity'):
     for p in files(d,'*.meta'):
         m=re.search(r'^guid:\s*([0-9a-f]{32})\s*$',p.read_text(),re.M)
         if not m:continue
@@ -62,3 +62,19 @@ meta=json.loads(b[20:20+n])['extensions']['VRMC_vrm']['meta']
 print('Milo VRM metadata:',json.dumps(meta,ensure_ascii=False))
 if meta.get('allowRedistribution') is not True:print('REVIEW REQUIRED before publication: Milo VRM and animation redistribution authorization.')
 print('Static structure, dependency boundaries, project references, package identity, GUIDs, license and documentation links: PASS')
+
+expected={'SimpleMotion','VoiceMotion','LLMChat','MotionTester'}
+need({x['path'].split('/')[-1] for x in package['samples']}==expected,'UPM sample layout mismatch')
+need(not (root/'samples/Unity/QuickStart').exists(),'Retired offline sample still present')
+need((root/'tools/Unity/LLMChatStudio/Editor/VoiceAvatarStudio.cs').is_file(),'Studio tool not separated')
+need(android.findtext('.//ApplicationId')=='jp.takagolab.motionstudio','Motion Tester Android ID changed')
+chat=ET.parse(root/'samples/StereoKit/LLMChat.Android/LLMChat.Android.csproj')
+need(chat.findtext('.//ApplicationId')=='jp.takagolab.voiceavatar' and chat.findtext('.//ApplicationDisplayVersion')==version,'LLMChat Android identity/version mismatch')
+for renderer in ('Unity','StereoKit'):
+    for name in ('SingleMotion.cs','ContinuousMotion.cs'):
+        src=(root/'samples'/renderer/'SimpleMotion'/name).read_text()
+        need('YOUR_API_KEY' not in src and ('duration: 5' in src or 'Duration: 5' in src),'SimpleMotion connection/duration mismatch: '+renderer+'/'+name)
+need((root/'demos/Unity/MotionTester/Fixtures/test-wave.vrma').is_file(),'Original Unity offline fixture missing')
+need('EngineConnectionSettings.Read' in (root/'samples/StereoKit/SimpleMotion/Program.cs').read_text(),'SimpleMotion must read engine settings')
+need('PasswordField' in (root/'adapters/Unity/Editor/MotionPlayerInspector.cs').read_text(),'Missing masked Inspector token field')
+print('v0.9.4 sample layout, connection settings and Android identities: PASS')

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>VoiceAvatar.Android</AssemblyName>
+    <TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion><RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+    <ApplicationId>jp.takagolab.voiceavatar</ApplicationId><ApplicationTitle>MotionAI LLMChat</ApplicationTitle>
+    <ApplicationVersion>5</ApplicationVersion><ApplicationDisplayVersion>0.9.4</ApplicationDisplayVersion>
+    <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
+    <AndroidPackageFormats>apk</AndroidPackageFormats><PublishTrimmed>false</PublishTrimmed><RunAOTCompilation>false</RunAOTCompilation>
+    <VoiceAvatarVrm Condition="'$(VoiceAvatarVrm)' == ''">../../../samples/Shared/assets/milo.vrm</VoiceAvatarVrm>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../adapters/StereoKit/MotionAI.StereoKit.csproj" />
+    <Compile Include="../LLMChat/VoiceAvatarApp.cs" Link="VoiceAvatarApp.cs" />
+    <AndroidAsset Include="$(VoiceAvatarVrm)" Link="avatar.vrm" LogicalName="avatar.vrm" />
+  </ItemGroup>
+</Project>

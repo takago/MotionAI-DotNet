@@ -211,23 +211,19 @@ def stage_notices():
     print('Third-party license and notice files:',dest)
 
 
-def stage_full_demo_assets(package):
-    """Keep Milo and the offline test motion canonical in their source folders."""
-    models=package/'Samples~/FullDemo/Models'
-    models.mkdir(parents=True,exist_ok=True)
-    shutil.copy2(CORE/'samples/Shared/assets/milo.vrm',models/'milo.vrm')
-    shutil.copy2(CORE/'samples/Unity/QuickStart/test-wave.bytes',models/'test-wave.bytes')
-    # A distinct Unity GUID avoids collisions if Quick Start is also imported.
+def stage_sample_assets(package):
+    """Keep canonical Milo and offline playback in the distribution; no independent offline sample."""
+    for name in ('SimpleMotion','VoiceMotion','LLMChat','MotionTester'):
+        models=package/'Samples~'/name/'Models'
+        models.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(CORE/'samples/Shared/assets/milo.vrm',models/'milo.vrm')
+        shutil.copy2(CORE/'samples/Shared/assets/README.md',models/'ASSET-NOTICE.md')
+    models=package/'Samples~/MotionTester/Models'
+    shutil.copy2(CORE/'demos/Unity/MotionTester/Fixtures/test-wave.vrma',models/'test-wave.bytes')
+    shutil.rmtree(package/'Samples~/MotionTester/Fixtures')
     write(models/'test-wave.bytes.meta',
           'fileFormatVersion: 2\nguid: 72fd9f9cbace4e67ba357d16de5ca02d\n'
           'TextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
-    # Let UniVRM generate its own ScriptedImporter metadata for Milo.
-    shutil.copy2(CORE/'samples/Shared/assets/README.md',models/'ASSET-NOTICE.md')
-    # VoiceAvatar can be imported without Full Demo. Use canonical Milo and notice.
-    voice_models=package/'Samples~/VoiceAvatar/Models'
-    voice_models.mkdir(parents=True,exist_ok=True)
-    shutil.copy2(CORE/'samples/Shared/assets/milo.vrm',voice_models/'milo.vrm')
-    shutil.copy2(CORE/'samples/Shared/assets/README.md',voice_models/'ASSET-NOTICE.md')
 
 def validate_package_metadata(package):
     missing=[]
@@ -248,9 +244,16 @@ def generate():
         UNITY=Path(tmp)/'package'
         shutil.copytree(CORE/'adapters/Unity',UNITY,ignore=shutil.ignore_patterns('bin','obj','__pycache__'))
         shutil.copytree(CORE/'samples/Unity',UNITY/'Samples~')
-        shutil.copytree(CORE/'demos/Unity/FullDemo',UNITY/'Samples~/FullDemo')
-        stage_full_demo_assets(UNITY)
-        shutil.copy2(CORE/'samples/Shared/avatar.example.json',UNITY/'Samples~/VoiceAvatar/avatar.example.json')
+        shutil.copytree(CORE/'demos/Unity/MotionTester',UNITY/'Samples~/MotionTester')
+        source=CORE/'tools/Unity/LLMChatStudio'
+        # Studio source is separate; the UPM LLMChat import is atomic to avoid unresolved sample types.
+        studio=UNITY/'Samples~/LLMChat/Editor'
+        shutil.copy2(source/'Editor.meta',studio.with_name('Editor.meta'))
+        shutil.copy2(source/'Editor/VoiceAvatarStudio.cs',studio/'VoiceAvatarStudio.cs')
+        shutil.copy2(source/'Editor/VoiceAvatarStudio.cs.meta',studio/'VoiceAvatarStudio.cs.meta')
+        shutil.copy2(source/'README.md',UNITY/'Samples~/LLMChat/LLMChatStudio.md')
+        stage_sample_assets(UNITY)
+        shutil.copy2(CORE/'samples/Shared/avatar.example.json',UNITY/'Samples~/LLMChat/avatar.example.json')
         stage_dlls()
         stage_notices()
         validate_package_metadata(UNITY)

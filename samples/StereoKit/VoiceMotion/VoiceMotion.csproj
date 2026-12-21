@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>ContinuousVoice</AssemblyName><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../../adapters/StereoKit/MotionAI.StereoKit.csproj" /></ItemGroup>
+</Project>
