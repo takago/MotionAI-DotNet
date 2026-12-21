@@ -4,9 +4,10 @@ using MotionAI.DotNet.LLM;
 
 namespace MotionAI.DotNet.Avatar;
 
+public sealed record GestureDecision(string Prompt, float Duration);
 public sealed record ExpressionDecision(string Name, float Intensity, float Duration);
 public sealed record EmotionTextDecision(string Text, string Style, float Duration);
-public sealed record PerformanceDecision(SpeechMotionDecision? Motion, ExpressionDecision? Expression, EmotionTextDecision? EmotionText);
+public sealed record PerformanceDecision(GestureDecision? Motion, ExpressionDecision? Expression, EmotionTextDecision? EmotionText);
 public sealed record PerformanceRequest(string Text, PerformancePolicy Policy, string[] Expressions);
 
 public interface IPerformanceAnalyzer : IDisposable
@@ -48,7 +49,7 @@ public sealed class PerformanceAnalyzer : IPerformanceAnalyzer
         if (j.ValueKind != JsonValueKind.Object) throw new FormatException("Invalid performance JSON");
         if (!j.TryGetProperty("motion", out _) && !j.TryGetProperty("expression", out _) && !j.TryGetProperty("emotionText", out _))
             throw new FormatException("Missing performance fields");
-        SpeechMotionDecision? motion = null; ExpressionDecision? expression = null; EmotionTextDecision? text = null;
+        GestureDecision? motion = null; ExpressionDecision? expression = null; EmotionTextDecision? text = null;
         if (request.Policy.Motion != "off" && Object(j, "motion", out var m))
         {
             var p = String(m, "prompt");

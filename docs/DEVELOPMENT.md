@@ -20,4 +20,10 @@ make test
 make unity
 ```
 
-`make test` builds the desktop solution once (Core, StereoKit, samples, demos and eight smoke projects), then runs the eight smoke programs without rebuilding them. No Android workload or live Engine is needed. Unity Editor tests and native rendering are separate checks. `make unity` generates a local package with resolved managed DLLs and their license notices; network access may be required for NuGet restore and upstream notices. For publication see [release checklist](RELEASE.md).
+`make test` builds the desktop solution once (Core, StereoKit, samples, demos and ten smoke projects), then runs the ten smoke programs without rebuilding them. No Android workload or live Engine is needed. Unity Editor tests and native rendering are separate checks. `make unity` generates a local package with resolved managed DLLs and their license notices; network access may be required for NuGet restore and upstream notices. For publication see [release checklist](RELEASE.md).
+
+## Playback boundary
+
+`GenerationStream` validates transport events and the final VRMA. `ProgressivePlayback` is the shared frame-thread admission state: start once after prebuffering, fall back to a validated final clip only before adoption, and reject invalid/incomplete adopted streams without rewinding. `PlaybackTiming` shares clock arithmetic; the renderer still owns blend, stop, loop and root-motion policy. Unity retains Animator layering and its render-before-advance ordering; StereoKit retains the Core player and pose-conditioned regeneration. `SampleInto` is for caller-owned scratch buffers; never expose or retain mutable scratch as a published pose. The Unity bridge returns an independent converted pose.
+
+The Motion Tester window remains `MotionStudio`; its connection, voice and behavior sections are partial class files in the same Editor assembly. The original script GUID remains unchanged.

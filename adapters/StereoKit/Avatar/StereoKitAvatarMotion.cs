@@ -21,9 +21,8 @@ public sealed class StereoKitAvatarMotion : ISpeechAvatarMotion,IDisposable
         public readonly string Prompt;
         public readonly float Duration;
         public Task<MotionClip>? Worker;
-        public StreamingMotion? Stream;
+        public ProgressivePlayback Progressive=new(.25f);
         public HumanoidPose Initial=new();
-        public bool Started,Invalid;
         public int Cycle;
         public Generation(string prompt,float duration,bool repeat,CancellationToken token){Prompt=prompt;Duration=duration;Repeat=repeat;Life=CancellationTokenSource.CreateLinkedTokenSource(token);}
     }
@@ -56,7 +55,7 @@ public sealed class StereoKitAvatarMotion : ISpeechAvatarMotion,IDisposable
     void BeginCycle(Generation g)
     {
         var ct=g.Life.Token;ct.ThrowIfCancellationRequested();
-        g.Initial=avatar.CapturePose();g.Stream=null;g.Started=false;g.Invalid=false;g.Cycle++;
+        g.Initial=avatar.CapturePose();g.Progressive=new ProgressivePlayback(.25f);g.Cycle++;
         while(g.Events.TryDequeue(out _)){}
         var request=new GenerationRequest(g.Prompt,Model:settings.GenerationModel,Duration:g.Duration,Steps:4,Language:settings.Language,InitialPose:PoseWire.Initial(g.Initial),OutputLanguage:settings.OutputLanguage);
         Console.WriteLine($"[VoiceAvatar motion] cycle={g.Cycle}, repeat={g.Repeat}, conditioned bones={g.Initial.Rotations.Count}, hipY={g.Initial.HipsOffset.Y:F3}, SSE={settings.Stream}");
@@ -76,13 +75,6 @@ public sealed class StereoKitAvatarMotion : ISpeechAvatarMotion,IDisposable
         float fade=mean>25||hip>.15?.8f:.4f;
         Console.WriteLine($"[VoiceAvatar motion] cycle={g.Cycle}, first-frame mean rotation delta={mean:F1} deg ({count} joints), hipY delta={hip:F3} m, fade={fade:F1}s");
         return fade;
-    }
-    static void Release(Generation g,bool cancel)
-    {
-        if(cancel)g.Life.Cancel();
-        var worker=g.Worker;
-        if(worker==null){g.Life.Dispose();return;}
-        _=worker.ContinueWith(t=>{_=t.Exception;g.Life.Dispose();},TaskScheduler.Default);
     }
     static void FinishAbandoned(Generation g,Exception? error=null)
     {
@@ -104,18 +96,20 @@ public sealed class StereoKitAvatarMotion : ISpeechAvatarMotion,IDisposable
                 BeginCycle(g);return;
             }
             for(int n=0;n<64&&g.Events.TryDequeue(out var e);n++){
-                if(g.Invalid)continue;
-                try{switch(e.Progress.Type){case "meta":g.Stream=new StreamingMotion();g.Stream.Begin(e.Json);break;case "chunk":if(g.Stream==null)throw new IOException("No stream metadata");g.Stream.Append(e.Json);if(!g.Started&&g.Stream.Duration>=.25f&&g.Stream.Frames>=2){player.PlayStreaming(g.Stream,Transition(g,g.Stream.Sample(0)));g.Started=true;}break;case "final":g.Stream?.Complete();break;}}
-                catch{if(g.Started)throw;g.Invalid=true;}
+                if(g.Progressive.Accept(e))
+                {
+                    var source=g.Progressive.Source;
+                    player.PlayStreaming(source,Transition(g,source.Sample(0)));
+                }
             }
             if(!g.Worker.IsCompleted||!g.Events.IsEmpty)return;
             var result=g.Worker.GetAwaiter().GetResult();
-            if(g.Started)player.CompleteStreaming();else{player.Loop=false;player.Play(result,Transition(g,result.Sample(0)));}
+            if(g.Progressive.UseProgressiveResult())player.CompleteStreaming();else{player.Loop=false;player.Play(result,Transition(g,result.Sample(0)));}
             g.Worker=null;
-            if(!g.Repeat){job=null;g.Done.TrySetResult(true);Release(g,false);}
+            if(!g.Repeat){job=null;g.Done.TrySetResult(true);g.Life.Dispose();}
             // For repeat, wait for natural completion and regenerate from the rendered
             // endpoint. A short generation gap is preferable to jumping to frame zero.
-        }catch(Exception e){if(g.Started)player.Pause();job=null;FinishAbandoned(g,e);}
+        }catch(Exception e){if(g.Progressive.Started)player.Pause();job=null;FinishAbandoned(g,e);}
     }
     public void Tick(float dt,Vec3 origin)=>Tick(dt,origin,null);
     public void Tick(float dt,Vec3 origin,Action? beforeDraw)

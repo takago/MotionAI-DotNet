@@ -33,12 +33,15 @@
     "timeout": 10,
     "allowInsecureRemoteHttp": false
   },
-  "speechMotion": {
-    "frequency": "normal"
-  },
   "performance": {
-    "motion": { "frequency": "normal" },
-    "expression": { "frequency": "normal" },
-    "emotionText": { "frequency": "low" }
+    "motion": {
+      "frequency": "normal"
+    },
+    "expression": {
+      "frequency": "normal"
+    },
+    "emotionText": {
+      "frequency": "low"
+    }
   }
 }

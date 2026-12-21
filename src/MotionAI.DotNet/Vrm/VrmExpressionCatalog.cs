@@ -8,7 +8,7 @@ public sealed record VrmExpressionDefinition(string Name, bool Binary, string Ov
 /// <summary>Subset of VRM 0.x/1.0 presets for morph-only rendering. Material expressions are not silently approximated.</summary>
 public static class VrmExpressionCatalog
 {
-    static string Canonical(string name) => name.ToLowerInvariant() switch
+    public static string Canonical(string name) => name.ToLowerInvariant() switch
     {
         "joy" => "happy", "sorrow" => "sad", "fun" => "relaxed", "a" => "aa",
         "happy" or "sad" or "angry" or "surprised" or "relaxed" or "aa" => name.ToLowerInvariant(), _ => ""

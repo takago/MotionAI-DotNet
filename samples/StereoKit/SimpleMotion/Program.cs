@@ -18,9 +18,7 @@ try
     }
     else if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MOTION_API_BASE_URL")))
         throw new FileNotFoundException("Configure settings.json or MOTION_API_BASE_URL.");
-    settings.BaseUrl = Environment.GetEnvironmentVariable("MOTION_API_BASE_URL") ?? settings.BaseUrl;
-    settings.ApiKey = Environment.GetEnvironmentVariable("MOTION_API_KEY") ?? settings.ApiKey;
-    settings.Validate();
+    settings.ApplyEnvironment();
     if (string.IsNullOrWhiteSpace(settings.ApiKey)) throw new FormatException("API key required.");
 }
 catch (Exception e)

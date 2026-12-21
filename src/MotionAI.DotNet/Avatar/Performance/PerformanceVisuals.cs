@@ -2,10 +2,17 @@ namespace MotionAI.DotNet.Avatar;
 
 public sealed record EmotionTextFrame(string Text, float Alpha, float Rise, float Size, float Red, float Green, float Blue);
 
+public static class PerformancePresentation
+{
+    public static EmotionTextFrame TestFrame { get; } = new("やっほー！", 1f, 0f, 1.2f, 1f, .68f, .25f);
+    public static float LipWeight(float level) => Math.Max(0f, Math.Min(1f, level * 5f));
+}
+
 /// <summary>Monotonic frame-thread timeline, independent from motion playback.</summary>
 public sealed class PerformanceVisuals
 {
     static readonly string[] names = PerformanceAnalyzer.StandardExpressions;
+    static readonly IReadOnlyDictionary<string, float> Empty = new System.Collections.ObjectModel.ReadOnlyDictionary<string, float>(new Dictionary<string, float>());
     readonly Dictionary<string, float> from = new();
     ExpressionDecision? expression;
     EmotionTextDecision? text;
@@ -14,12 +21,12 @@ public sealed class PerformanceVisuals
     static float Smooth(double value) { float t = (float)Math.Max(0, Math.Min(1, value)); return t * t * (3 - 2 * t); }
     public IReadOnlyDictionary<string, float> Expressions(double now)
     {
-        var result = new Dictionary<string, float>(StringComparer.Ordinal);
-        if (expression == null) return result;
+        if (expression == null) return Empty;
         double elapsed = Math.Max(0, now - expressionStart);
         float mix = Smooth(elapsed / FadeIn);
         float decay = 1 - Smooth((elapsed - FadeIn - expression.Duration) / FadeOut);
-        if (decay <= 0) { expression = null; from.Clear(); return result; }
+        if (decay <= 0) { expression = null; from.Clear(); return Empty; }
+        var result = new Dictionary<string, float>(StringComparer.Ordinal);
         foreach (var n in names)
         {
             from.TryGetValue(n, out float prior);
@@ -35,7 +42,7 @@ public sealed class PerformanceVisuals
         foreach (var pair in current) from[pair.Key] = pair.Value;
         expression = decision; expressionStart = now;
     }
-    public void ReturnToNeutral(double now) => SetExpression(new("neutral", 0, 0), now);
+    public void ReturnToNeutral(double now) { if (expression != null) SetExpression(new("neutral", 0, 0), now); }
     public void ShowText(EmotionTextDecision decision, double now) { text = decision; textStart = now; }
     public void ClearText() => text = null;
     public void Clear() { expression = null; from.Clear(); text = null; }

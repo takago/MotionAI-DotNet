@@ -27,7 +27,7 @@ This is a development-signed APK. The build checks for ARM64 libraries, the VRM 
 
 ## Configuration
 
-Reuse the working desktop `avatar.json` or follow [shared setup](LLMCHAT.md). `motion.baseUrl` must be HTTPS (normally ending `/v1`); `chat.url` must be WSS (normally `/v1/realtime`). Both must be reachable from Quest itself. Loopback addresses are rejected; a PC-only VPN is not shared automatically. Verify DNS, routing, firewall, keys and Realtime profile name (`chat.model`). TLS verification should remain enabled. The usual `MOTION_API_BASE_URL`, `MOTION_API_KEY`, `UCHAT_URL`, `UCHAT_MODEL`, `UCHAT_API_KEY` environment overrides are applied at transfer time. Reasoning effort is set on the Gateway Realtime profile. Set `chat.halfDuplex` to `true` if speakers feed back into the mic; no AEC is provided.
+Reuse the working desktop `settings.json` or follow [shared setup](LLMCHAT.md). `motion.baseUrl` must be HTTPS (normally ending `/v1`); `chat.url` must be WSS (normally `/v1/realtime`). Both must be reachable from Quest itself. Loopback addresses are rejected; a PC-only VPN is not shared automatically. Verify DNS, routing, firewall, keys and Realtime profile name (`chat.model`). TLS verification should remain enabled. The usual `MOTION_API_BASE_URL`, `MOTION_API_KEY`, `UCHAT_URL`, `UCHAT_MODEL`, `UCHAT_API_KEY` environment overrides are applied at transfer time. Reasoning effort is set on the Gateway Realtime profile. Set `chat.halfDuplex` to `true` if speakers feed back into the mic; no AEC is provided.
 
 ## Install and launch later
 
@@ -43,7 +43,7 @@ make llmchat-config
 # make llmchat-quest
 ```
 
-The device must show `device`, not `unauthorized`. For multiple devices set `ANDROID_SERIAL`. Override `ADB` or `AVATAR_CONFIG` as needed, for example `make llmchat-config AVATAR_CONFIG=avatar.local.json`. Allow microphone permission, then select Connect in the XR UI. Successful ADB launch is not proof of successful import or XR initialization. Verify the headset and log. After successful setup, launch **MotionAI LLMChat** from the headset's app list without a PC.
+The device must show `device`, not `unauthorized`. For multiple devices set `ANDROID_SERIAL`. Override `ADB` or `SETTINGS_CONFIG` as needed, for example `make llmchat-config SETTINGS_CONFIG=settings.local.json`. Allow microphone permission, then select Connect in the XR UI. Successful ADB launch is not proof of successful import or XR initialization. Verify the headset and log. After successful setup, launch **MotionAI LLMChat** from the headset's app list without a PC.
 
 ## Operation and updates
 
@@ -55,10 +55,10 @@ Use Connect, speech/text, Mute microphone, Interrupt response, Disconnect and Qu
 
 ## Private settings
 
-No API key is embedded in the APK. A host temporary file (0600) is transferred to `/sdcard/Android/data/jp.takagolab.voiceavatar/files/avatar.json`. On startup, the app validates it, encrypts it with Android Keystore AES-GCM into private `avatar.settings.enc`, and removes the staging file after the import attempt. An invalid import preserves the old encrypted file but aborts that launch; reopen to use old settings. If staging fails before the import or permission is pending, plaintext may remain. On abandoned setup remove it:
+No API key is embedded in the APK. A host temporary file (0600) is transferred to `/sdcard/Android/data/jp.takagolab.voiceavatar/files/settings.json`. On startup, the app validates it, encrypts it with Android Keystore AES-GCM into private `avatar.settings.enc`, and removes the staging file after the import attempt. An invalid import preserves the old encrypted file but aborts that launch; reopen to use old settings. If staging fails before the import or permission is pending, plaintext may remain. On abandoned setup remove it:
 
 ```sh
-adb shell rm -f /sdcard/Android/data/jp.takagolab.voiceavatar/files/avatar.json
+adb shell rm -f /sdcard/Android/data/jp.takagolab.voiceavatar/files/settings.json
 ```
 
 View preferences are a separate internal `avatar.view.json`; PC view settings are not transferred automatically. Do not commit private files or distribute personal settings.

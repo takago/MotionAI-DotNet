@@ -19,10 +19,10 @@ public static int Run(string vrmPath,string configPath,string microphone,bool xr
 try{
     var uiFont=new StereoKitUiFont();
     var model=new VrmAvatar(vrmPath);
-    var performanceView=new StereoKitPerformanceView(model,uiFont,vrmPath,settings.Llm.Enabled&&settings.Performance.Resolve(settings.SpeechMotion).Expression!="off");
+    var performanceView=new StereoKitPerformanceView(model,uiFont,vrmPath,settings.Llm.Enabled&&settings.Performance.Resolve().Expression!="off");
     using var motion=new StereoKitAvatarMotion(model,settings.Motion);
     // Use the same frame timeline and world-space renderer as analyzed emotion text.
-    var testFrame = new EmotionTextFrame("やっほー！",1f,0f,1.2f,1f,.68f,.25f);
+    var testFrame = PerformancePresentation.TestFrame;
     bool textTestActive = false;
     string textTestStatus = "";
     var view=AvatarViewSettings.Load(configPath,true,out string viewStatus);
@@ -71,7 +71,7 @@ try{
         try{if(connection?.IsCompleted==true){connection.GetAwaiter().GetResult();connection=null;audio=new StereoKitUChatAudio(chat!);if(canRecord?.Invoke()==false)throw new UnauthorizedAccessException();audio.Start(microphone);}avatar?.Tick();audio?.Tick(origin+new Vec3(0,1.5f,0));if(audio!=null&&chat?.Connected!=true){Stop();error="Disconnected; connect again";}}catch(Exception e){Stop();error=e.GetType().Name;}
         DrawGrid(origin);
         motion.Tick(dt,origin,()=>performanceView.ApplyExpressions(avatar?.ExpressionWeights,chat?.Audio.Level??0));
-        performanceView.Draw(textTestActive ? testFrame : avatar?.EmotionText,origin,motion.Travel);
+        performanceView.Draw(textTestActive ? testFrame : avatar?.EmotionText,origin,motion.Travel,textTestActive);
         if(textTestActive)textTestStatus=performanceView.TextDrawStatus;
         UI.WindowBegin("LLMChat",ref panel,new Vec2(.4f,0));UI.Label(uiFont.Available?"音声対話 / Voice chat":"Voice chat (Japanese font unavailable)");UI.Label(chat?.Status??"Disconnected");UI.Label(avatar?.MotionStatus??motion.Status);
         if(UI.Button(chat==null?"Connect":"Disconnect")){if(chat==null)Start();else Stop();}

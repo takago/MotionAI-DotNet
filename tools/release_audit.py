@@ -83,3 +83,21 @@ need((core/'Avatar/Performance/PerformanceCoordinator.cs').is_file(),'Missing co
 need((root/'adapters/StereoKit/Avatar/StereoKitMorphExpressions.cs').is_file(),'Missing StereoKit morph adapter')
 need((root/'adapters/Unity/Runtime/Avatar/UnityEmotionTextAnchor.cs.meta').is_file(),'Missing TMP anchor metadata')
 print('v'+version+' built-in examples, unified settings, performance and Android identities: PASS')
+
+for path in ('engine.example.json','samples/Shared/avatar.example.json','tools/migrate-settings.py','tools/check-llmchat-apk.py'):
+    need(not (root/path).exists(),'Retired settings or APK helper remains: '+path)
+shared=(root/'adapters/Android/EncryptedSettingsStore.cs').resolve()
+need(shared.is_file(),'Missing shared Android encrypted settings store')
+for project in (root/'demos/StereoKit/MotionTester.Android/MotionTester.Android.csproj',root/'samples/StereoKit/LLMChat.Android/LLMChat.Android.csproj'):
+    links=[(project.parent/x.get('Include')).resolve() for x in ET.parse(project).iter('Compile') if x.get('Include')]
+    need(shared in links,'Android app does not use shared encrypted settings: '+str(project))
+need('settings.json' in (root/'tools/check-apk.py').read_text(),'APK private settings check missing')
+print('Shared configuration, Android encryption and retired-file checks: PASS')
+
+for section in ('Connection','Voice','Behavior'):
+    p=root/f'demos/Unity/MotionTester/Editor/MotionStudio.{section}.cs'
+    need(p.is_file() and Path(str(p)+'.meta').is_file(),'Missing Motion Tester section: '+section)
+for path in ('adapters/Unity/Runtime/Motion/MotionPlayer.cs','adapters/StereoKit/Avatar/StereoKitAvatarMotion.cs'):
+    need('ProgressivePlayback' in (root/path).read_text(),'Missing shared progressive playback: '+path)
+need('MotionChunks' not in (root/'adapters/Unity/Runtime/Motion/MotionData.cs').read_text(),'Retired Unity streaming decoder remains')
+print('Shared progressive playback and Motion Tester sections: PASS')

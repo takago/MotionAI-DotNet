@@ -14,5 +14,5 @@
   <Project Path="tests/VoiceSmoke/VoiceSmoke.csproj" />
   <Project Path="samples/StereoKit/LLMChat/LLMChat.csproj" />
   <Project Path="tests/UChatSmoke/UChatSmoke.csproj" />
-  <Project Path="tests/SpeechMotionSmoke/SpeechMotionSmoke.csproj" />
+  <Project Path="tests/PerformanceSmoke/PerformanceSmoke.csproj" />
 </Solution>

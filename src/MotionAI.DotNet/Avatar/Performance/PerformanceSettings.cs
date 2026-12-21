@@ -2,7 +2,7 @@ namespace MotionAI.DotNet.Avatar;
 
 public sealed class PerformanceChannelSettings
 {
-    // Null means use the legacy/default value, not an explicit Off.
+    // Null means use the channel default, not an explicit Off.
     public string? Frequency { get; set; }
     internal string Resolve(string fallback) => Frequency ?? fallback;
     internal void Validate()
@@ -23,8 +23,8 @@ public sealed class PerformanceSettings
             throw new FormatException("Invalid performance settings");
         Motion.Validate(); Expression.Validate(); EmotionText.Validate();
     }
-    public PerformancePolicy Resolve(SpeechMotionSettings legacy) => new(
-        Motion.Resolve(legacy.Frequency), Expression.Resolve("off"), EmotionText.Resolve("off"));
+    public PerformancePolicy Resolve() => new(
+        Motion.Resolve("normal"), Expression.Resolve("off"), EmotionText.Resolve("off"));
 }
 
 public sealed record PerformancePolicy(string Motion, string Expression, string EmotionText);

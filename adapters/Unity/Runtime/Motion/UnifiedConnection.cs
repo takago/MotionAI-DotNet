@@ -26,23 +26,13 @@ namespace MotionAI
         }
         public static string ChatPath(string scenePath=DefaultFile)
         {
-            var explicitPath=Environment.GetEnvironmentVariable("AVATAR_CONFIG");
-            if(!string.IsNullOrWhiteSpace(explicitPath))return explicitPath;
-            if(!string.IsNullOrWhiteSpace(scenePath)&&scenePath!=DefaultFile&&scenePath!="avatar.json")return scenePath;
-            var path=SettingsPath;
-            if(File.Exists(path)||!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MOTIONAI_SETTINGS")))return path;
-            // Legacy file only when the common default is absent.
-            var old=Path.Combine(Path.GetDirectoryName(path),"avatar.json");
-            return File.Exists(old)?old:path;
+            if(!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MOTIONAI_SETTINGS")))return SettingsPath;
+            if(!string.IsNullOrWhiteSpace(scenePath)&&scenePath!=DefaultFile)return scenePath;
+            return SettingsPath;
         }
         public static EngineConnectionSettings ReadMotion()
         {
             var path=SettingsPath;
-            if(!File.Exists(path)&&string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MOTIONAI_SETTINGS"))&&Path.GetFileName(path)==DefaultFile)
-            {
-                var old=Path.Combine(Path.GetDirectoryName(path),"engine.json");
-                if(File.Exists(old))path=old;
-            }
             var envUrl=Environment.GetEnvironmentVariable("MOTION_API_BASE_URL");
             EngineConnectionSettings m;
             if(File.Exists(path)){using var f=File.OpenRead(path);m=EngineConnectionSettings.Read(f);}
@@ -52,10 +42,7 @@ namespace MotionAI
                 if(string.IsNullOrWhiteSpace(envUrl))return null;
                 m=new EngineConnectionSettings{BaseUrl=envUrl};
             }
-            if(!string.IsNullOrWhiteSpace(envUrl)&&MotionApiClient.NormalizeBaseUrl(envUrl)!=MotionApiClient.NormalizeBaseUrl(m.BaseUrl))
-            {m.BaseUrl=envUrl;m.ApiKey="";m.SkipTlsVerification=false;m.AllowInsecureRemoteHttp=false;}
-            m.ApiKey=Environment.GetEnvironmentVariable("MOTION_API_KEY")??m.ApiKey;
-            m.Validate();return m;
+            m.ApplyEnvironment();return m;
         }
     }
 }

@@ -44,7 +44,7 @@ make llmchat-apk VRM=/absolute/path/to/character.vrm
 
 ## 2．接続設定を準備する
 
-PC版で動作した `avatar.json` をそのまま利用できます．なければ[共通設定手順](LLMCHAT.ja.md)に従います．次の項目を確認してください．
+PC版で動作した `settings.json` をそのまま利用できます．なければ[共通設定手順](LLMCHAT.ja.md)に従います．次の項目を確認してください．
 
 | 項目 | Questでの条件 |
 |---|---|
@@ -82,7 +82,7 @@ make llmchat-config
 ```bash
 make llmchat-quest
 # 別のモデル・設定を使う例：
-# make llmchat-quest VRM=/absolute/path/avatar.vrm AVATAR_CONFIG=avatar.local.json
+# make llmchat-quest VRM=/absolute/path/avatar.vrm SETTINGS_CONFIG=settings.local.json
 ```
 
 `ADB=/path/to/adb` または `ADB=adb` でADBを変更できます．設定転送は既存のVoiceAvatarプロセスを停止してから起動し直します．マイク許可を求められたら許可してください．VR空間内の **Connect** を押すと会話が始まります．ADBコマンドの成功は，設定の取り込み・XR起動・会話の成功を保証しません．Questの画面とログで確認してください．
@@ -102,7 +102,7 @@ make llmchat-quest
 # 接続URL・APIキー・声・半二重設定などを変更した場合
 make llmchat-config
 # 別の設定ファイルを使う場合
-make llmchat-config AVATAR_CONFIG=avatar.local.json
+make llmchat-config SETTINGS_CONFIG=settings.local.json
 # ソースやVRMを更新した場合
 make llmchat-apk
 make llmchat-install
@@ -114,12 +114,12 @@ adb shell am start -n jp.takagolab.voiceavatar/.MainActivity
 
 ## 6．設定の保存と安全性
 
-APIキーをAPKやGitに入れません．ホストの転送ツールは一時ファイルを0600で作り，ADBで `/sdcard/Android/data/jp.takagolab.voiceavatar/files/avatar.json` に転送します．アプリは起動時に検証し，Android KeystoreのAES-GCM鍵で暗号化してアプリ内部の `avatar.settings.enc` に保存し，転送ファイルを削除します．不正な設定は既存の暗号化設定を上書きしませんが，その起動は失敗します．起動し直すと以前の設定を利用できます．
+APIキーをAPKやGitに入れません．ホストの転送ツールは一時ファイルを0600で作り，ADBで `/sdcard/Android/data/jp.takagolab.voiceavatar/files/settings.json` に転送します．アプリは起動時に検証し，Android KeystoreのAES-GCM鍵で暗号化してアプリ内部の `avatar.settings.enc` に保存し，転送ファイルを削除します．不正な設定は既存の暗号化設定を上書きしませんが，その起動は失敗します．起動し直すと以前の設定を利用できます．
 
 起動前に転送が失敗した場合やマイク許可画面で止めた場合などは平文が残る可能性があります．転送を中止した場合は次で削除します．
 
 ```bash
-adb shell rm -f /sdcard/Android/data/jp.takagolab.voiceavatar/files/avatar.json
+adb shell rm -f /sdcard/Android/data/jp.takagolab.voiceavatar/files/settings.json
 ```
 
 表示設定は内部の `avatar.view.json` に分離されています．PC側の表示設定を自動転送する機能ではありません．

@@ -97,7 +97,7 @@ def convert(raw, half_duplex=False, allow_insecure=False):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--source', type=Path, default=config_path())
-    p.add_argument('--output', type=Path, default=Path('avatar.json'))
+    p.add_argument('--output', type=Path, default=Path('settings.json'))
     p.add_argument('--half-duplex', action='store_true')
     p.add_argument('--allow-insecure', action='store_true')
     args = p.parse_args()
@@ -113,7 +113,7 @@ def main():
     try:
         fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     except FileExistsError:
-        fail('出力先が既に存在します．上書きしません．--output avatar.local.json などを指定してください．')
+        fail('出力先が既に存在します．上書きしません．--output settings.local.json などを指定してください．')
     except OSError as e:
         fail('出力ファイルを作成できません．('+type(e).__name__+')')
     try:

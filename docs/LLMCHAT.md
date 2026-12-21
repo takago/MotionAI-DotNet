@@ -6,11 +6,11 @@ Unity and StereoKit use the same uChatEngine and AvatarSession. The existing ful
 
 ## Configure and run
 
-Reuse a working `avatar.json`. To migrate local FusionVRM settings, run `python3 tools/import-fusionvrm-avatar.py` (creates a private file without overwriting an existing one). See the Japanese guide for the complete field/override table. Otherwise use the example below.
+Reuse a working `settings.json`. To migrate local FusionVRM settings, run `python3 tools/import-fusionvrm-avatar.py` (creates a private file without overwriting an existing one). See the Japanese guide for the complete field/override table. Otherwise use the example below.
 
 ```sh
-(umask 077; cp -n samples/Shared/avatar.example.json avatar.json)
-chmod 600 avatar.json
+(umask 077; cp -n settings.example.json settings.json)
+chmod 600 settings.json
 # Edit both service URLs, Realtime profile/model and local options.
 export MOTION_API_KEY='...'
 export UCHAT_API_KEY='...'
@@ -18,7 +18,7 @@ make llmchat-stereokit
 make llmchat-xr
 ```
 
-Select Connect in the app, speak to the avatar, ask it to wave, stop, describe its pose, or start autonomous behavior. `MIC=default` or a named StereoKit microphone device, `VRM=/path/to/avatar.vrm`, and `AVATAR_CONFIG=/path/to/avatar.json` are supported. For full duplex use headphones. The config file is not part of the package build. `UCHAT_URL`, `UCHAT_MODEL`, `MOTION_API_BASE_URL` also override the file.
+Select Connect in the app, speak to the avatar, ask it to wave, stop, describe its pose, or start autonomous behavior. `MIC=default` or a named StereoKit microphone device, `VRM=/path/to/avatar.vrm`, and `SETTINGS_CONFIG=/path/to/settings.json` are supported. For full duplex use headphones. The config file is not part of the package build. A changed URL override does not reuse the stored API key or insecure transport exceptions; set the matching key explicitly. `UCHAT_URL`, `UCHAT_MODEL`, `MOTION_API_BASE_URL` also override the file.
 
 ## StereoKit Japanese font and repeated motions
 
@@ -28,13 +28,13 @@ Repeated VoiceAvatar motions regenerate from the actual rendered final pose inst
 
 ## Display settings
 
-Open **View settings** in either VoiceAvatar sample. Adjust key/directional light, ambient light, distance, eye/camera height, and view yaw while running. **Save view** stores a local sidecar (`avatar.view.json` for `avatar.json`, `avatar.local.view.json` for `avatar.local.json`); **Reset view** restores renderer defaults without saving until requested. Both applications read the same sidecar at startup. Connection configuration and API keys are never written by this feature. With no sidecar, Unity uses key light 0.8, ambient 0.35, distance 3.2 m and height 1.2 m. StereoKit retains the previous default distance 2.5 m, height 1.4 m and original skylight; its lighting controls scale the original spherical harmonics, so numerical settings do not produce identical shading in both renderers. In XR the controls reposition the avatar, not the tracked head. View yaw is presentation only and does not alter motion conditioning. Unity's orbit is centered on the initial stage position, not a following camera. Lighting adjustments cannot restore missing textures or fix shader incompatibilities. No new dependencies are required.
+Open **View settings** in either VoiceAvatar sample. Adjust key/directional light, ambient light, distance, eye/camera height, and view yaw while running. **Save view** stores a local sidecar (`settings.view.json` for `settings.json`, `settings.local.view.json` for `settings.local.json`); **Reset view** restores renderer defaults without saving until requested. Both applications read the same sidecar at startup. Connection configuration and API keys are never written by this feature. With no sidecar, Unity uses key light 0.8, ambient 0.35, distance 3.2 m and height 1.2 m. StereoKit retains the previous default distance 2.5 m, height 1.4 m and original skylight; its lighting controls scale the original spherical harmonics, so numerical settings do not produce identical shading in both renderers. In XR the controls reposition the avatar, not the tracked head. View yaw is presentation only and does not alter motion conditioning. Unity's orbit is centered on the initial stage position, not a following camera. Lighting adjustments cannot restore missing textures or fix shader incompatibilities. No new dependencies are required.
 
 ### Unity display quality
 
 The Unity View settings panel also includes **Display settings (Unity)**. Choose HD, Full HD, WQHD, 4K, or the desktop resolution, switch between resizable windowed and borderless fullscreen, and select MSAA Off/2x/4x/8x at runtime. The actual dimensions are shown after Unity applies the request. Fullscreen uses the desktop display mode; supported sizes and actual rendering resolution depend on the OS/GPU. The generated desktop player defaults to 1920 x 1080, windowed, MSAA 8x in the Built-in Render Pipeline, full-resolution textures and anisotropic filtering. MSAA availability depends on the renderer and hardware. Other render pipelines manage MSAA separately.
 
-**Save display** saves Unity-only preferences in `avatar.display.json` (or the sidecar corresponding to `AVATAR_CONFIG`). Windowed mode saves the actual window size, including a mouse resize; fullscreen saves the requested resolution. **Reset display** restores defaults without saving. Screen changes settle asynchronously; saving is disabled briefly after requesting a change. Explicit Unity screen command-line flags take precedence over the saved screen mode at startup. Delete the display sidecar with the app closed to restore startup defaults. The shared `avatar.view.json` and credential-bearing connection config are unaffected. Neither sidecar is distributed. In Unity Editor Play Mode, use the Game view controls instead of the desktop window controls.
+**Save display** saves Unity-only preferences in `settings.display.json` (or the sidecar corresponding to `MOTIONAI_SETTINGS`). Windowed mode saves the actual window size, including a mouse resize; fullscreen saves the requested resolution. **Reset display** restores defaults without saving. Screen changes settle asynchronously; saving is disabled briefly after requesting a change. Explicit Unity screen command-line flags take precedence over the saved screen mode at startup. Delete the display sidecar with the app closed to restore startup defaults. The shared `settings.view.json` and credential-bearing connection config are unaffected. Neither sidecar is distributed. In Unity Editor Play Mode, use the Game view controls instead of the desktop window controls.
 
 ### Floor reference grid
 
@@ -42,7 +42,7 @@ Both VoiceAvatar samples show a 1 m XZ floor grid by default. The minor lines ar
 
 ## Unity 6 CLI (desktop)
 
-The maintainer exercised Unity 6000.7.1f1 / UniVRM v0.131.4. After a successful build, run `AVATAR_CONFIG="$PWD/avatar.json" ./dist/LLMChatPlayer/LLMChat.x86_64` on Linux to reuse the existing player without rebuilding. To change the model, use `make llmchat-unity VRM=/absolute/path/avatar.vrm`.
+The maintainer exercised Unity 6000.7.1f1 / UniVRM v0.131.4. After a successful build, run `MOTIONAI_SETTINGS="$PWD/settings.json" ./dist/LLMChatPlayer/LLMChat.x86_64` on Linux to reuse the existing player without rebuilding. To change the model, use `make llmchat-unity VRM=/absolute/path/avatar.vrm`.
 
 ```sh
 export UNITY_EDITOR="$HOME/Unity/Hub/Editor/<version>/Editor/Unity"
@@ -73,10 +73,10 @@ See [Quest setup](LLMCHAT-QUEST.md) / [日本語](LLMCHAT-QUEST.ja.md). Build no
 
 LLMChat and LLMChatStudio are built into the SDK. Install UniVRM 1.0/UniGLTF and import a VRM before creating a scene. Open **Window > MotionAI > LLMChatStudio**.
 
-1. Choose `settings.json` in Window > MotionAI > Settings. The optional `AVATAR_CONFIG` environment variable takes precedence. The Studio stores only the path, not the credentials. The file check does not contact either server.
+1. Choose `settings.json` in Window > MotionAI > Settings. The optional `MOTIONAI_SETTINGS` environment variable takes precedence. The Studio stores only the path, not the credentials. The file check does not contact either server.
 2. Click **Create with Milo** (if imported) or select an imported VRM/Prefab with a valid root Humanoid Animator and click **Create with selected model**. Confirm the T-pose for custom models and choose a new `.unity` file. Current scene changes prompt for saving; existing scene files are not overwritten. The new scene includes camera, light, AudioListener and the sample UI.
 3. Click Play, then **Connect** in Game view. Speak a motion command or chat. Stop using the same controls.
 
 To use your existing scene (including a custom display or XR camera), select its Humanoid in Hierarchy and click **Attach LLMChat**. Existing calibration is kept when valid. View control and adding missing camera/light/listener are opt-in for existing scenes; the Studio does not move their cameras or lights during setup. Use one VoiceAvatar sample per loaded scene set. For external displays, leave view control off; the sample's floor grid and Game-view overlay are still present and can be adjusted. Actual display SDK/XR integration is separate.
 
-The Studio is a sample, not a new networking backend. Existing `make llmchat-unity` and CLI builds remain supported. For FusionVRM settings migration, run `python3 tools/import-fusionvrm-avatar.py` in the source repository and choose its resulting `avatar.json` (never publish the private configuration). Use a headset or half duplex; no AEC is included.
+The Studio is a sample, not a new networking backend. Existing `make llmchat-unity` and CLI builds remain supported. For FusionVRM settings migration, run `python3 tools/import-fusionvrm-avatar.py` in the source repository and choose its resulting `settings.json` (never publish the private configuration). Use a headset or half duplex; no AEC is included.

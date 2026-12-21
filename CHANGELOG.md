@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.8 (development release)
+
+- Retire the speech-only analyzer and legacy configuration paths; consolidate Avatar Performance, body arbitration and cancellation.
+- Separate Unity expression and TextMeshPro rendering; optimize StereoKit CPU morph processing and frame allocations; retain emotion text test controls.
+- Consolidate Realtime response observation, settings validation and Android encrypted settings storage. Old Motion Tester settings must be reimported.
+- Share progressive playback admission and clock calculations; retain renderer-specific playback and split Motion Tester editor responsibilities.
+- No dependency version upgrades. API and old configuration compatibility are not guaranteed. Android application identities are unchanged.
+- Maintainer confirmed desktop operation in Unity and StereoKit through dev3. Quest hardware, IL2CPP and performance gains remain unverified. No APK or NuGet.org publication.
+
 ## v0.9.7 (development)
 
 - Unified optional speech-driven gestures, facial expressions and floating emotion text in one LLM analysis; independent visual channels preserve explicit motion priority.

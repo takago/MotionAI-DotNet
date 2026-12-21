@@ -58,7 +58,7 @@ public sealed class MainActivity : Activity
     Task<EngineConnectionSettings?> ReadStagedSettings()=>Task.Run<EngineConnectionSettings?>(()=>
     {
         var folder=GetExternalFilesDir(null)??throw new IOException("External files directory unavailable.");
-        using var stream=File.OpenRead(Path.Combine(folder.AbsolutePath,"engine.json"));
+        using var stream=File.OpenRead(Path.Combine(folder.AbsolutePath,"settings.json"));
         return EngineConnectionSettings.Read(stream,httpsOnly:true);
     });
     protected override void OnCreate(Bundle? state)
@@ -86,8 +86,8 @@ public sealed class MainActivity : Activity
         SK.AndroidActivity=this;
         renderThread=new Thread(()=>
         {
-            try{DemoApp.Run(new[]{Path.Combine(dir,"milo.vrm"),Path.Combine(dir,"wave.vrma"),"--xr","--config",Path.Combine(dir,"engine.json")},()=>CheckSelfPermission(global::Android.Manifest.Permission.RecordAudio)==Permission.Granted,()=>Volatile.Read(ref stopping)!=0,store.Load,store.Save,PickSettings,ReadStagedSettings);}
-            catch(Exception e){global::Android.Util.Log.Error("MotionAI",e.ToString());}
+            try{DemoApp.Run(new[]{Path.Combine(dir,"milo.vrm"),Path.Combine(dir,"wave.vrma"),"--xr","--config",Path.Combine(dir,"settings.json")},()=>CheckSelfPermission(global::Android.Manifest.Permission.RecordAudio)==Permission.Granted,()=>Volatile.Read(ref stopping)!=0,store.Load,store.Save,PickSettings,ReadStagedSettings);}
+            catch(Exception e){global::Android.Util.Log.Error("MotionAI","Startup failed: "+e.GetType().Name);}
             finally{RunOnUiThread(()=>Finish());}
         });renderThread.Start();
     }

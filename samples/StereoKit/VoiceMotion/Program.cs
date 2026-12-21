@@ -16,9 +16,7 @@ if (File.Exists(args[1]))
     using var file = File.OpenRead(args[1]);
     engine = EngineConnectionSettings.Read(file, requireBaseUrl: false);
 }
-engine.BaseUrl = Environment.GetEnvironmentVariable("MOTION_API_BASE_URL") ?? engine.BaseUrl;
-engine.ApiKey = Environment.GetEnvironmentVariable("MOTION_API_KEY") ?? engine.ApiKey;
-engine.Validate();
+engine.ApplyEnvironment();
 if (string.IsNullOrWhiteSpace(engine.ApiKey))
 {
     Console.Error.WriteLine("Configure an Engine API key in settings.json or MOTION_API_KEY.");

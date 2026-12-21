@@ -29,11 +29,9 @@ namespace MotionAI
             foreach(var pair in MotionAI.DotNet.HumanoidBones.Parents)d.Add(pair.Key,pair.Value);
             return d;
         }
-        public static bool IsOptionalWireBone(string n)=>MotionAI.DotNet.PoseWire.IsOptionalBone(n);
         public static Quaternion Mirror(Quaternion q) => new Quaternion(q.x,-q.y,-q.z,q.w);
         public static Vector3 Mirror(Vector3 p) => new Vector3(-p.x,p.y,p.z);
         public static Quaternion Unit(Quaternion q){float n=Mathf.Sqrt(Quaternion.Dot(q,q));if(!(n>1e-8f)||float.IsInfinity(n))throw new FormatException("Invalid quaternion");return new Quaternion(q.x/n,q.y/n,q.z/n,q.w/n);}
-        public static Quaternion EulerXYZ(Vector3 e) => Quaternion.AngleAxis(e.x,Vector3.right)*Quaternion.AngleAxis(e.y,Vector3.up)*Quaternion.AngleAxis(e.z,Vector3.forward);
         public static bool IsLeg(string n)=>n.Contains("Leg")||n.EndsWith("Foot")||n.EndsWith("Toes");
     }
     public sealed class Pose
@@ -75,22 +73,5 @@ namespace MotionAI
             var p=new Pose();foreach(var kv in Rotations)if(kv.Value.Times.Count>0)p.Rotations[kv.Key]=kv.Value.Sample(t,Quaternion.Slerp);
             if(Hips.Times.Count>0){p.HasHips=true;p.HipsOffset=Hips.Sample(t,Vector3.Lerp);}return p;
         }
-        readonly MotionAI.DotNet.MotionChunks stream=new MotionAI.DotNet.MotionChunks();
-        public int StreamFrames=>stream.Frames;
-        static System.Text.Json.JsonDocument Parse(JObject j)=>System.Text.Json.JsonDocument.Parse(j.ToString(Newtonsoft.Json.Formatting.None));
-        public void BeginStream(JObject meta)
-        {
-            if(Hips.Times.Count!=0||Rotations.Count!=0)throw new FormatException("Duplicate stream metadata");
-            using(var doc=Parse(meta))stream.Begin(doc.RootElement);
-        }
-        public void AppendChunk(JObject chunk)
-        {
-            MotionAI.DotNet.MotionChunk data;
-            using(var doc=Parse(chunk))data=stream.Append(doc.RootElement);
-            for(int i=0;i<data.Times.Length;i++){var p=data.Hips[i];Hips.Add(data.Times[i],HumanBones.Mirror(new Vector3(p.X,p.Y,p.Z)));}
-            foreach(var kv in data.Rotations){if(!HumanBones.Map.ContainsKey(kv.Key))continue;if(!Rotations.TryGetValue(kv.Key,out var tr))Rotations[kv.Key]=tr=new Track<Quaternion>();for(int i=0;i<data.Times.Length;i++){var q=kv.Value[i];tr.Add(data.Times[i],HumanBones.Mirror(new Quaternion(q.X,q.Y,q.Z,q.W)));}}
-            Duration=data.Times[data.Times.Length-1];
-        }
-        public void CompleteStream()=>stream.Complete();
     }
 }

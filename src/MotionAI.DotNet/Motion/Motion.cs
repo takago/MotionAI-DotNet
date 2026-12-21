@@ -35,11 +35,15 @@ public sealed class MotionClip
     public float Duration { get; private set; }
     public string Name { get; private set; } = "";
     internal Vector3 SampleHips(float time) => Hips?.Sample(time,Vector3.Lerp) ?? Vector3.Zero;
+    public void SampleInto(float time, HumanoidPose pose)
+    {
+        pose.HipsOffset=SampleHips(time);
+        pose.Rotations.Clear();
+        foreach(var (name,track) in Rotations) pose.Rotations[name]=track.Sample(time,Quaternion.Slerp);
+    }
     public HumanoidPose Sample(float time)
     {
-        var p=new HumanoidPose { HipsOffset=SampleHips(time) };
-        foreach(var (name,track) in Rotations) p.Rotations[name]=track.Sample(time,Quaternion.Slerp);
-        return p;
+        var pose=new HumanoidPose();SampleInto(time,pose);return pose;
     }
     public static MotionClip Read(string path)
     {
@@ -162,11 +166,11 @@ public sealed class MotionPlayer
     void UpdateStreaming(float dt)
     {
         var source=streaming!;
-        float next=Math.Min(source.Duration,Time+dt*Math.Clamp(Speed,0,4));
+        float next=PlaybackTiming.AdvanceClamped(Time,source.Duration,dt,Math.Clamp(Speed,0,4));
         var target=source.Sample(next);
-        if(RootMotion){var delta=target.HipsOffset-source.Sample(Time).HipsOffset;Travel+=new Vector3(delta.X,0,delta.Z);}
+        if(RootMotion){var delta=target.HipsOffset-source.SampleHips(Time);Travel+=new Vector3(delta.X,0,delta.Z);}
         Time=next;fadeTime+=dt;Current=fadeDuration>0&&fadeTime<fadeDuration?HumanoidPose.Mix(from,target,fadeTime/fadeDuration):target;
-        if(streamingComplete&&Time>=source.Duration){Playing=false;CompletedNaturally=true;}
+        if(streamingComplete&&PlaybackTiming.AtEnd(Time,source.Duration)){Playing=false;CompletedNaturally=true;}
     }
     public void Play(MotionClip clip,float fade=.3f)
     {
@@ -183,8 +187,8 @@ public sealed class MotionPlayer
         if(streaming!=null){UpdateStreaming(dt);return;}
         if(Clip==null)return;
         var clip=Clip; float advance=dt*Math.Clamp(Speed,0,4); float next=Time+advance; int cycles=0;
-        if(Loop && clip.Duration>0 && next>=clip.Duration){cycles=(int)(next/clip.Duration);next%=clip.Duration;}
-        else if(next>=clip.Duration){next=clip.Duration;Playing=false;CompletedNaturally=Time<clip.Duration||clip.Duration<=0;}
+        if(Loop && clip.Duration>0) next=PlaybackTiming.AdvanceLooping(Time,clip.Duration,advance,out cycles);
+        else if(PlaybackTiming.AtEnd(next,clip.Duration)){next=clip.Duration;Playing=false;CompletedNaturally=Time<clip.Duration||clip.Duration<=0;}
         var target=clip.Sample(next);
         if(RootMotion)
         {

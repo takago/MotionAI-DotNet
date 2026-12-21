@@ -1,4 +1,5 @@
 using UnityEngine;
+using MotionAI.DotNet.Avatar;
 
 namespace MotionAI
 {
@@ -14,7 +15,7 @@ namespace MotionAI
         internal void Place()
         {
             if (head == null) return;
-            transform.position = head.position + Vector3.up * (clearance + Rise * modelHeight / 1.7f);
+            transform.position = head.position + Vector3.up * (EmotionTextLayout.Offset(clearance, modelHeight, Rise));
             var camera = Camera.main;
             if (camera != null) transform.rotation = camera.transform.rotation;
         }

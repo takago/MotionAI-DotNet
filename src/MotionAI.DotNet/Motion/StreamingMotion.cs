@@ -24,11 +24,16 @@ public sealed class StreamingMotion
         }
     }
     public void Complete()=>decoder.Complete();
-    public HumanoidPose Sample(float time)
+    public Vector3 SampleHips(float time) => TrackSampling.Sample(times,hips,false,time,Vector3.Lerp);
+    public void SampleInto(float time, HumanoidPose pose)
     {
         if(times.Count==0)throw new InvalidOperationException("No motion frames");
-        var pose=new HumanoidPose{HipsOffset=TrackSampling.Sample(times,hips,false,time,Vector3.Lerp)};
+        pose.HipsOffset=SampleHips(time);
+        pose.Rotations.Clear();
         foreach(var pair in rotations)pose.Rotations[pair.Key]=TrackSampling.Sample(times,pair.Value,false,time,Quaternion.Slerp);
-        return pose;
+    }
+    public HumanoidPose Sample(float time)
+    {
+        var pose=new HumanoidPose();SampleInto(time,pose);return pose;
     }
 }

@@ -102,18 +102,15 @@ namespace MotionAI
         public Task GenerateAndPlayAsync(GenerationRequest request,bool repeat=false,bool fromCurrentPose=false,CancellationToken ct=default)=>GenerateAndPlayCoreAsync(request,repeat,fromCurrentPose,ct,false);
         internal Task GenerateSpeechAsync(GenerationRequest request,CancellationToken ct)=>GenerateAndPlayCoreAsync(request,false,true,ct,true);
         async Task GenerateAndPlayCoreAsync(GenerationRequest request,bool repeat,bool fromCurrentPose,CancellationToken ct,bool transient)
-        {ct.ThrowIfCancellationRequested();if(!transient)ManualMotionRequested?.Invoke();Check();var c=Begin(ct);queue.Clear();var provisional=new StreamPlaybackSource();bool started=false,validChunks=true;try{if(fromCurrentPose&&request.InitialPose==null&&string.IsNullOrEmpty(request.SessionId)){var session=GetComponent<SharedPoseSession>();if(session!=null&&session.IsFresh)request.SessionId=session.SessionId;else request.InitialPose=displayedPose??Rig.CapturePose();}
+        {ct.ThrowIfCancellationRequested();if(!transient)ManualMotionRequested?.Invoke();Check();var c=Begin(ct);queue.Clear();var provisional=new MotionAI.DotNet.ProgressivePlayback(prebufferSeconds);try{if(fromCurrentPose&&request.InitialPose==null&&string.IsNullOrEmpty(request.SessionId)){var session=GetComponent<SharedPoseSession>();if(session!=null&&session.IsFresh)request.SessionId=session.SessionId;else request.InitialPose=displayedPose??Rig.CapturePose();}
                 var b=await GenerateWithPoseFallback(request,c,fromCurrentPose,j=>{
-                    if(!progressivePlayback||repeat||!validChunks)return;
-                    try{switch(j.Progress.Type){
-                        case "meta":provisional.BeginStream(j.Json);break;
-                        case "chunk":provisional.AppendChunk(j.Json);if(!started&&provisional.Duration>=prebufferSeconds&&provisional.StreamFrames>=2){StartEntry(new Entry{Data=provisional,Prompt=request.Input},false,true);started=true;}break;
-                        case "final":provisional.CompleteStream();break;
-                    }}catch(Exception ex){if(started)throw new IOException("Invalid stream after playback began; stopped without rewinding",ex);validChunks=false;Debug.LogWarning("MotionAI: unsupported provisional stream, using final VRMA: "+ex.Message,this);}
+                    if(!progressivePlayback||repeat||provisional.Rejected)return;
+                    if(provisional.Accept(j))StartEntry(new Entry{Data=new StreamPlaybackSource(provisional.Source),Prompt=request.Input},false,true);
+                    if(provisional.Rejected)Debug.LogWarning("MotionAI: unsupported provisional stream, using final VRMA",this);
                 });
-                ThrowIfStale(c);LastVrma=b.Bytes;var final=new ClipPlaybackSource(b.Clip);if(!started){StartEntry(new Entry{Data=final,Prompt=request.Input},repeat);}else{streamComplete=true;growing=false;SetBuffering(false);} // never replace already played provisional data
+                ThrowIfStale(c);LastVrma=b.Bytes;var final=new ClipPlaybackSource(b.Clip);if(!provisional.UseProgressiveResult()){StartEntry(new Entry{Data=final,Prompt=request.Input},repeat);}else{streamComplete=true;growing=false;SetBuffering(false);} // never replace already played provisional data
 
-            }catch(OperationCanceledException){if(operation==c&&started){if(transient)FreezeSpeechMotion();else Stop();}throw;}catch(Exception e){if(operation==c){if(started){current=null;stopping=lastLayer!=null;stopTime=0;stopFromWeight=lastLayerWeight;SetBuffering(false);}Failed?.Invoke(e.Message);}throw;}finally{End(c);}}
+            }catch(OperationCanceledException){if(operation==c&&provisional.Started){if(transient)FreezeSpeechMotion();else Stop();}throw;}catch(Exception e){if(operation==c){if(provisional.Started){current=null;stopping=lastLayer!=null;stopTime=0;stopFromWeight=lastLayerWeight;SetBuffering(false);}Failed?.Invoke(e.Message);}throw;}finally{End(c);}}
         async Task<(byte[] Bytes,MotionAI.DotNet.MotionClip Clip)> GenerateWithPoseFallback(GenerationRequest r,CancellationTokenSource c,bool allowFallback,Action<MotionAI.DotNet.GenerationEvent> evt)
         {
             try{return await Generate(r,c,evt);}catch(MotionHttpException e)when(e.StatusCode==409&&allowFallback&&r.InitialPose==null&&!string.IsNullOrEmpty(r.SessionId)){
@@ -133,13 +130,13 @@ namespace MotionAI
             float dt=Mathf.Max(0,Time.deltaTime);Rig.CaptureBaseline();
             if(stopping){stopTime+=dt;float w=crossFadeSeconds<=0?0:Mathf.Clamp01(1-Mathf.SmoothStep(0,1,stopTime/crossFadeSeconds));if(lastLayer!=null&&w>0){lastLayerWeight=stopFromWeight*w;Rig.Apply(lastLayer,lastLayerWeight,bodyRegion,blend,movement);displayedPose=Rig.CapturePose();}else{stopping=false;lastLayer=null;displayedPose=null;CurrentPrompt="";}return;}
             // time advances only while data exists; hold end pose during network gaps.
-            float duration=current.Duration;bool waiting=growing&&!streamComplete&&time>=duration-.0001f;SetBuffering(waiting);fadeTime+=dt;float a=crossFadeSeconds<=0?1:Mathf.SmoothStep(0,1,fadeTime/crossFadeSeconds);
+            float duration=current.Duration;bool waiting=growing&&!streamComplete&&MotionAI.DotNet.PlaybackTiming.AtEnd(time,duration,.0001f);SetBuffering(waiting);fadeTime+=dt;float a=crossFadeSeconds<=0?1:Mathf.SmoothStep(0,1,fadeTime/crossFadeSeconds);
             var raw=current.Sample(time);var p=fadeFrom==null?raw:PoseBlend.Mix(fadeFrom,raw,a);float wgt=Mathf.Lerp(fadeFrom==null?0:fadeFromWeight,weight,a);
             Rig.Apply(p,wgt,bodyRegion,blend,movement);displayedPose=Rig.CapturePose();lastLayer=p;lastLayerWeight=wgt;
             if(raw.HasHips&&HumanoidRig.Includes("hips",bodyRegion)){if(havePreviousHip&&!ended){var d=(raw.HipsOffset-previousHip)*wgt;d.y=0;if(movement==MovementMode.RootMotion)Rig.Move(d);else if(movement==MovementMode.ExternalControl){var delta=Rig.animator.transform.TransformVector(d*(Rig.HipsHeight/.9f));delta.y=0;RootDelta?.Invoke(delta);}}previousHip=raw.HipsOffset;havePreviousHip=true;}
             if(ended){if(queue.Count>0)StartEntry(queue.Dequeue());else if(!holdLastPose&&!IsGenerating){current=null;stopping=true;stopTime=0;stopFromWeight=lastLayerWeight;}return;}
-            if(time>=duration-.0001f&&!waiting&&a>=1){if(loop&&duration>0){time=0;havePreviousHip=false;fadeFrom=lastLayer;fadeFromWeight=lastLayerWeight;fadeTime=0;return;}ended=true;PlaybackFinished?.Invoke();if(queue.Count>0){StartEntry(queue.Dequeue());}else if(!holdLastPose&&!IsGenerating){current=null;stopping=true;stopTime=0;stopFromWeight=lastLayerWeight;}return;}
-            time=Mathf.Min(duration,time+dt*Mathf.Max(.01f,speed));
+            if(MotionAI.DotNet.PlaybackTiming.AtEnd(time,duration,.0001f)&&!waiting&&a>=1){if(loop&&duration>0){time=0;havePreviousHip=false;fadeFrom=lastLayer;fadeFromWeight=lastLayerWeight;fadeTime=0;return;}ended=true;PlaybackFinished?.Invoke();if(queue.Count>0){StartEntry(queue.Dequeue());}else if(!holdLastPose&&!IsGenerating){current=null;stopping=true;stopTime=0;stopFromWeight=lastLayerWeight;}return;}
+            time=MotionAI.DotNet.PlaybackTiming.AdvanceClamped(time,duration,dt,Mathf.Max(.01f,speed));
         }
     }
 }

@@ -2,24 +2,26 @@
 
 [English](LLMCHAT.md) ｜ [Quest単体版の詳細手順](LLMCHAT-QUEST.ja.md)
 
-VoiceAvatarはMotionAI-DotNetのuChatEngineとモーション機能を組み合わせたサンプルです．Realtime GatewayとVRM-Motion-Engineの2つのサービスを使います．既存のフルデモとは別です．以下はv0.9.0開発版の手順です．
+VoiceAvatarはMotionAI-DotNetのuChatEngineとモーション機能を組み合わせたサンプルです．Realtime GatewayとVRM-Motion-Engineの2つのサービスを使います．既存のフルデモとは別です．以下はv0.9.8開発版の手順です．
 
-PC版の標準設定は `settings.json` です．旧avatar.jsonと同じmotion/chat構造を使用できます．`make llmchat-stereokit SETTINGS_CONFIG=/path/to/settings.json` で別ファイルを指定します．
+PC版の標準設定は `settings.json` です．motion/chat構造を使用します．`make llmchat-stereokit SETTINGS_CONFIG=/path/to/settings.json` で別ファイルを指定します．
+
+接続先URLを環境変数で変更する場合は，対応するAPIキーも明示してください．以前の接続先のAPIキーやTLS検証無効設定は引き継ぎません．
 
 ## 1．共通設定
 
-リポジトリのルートで実行します．既に動作する `avatar.json` がある場合は再作成不要です．FusionVRMの設定を移行する場合：
+リポジトリのルートで実行します．既に動作する `settings.json` がある場合は再作成不要です．FusionVRMの設定を移行する場合：
 
 ```bash
 python3 tools/import-fusionvrm-avatar.py
 ```
 
-標準では `~/.config/fusionvrm/config.json`（XDG_CONFIG_HOMEにも対応）から変換し，0600権限で `avatar.json` を作ります．既存ファイルを上書きしません．`--source`，`--output avatar.local.json`，`--half-duplex` も利用できます．変換できない場合は手動設定にします．
+標準では `~/.config/fusionvrm/config.json`（XDG_CONFIG_HOMEにも対応）から変換し，0600権限で `settings.json` を作ります．既存ファイルを上書きしません．`--source`，`--output settings.local.json`，`--half-duplex` も利用できます．変換できない場合は手動設定にします．
 
 ```bash
 # 設定がない場合のみ
-(umask 077; cp -n samples/Shared/avatar.example.json avatar.json)
-chmod 600 avatar.json
+(umask 077; cp -n settings.example.json settings.json)
+chmod 600 settings.json
 # エディタでURL・モデル・APIキーを設定
 ```
 
@@ -33,7 +35,7 @@ chmod 600 avatar.json
 | `chat.voice` / `chat.instructions` | 音声と人格・会話指示 |
 | `chat.halfDuplex` | スピーカー利用時は `true` を検討（AEC未実装） |
 
-TLS検証は原則有効にします．推論強度はGatewayのRealtimeプロファイルで設定します．VoiceAvatar側には独立したreasoning_effort設定はありません．設定ファイルをGitに登録したり公開したりしないでください．`AVATAR_CONFIG=/path/to/avatar.json` で使用する設定を指定できます．環境変数 `MOTION_API_KEY`，`MOTION_API_BASE_URL`，`UCHAT_API_KEY`，`UCHAT_URL`，`UCHAT_MODEL` は設定値に優先します．
+TLS検証は原則有効にします．推論強度はGatewayのRealtimeプロファイルで設定します．VoiceAvatar側には独立したreasoning_effort設定はありません．設定ファイルをGitに登録したり公開したりしないでください．`SETTINGS_CONFIG=/path/to/settings.json` で使用する設定を指定できます．環境変数 `MOTION_API_KEY`，`MOTION_API_BASE_URL`，`UCHAT_API_KEY`，`UCHAT_URL`，`UCHAT_MODEL` は設定値に優先します．
 
 ## 2．StereoKit PC版
 
@@ -72,7 +74,7 @@ make llmchat-unity VRM=/absolute/path/avatar.vrm # モデル変更時
 **設定だけ変更した場合，ビルドし直す必要はありません．**
 
 ```bash
-AVATAR_CONFIG="$PWD/avatar.json" ./dist/LLMChatPlayer/LLMChat.x86_64
+MOTIONAI_SETTINGS="$PWD/settings.json" ./dist/LLMChatPlayer/LLMChat.x86_64
 ```
 
 Unityのビルドログは `dist/unity-llmchat.log`，初回プロジェクト作成ログは `dist/unity-create.log` です．
@@ -89,11 +91,11 @@ View settingsで照明，カメラ距離・高さ，表示方向，1m床グリ�
 
 | ファイル | 内容 |
 |---|---|
-| `avatar.json` | API接続・会話設定（秘密情報あり） |
-| `avatar.view.json` | 共通の照明・位置・グリッド設定 |
-| `avatar.display.json` | Unity固有の解像度・画質設定 |
+| `settings.json` | API接続・会話設定（秘密情報あり） |
+| `settings.view.json` | 共通の照明・位置・グリッド設定 |
+| `settings.display.json` | Unity固有の解像度・画質設定 |
 
-`AVATAR_CONFIG` が別名の場合，対応する名前のサイドカーを使います（例：`avatar.local.view.json`）．保存は明示的に行います．Resetは保存するまでファイルに反映されません．StereoKitとUnityでは照明方式が異なります．
+`MOTIONAI_SETTINGS` が別名の場合，対応する名前のサイドカーを使います（例：`settings.local.view.json`）．保存は明示的に行います．Resetは保存するまでファイルに反映されません．StereoKitとUnityでは照明方式が異なります．
 
 ## 5．Quest単体版（Android ARM64）
 
@@ -115,7 +117,7 @@ Unity/StereoKit PC版は開発者による動作確認済み．Quest版はAPK生
 
 LLMChatStudioはSDKに標準収録されます．UniVRM 1.0／UniGLTFを導入してください．**Window → MotionAI → LLMChatStudio** を開きます．EN／日本語ボタンで表示言語を切り替えられます．
 
-1. Settingsで共通の `settings.json` を指定します．APIキーをAssetsやGitに含めないでください．`AVATAR_CONFIG` が設定されている場合はそちらが優先されます．設定ファイルの確認はネットワーク通信を行いません．
+1. Settingsで共通の `settings.json` を指定します．APIキーをAssetsやGitに含めないでください．`MOTIONAI_SETTINGS` が設定されている場合はそちらが優先されます．設定ファイルの確認はネットワーク通信を行いません．
 2. シーン作成タブでMiloまたは登録済みVRM／Prefabを選び，保存先を指定してシーンを作成します．独自モデルは正しいTポーズ・+Z方向・足元のルートを確認してください．新規シーン名を指定します．既存のシーンファイルを上書きせず，カメラ・照明・AudioListener・VoiceAvatarを配置します．
 3. 「Play Modeを開始」，続いてGameビューのConnectを押します．
 

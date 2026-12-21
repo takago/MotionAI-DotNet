@@ -51,7 +51,7 @@ public sealed class MainActivity : Activity
             }catch(Exception e){
                 // Never log exception messages or settings: they may contain URLs or credentials.
                 global::Android.Util.Log.Error("VoiceAvatar", "Startup failed: "+e.GetType().Name+"; check ADB config and OpenXR");
-                RunOnUiThread(()=>Toast.MakeText(this,"VoiceAvatar: check configuration (make voiceavatar-config) and OpenXR",ToastLength.Long)?.Show());
+                RunOnUiThread(()=>Toast.MakeText(this,"VoiceAvatar: check configuration (make llmchat-config) and OpenXR",ToastLength.Long)?.Show());
             }finally{RunOnUiThread(()=>Finish());}
         });renderThread.Start();
     }

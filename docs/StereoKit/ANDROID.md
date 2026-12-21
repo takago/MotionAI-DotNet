@@ -4,10 +4,10 @@ The desktop sample and Android ARM64 app share `demos/StereoKit/MotionTester/Dem
 
 ## Import connection settings (no browser)
 
-On the PC, create `engine.json` using `engine.example.json`. Use the actual reachable HTTPS endpoint and your API key. `skipTlsVerification` is supported but weakens security; normally keep it false. The Android manifest prohibits cleartext HTTP; imports and saves on Android require HTTPS.
+On the PC, create `settings.json` using `settings.example.json`. Use the actual reachable HTTPS endpoint and your API key. `skipTlsVerification` is supported but weakens security; normally keep it false. The Android manifest prohibits cleartext HTTP; imports and saves on Android require HTTPS.
 
 ```sh
-adb push engine.json /sdcard/Download/engine.json
+adb push settings.json /sdcard/Download/settings.json
 ```
 
 In MotionAI StereoKit Demo, disconnect any pose session and finish/cancel active requests or capture. Open **MotionAI Engine**, select **Import settings**, pick the JSON file in the Android system file picker, review the URL and TLS warning, then select **Apply imported settings**. Cancel/discard/invalid input leaves the existing saved settings unchanged. The import does not contact the server; use **Check connection** afterwards. The API key is never displayed in the import preview.
@@ -16,17 +16,17 @@ Some XR runtimes may not provide a working system picker or may stop the XR sess
 
 ```sh
 adb shell mkdir -p /sdcard/Android/data/jp.takagolab.motionstudio/files
-adb push engine.json /sdcard/Android/data/jp.takagolab.motionstudio/files/engine.json
+adb push settings.json /sdcard/Android/data/jp.takagolab.motionstudio/files/settings.json
 ```
 
 Select **Import ADB settings**, then review and apply. This path does not open another activity and does not require broad storage permissions. ADB access to that directory depends on device firmware. After successful import, remove any transferred plaintext copies:
 
 ```sh
-adb shell rm -f /sdcard/Download/engine.json
-adb shell rm -f /sdcard/Android/data/jp.takagolab.motionstudio/files/engine.json
+adb shell rm -f /sdcard/Download/settings.json
+adb shell rm -f /sdcard/Android/data/jp.takagolab.motionstudio/files/settings.json
 ```
 
-The encrypted internal settings persist across APK updates with the same package ID/signing key; uninstall, clear-data or a lost Keystore key requires reimport. Legacy private plaintext settings are migrated after successful encrypted save. If decryption fails the app opens with default settings and a warning; it does not overwrite stored data until explicitly saved/imported. The external source is not automatically deleted. Do not distribute private settings or embed them in an APK. File picker, ADB path, key migration and XR lifecycle are not yet tested on hardware.
+The encrypted internal settings persist across APK updates with the same package ID/signing key; uninstall, clear-data or a lost Keystore key requires reimport. The old private plaintext migration has been removed. Reimport any saved pre-v0.9.8-dev2 flat settings using a new nested settings.json; manually remove obsolete plaintext files. If decryption fails the app opens with default settings and a warning; it does not overwrite stored data until explicitly saved/imported. The external source is not automatically deleted. Do not distribute private settings or embed them in an APK. File picker, ADB path, encryption and XR lifecycle are not yet tested on hardware.
 
 ## Linux development setup
 
@@ -44,6 +44,6 @@ adb devices
 
 Install JDK 21 and Android SDK command-line tools separately. See [development setup](../DEVELOPMENT.md) for SDK selection and [release checklist](../RELEASE.md) for packaging. The APK filename check is not a comprehensive secret scan.
 
-For sideloading, enable developer mode and USB debugging on the headset. Accept the USB debugging prompt. `adb logcat` and Android log tag `MotionAI` help diagnose launch failures. No release signing credentials are bundled; development/debug signing only. Try `adb install -r` first. If signatures differ, uninstall and reinstall; uninstall deletes saved settings, so retain your private engine.json for reimport. Request microphone permission at launch; denying it must still allow local playback. The mic is accessed only after an explicit record action. Test permission denial, recording, cancellation, suspension/resume, networking, headset exit, and persistent settings. Android device camera (including Quest passthrough RGB) is not implemented. An existing Engine-side SRT source can be selected instead. No camera permission is requested.
+For sideloading, enable developer mode and USB debugging on the headset. Accept the USB debugging prompt. `adb logcat` and Android log tag `MotionAI` help diagnose launch failures. No release signing credentials are bundled; development/debug signing only. Try `adb install -r` first. If signatures differ, uninstall and reinstall; uninstall deletes saved settings, so retain your private settings.json for reimport. Request microphone permission at launch; denying it must still allow local playback. The mic is accessed only after an explicit record action. Test permission denial, recording, cancellation, suspension/resume, networking, headset exit, and persistent settings. Android device camera (including Quest passthrough RGB) is not implemented. An existing Engine-side SRT source can be selected instead. No camera permission is requested.
 
 The integrated v0.3.0 APK was built successfully by the maintainer. Native audio and Android runtime on hardware remain unverified. The Android display version follows the SDK release; the integer ApplicationVersion (versionCode) must increase with every distributed APK. Preserve the application ID and signing identity. StereoKit 0.3.11 is retained to avoid changing the tested desktop renderer; native Android packaging and lifecycle must be confirmed on hardware before claiming Quest support. No MToon, spring bone or morph support in this release.

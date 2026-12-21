@@ -9,9 +9,9 @@ using Newtonsoft.Json.Linq;
 
 namespace MotionAI.Editor
 {
-    public sealed class MotionStudio:EditorWindow
+    public sealed partial class MotionStudio:EditorWindow
     {
-        [SerializeField] MotionPlayer player;[SerializeField] AnimationClip clip;string inputLanguage="auto",outputLanguage="ja",policy="";bool liveRecognition;BehaviorMode behaviorMode;string url="http://127.0.0.1:28003/v1",prompt="Wave your right hand and then lower it",status="Ready",description="";float duration=4;int steps=4;bool sse,progressive,lan,fromPose=true;byte[] vrma;CancellationTokenSource cancel;bool japanese,rememberKey,verifyTls=true;[NonSerialized] string key="";
+        [SerializeField] MotionPlayer player;[SerializeField] AnimationClip clip;string inputLanguage="auto",outputLanguage="ja",policy="";bool liveRecognition;string url="http://127.0.0.1:28003/v1",prompt="Wave your right hand and then lower it",status="Ready",description="";float duration=4;int steps=4;bool sse,progressive,lan,fromPose=true;byte[] vrma;CancellationTokenSource cancel;bool japanese,verifyTls=true;[NonSerialized] string key="";
         enum ConnectionState { Idle, Connecting, Success, Warning, Failure, Cancelled }
         ConnectionState connectionState;
         bool modelsVerified;
@@ -32,7 +32,7 @@ namespace MotionAI.Editor
         Vector2[] pageScroll=new Vector2[5];
         double connectionDeadline;
         Vector2 connectionScroll;
-        bool voiceTab,voiceManual,voiceActive,voiceRecording,voiceFinish,voiceMonitor;
+        bool voiceManual,voiceActive,voiceRecording,voiceFinish,voiceMonitor;
         VoiceCaptureStats voiceStats;
         float voiceThreshold=.5f,voiceLevel;
         float poseWindow=4,poseHop=2,poseAckTimeout=1.25f,poseAckWait=.75f;
@@ -48,10 +48,8 @@ namespace MotionAI.Editor
             duration=Mathf.Clamp(EditorPrefs.GetFloat(Pref("duration"),4),.2f,60);steps=Mathf.Clamp(EditorPrefs.GetInt(Pref("steps"),4),1,10);
             sse=EditorPrefs.GetBool(Pref("sse"),false);progressive=EditorPrefs.GetBool(Pref("progressive"),false);lan=EditorPrefs.GetBool(Pref("lan"),false);fromPose=EditorPrefs.GetBool(Pref("conditionMotionPose"),true);japanese=EditorPrefs.GetBool(Pref("japanese"),Application.systemLanguage==SystemLanguage.Japanese);liveRecognition=EditorPrefs.GetBool(Pref("liveRecognition"),false);
             poseWindow=Mathf.Clamp(EditorPrefs.GetFloat(Pref("poseWindow"),4),.2f,9.8f);poseHop=Mathf.Clamp(EditorPrefs.GetFloat(Pref("poseHop"),2),.2f,poseWindow);poseAckTimeout=Mathf.Clamp(EditorPrefs.GetFloat(Pref("poseAckTimeout"),1.25f),.5f,3);poseAckWait=Mathf.Clamp(EditorPrefs.GetFloat(Pref("poseAckWait"),.75f),0,1);
-            behaviorMode=(BehaviorMode)EditorPrefs.GetInt(Pref("behaviorMode"),0);if(!Enum.IsDefined(typeof(BehaviorMode),behaviorMode))behaviorMode=BehaviorMode.Off;
-            rememberKey=false;verifyTls=EditorPrefs.GetBool(Pref("verifyTls"),true);
-            voiceTab=EditorPrefs.GetBool(Pref("voiceTab"),false);
-            studioAction=(StudioAction)EditorPrefs.GetInt(Pref("studioAction"),voiceTab?1:0);
+            verifyTls=EditorPrefs.GetBool(Pref("verifyTls"),true);
+            studioAction=(StudioAction)EditorPrefs.GetInt(Pref("studioAction"),0);
             if(!Enum.IsDefined(typeof(StudioAction),studioAction))studioAction=StudioAction.Text;
             if(page==Page.Behavior){page=Page.Motion;studioAction=StudioAction.Autonomous;}voiceManual=EditorPrefs.GetBool(Pref("voiceManual"),false);
             voiceSampleRate=EditorPrefs.GetInt(Pref("voiceSampleRate"),0);voiceDevice=EditorPrefs.GetString(Pref("voiceDevice"),"");voiceThreshold=Mathf.Clamp(EditorPrefs.GetFloat(Pref("voiceThreshold"),.5f),.1f,.95f);
@@ -73,10 +71,10 @@ namespace MotionAI.Editor
         void SaveSettings()
         {
             EditorPrefs.SetString(Pref("url"),url);EditorPrefs.SetString(Pref("prompt"),prompt);EditorPrefs.SetString(Pref("inputLanguage"),inputLanguage);EditorPrefs.SetString(Pref("outputLanguage"),outputLanguage);EditorPrefs.SetString(Pref("policy"),policy);
-            EditorPrefs.SetFloat(Pref("duration"),duration);EditorPrefs.SetInt(Pref("steps"),steps);EditorPrefs.SetBool(Pref("sse"),sse);EditorPrefs.SetBool(Pref("progressive"),progressive);EditorPrefs.SetBool(Pref("lan"),lan);EditorPrefs.SetBool(Pref("conditionMotionPose"),fromPose);EditorPrefs.SetBool(Pref("japanese"),japanese);EditorPrefs.SetBool(Pref("liveRecognition"),liveRecognition);EditorPrefs.SetInt(Pref("behaviorMode"),(int)behaviorMode);
+            EditorPrefs.SetFloat(Pref("duration"),duration);EditorPrefs.SetInt(Pref("steps"),steps);EditorPrefs.SetBool(Pref("sse"),sse);EditorPrefs.SetBool(Pref("progressive"),progressive);EditorPrefs.SetBool(Pref("lan"),lan);EditorPrefs.SetBool(Pref("conditionMotionPose"),fromPose);EditorPrefs.SetBool(Pref("japanese"),japanese);EditorPrefs.SetBool(Pref("liveRecognition"),liveRecognition);
             EditorPrefs.SetFloat(Pref("poseWindow"),poseWindow);EditorPrefs.SetFloat(Pref("poseHop"),poseHop);EditorPrefs.SetFloat(Pref("poseAckTimeout"),poseAckTimeout);EditorPrefs.SetFloat(Pref("poseAckWait"),poseAckWait);
             EditorPrefs.SetBool(Pref("verifyTls"),verifyTls);
-            EditorPrefs.SetBool(Pref("voiceTab"),studioAction==StudioAction.Voice);EditorPrefs.SetInt(Pref("studioAction"),(int)studioAction);EditorPrefs.SetBool(Pref("voiceManual"),voiceManual);EditorPrefs.SetInt(Pref("voiceSampleRate"),voiceSampleRate);EditorPrefs.SetString(Pref("voiceDevice"),voiceDevice);EditorPrefs.SetFloat(Pref("voiceThreshold"),voiceThreshold);
+            EditorPrefs.SetInt(Pref("studioAction"),(int)studioAction);EditorPrefs.SetBool(Pref("voiceManual"),voiceManual);EditorPrefs.SetInt(Pref("voiceSampleRate"),voiceSampleRate);EditorPrefs.SetString(Pref("voiceDevice"),voiceDevice);EditorPrefs.SetFloat(Pref("voiceThreshold"),voiceThreshold);
 
         }
         [MenuItem("Window/MotionAI/Motion Tester", false, 20)]
@@ -282,93 +280,6 @@ namespace MotionAI.Editor
         async void ConnectPose(SharedPoseSession session){try{await session.ConnectAsync();}catch(Exception e){SetResult(e.Message,true);Debug.LogException(e);}}
         void TryAction(Action action){try{action();}catch(Exception e){SetResult(e.Message,true);Debug.LogException(e);}}
         void Save(string ext,string name,Action<string> write){TryAction(()=>{var path=EditorUtility.SaveFilePanel("Save "+ext,"",name,ext);if(!string.IsNullOrEmpty(path)){write(path);SetResult(T("Saved: ","保存しました：")+Path.GetFileName(path));}});}
-        void ConnectionResult(ConnectionState state,string summary)
-        {
-            connectionState=state;connectionSummary=summary;Repaint();
-        }
-        void RecordConnectionResponse(string path,JObject response)
-        {
-            connectionDetails+=(connectionDetails.Length==0?"":"\n\n")+"GET "+path+"\n"+response.ToString();
-        }
-        async void RunConnection()
-        {
-            if(cancel!=null)return;
-            var c=new CancellationTokenSource();cancel=c;
-            connectionTarget="";connectionDetails="";connectionScroll=Vector2.zero;showConnectionDetails=false;
-            modelsVerified=false;
-            connectionKind=T("Connection / models","接続確認・モデル一覧");operationName=connectionKind;operationStarted=EditorApplication.timeSinceStartup;operationError=false;streamStatus="";status=T("Connecting...","接続中...");
-            connectionDeadline=EditorApplication.timeSinceStartup+35;
-            ConnectionResult(ConnectionState.Connecting,T("Connecting...","接続中..."));
-            try
-            {
-                var client=Client();client.TimeoutSeconds=30;
-                connectionTarget=client.BaseUrl+"/v1/models";
-                Repaint();
-                var models=await client.ModelsAsync(c.Token);c.Token.ThrowIfCancellationRequested();
-                RecordConnectionResponse(connectionTarget,models);
-                if(models["data"] is JArray entries)
-                {
-                    modelsVerified=true;
-                    ConnectionResult(ConnectionState.Success,T("Connected: model list received (", "接続成功：モデル一覧を取得しました（")+entries.Count+T(" models). Engine generation and WebSockets are not tested.","件）．Engineの生成・WebSocket通信は未確認です．"));
-                }
-                else
-                    ConnectionResult(ConnectionState.Failure,T("Endpoint reachable, but response is not a model list.","応答はありますが，モデル一覧の形式ではありません．"));
-            }
-            catch(OperationCanceledException){if(connectionState!=ConnectionState.Failure)ConnectionResult(ConnectionState.Cancelled,T("Connection check cancelled.","接続確認を中断しました．"));}
-            catch(Exception e)
-            {
-                if(connectionState==ConnectionState.Failure&&c.IsCancellationRequested)return;
-                connectionDetails+=(connectionDetails.Length==0?"":"\n\n")+e.Message;
-                ConnectionResult(ConnectionState.Failure,T("Connection check failed: ","接続確認失敗：")+(e.Message.Split('\n')[0]));
-            }
-            finally{if(cancel==c)cancel=null;c.Dispose();SetResult(connectionSummary,connectionState==ConnectionState.Failure);Repaint();}
-        }
-        async void RunSocketCheck(bool voice)
-        {
-            if(cancel!=null)return;
-            var c=new CancellationTokenSource();cancel=c;connectionTarget="";connectionDetails="";connectionScroll=Vector2.zero;showConnectionDetails=false;
-            connectionKind=voice?T("Voice WebSocket","音声WebSocket"):T("Pose WebSocket","姿勢WebSocket");operationName=connectionKind;operationStarted=EditorApplication.timeSinceStartup;operationError=false;streamStatus="";connectionDeadline=EditorApplication.timeSinceStartup+20;
-            ConnectionResult(ConnectionState.Connecting,T("Connecting and waiting for ready...","接続・初期化を確認中..."));
-            try{
-                var api=Client();connectionTarget=(voice?api.VoiceSocketUri():api.PoseSocketUri()).AbsoluteUri;
-                var j=await api.CheckWebSocketAsync(voice,c.Token);c.Token.ThrowIfCancellationRequested();
-                connectionDetails="TLS verification: "+(verifyTls?"ON":"OFF")+"\n"+j.ToString();
-                ConnectionResult(ConnectionState.Success,T("WebSocket ready: connection and initialization succeeded.","WebSocket接続・初期化成功（ready）．"));
-            }catch(OperationCanceledException){if(connectionState!=ConnectionState.Failure)ConnectionResult(ConnectionState.Cancelled,T("Connection check cancelled.","接続確認を中断しました．"));}
-            catch(Exception e){if(connectionState==ConnectionState.Failure&&c.IsCancellationRequested)return;connectionDetails="TLS verification: "+(verifyTls?"ON":"OFF")+"\n"+e.ToString();if(!string.IsNullOrEmpty(key))connectionDetails=connectionDetails.Replace(key,"[redacted]");ConnectionResult(ConnectionState.Failure,T("WebSocket check failed: ","WebSocket接続確認失敗：")+e.Message);}
-            finally{if(cancel==c)cancel=null;c.Dispose();SetResult(connectionSummary,connectionState==ConnectionState.Failure);Repaint();}
-        }
-        void DrawConnectionResult()
-        {
-            if(connectionState==ConnectionState.Idle){EditorGUILayout.HelpBox(T("Connection not checked yet.","接続確認はまだ実行されていません．"),MessageType.Info);return;}
-            var type=connectionState==ConnectionState.Failure?MessageType.Error:connectionState==ConnectionState.Warning?MessageType.Warning:MessageType.Info;
-            using(new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                if(!string.IsNullOrEmpty(connectionKind))EditorGUILayout.LabelField(connectionKind,EditorStyles.miniBoldLabel);
-                if(connectionState==ConnectionState.Success)
-                {
-                    var style=new GUIStyle(EditorStyles.wordWrappedLabel){fontStyle=FontStyle.Bold};
-                    style.normal.textColor=EditorGUIUtility.isProSkin?new Color(.45f,.9f,.5f):new Color(.05f,.4f,.12f);
-                    EditorGUILayout.LabelField(connectionSummary,style);
-                }
-                else EditorGUILayout.HelpBox(connectionSummary,type);
-                if(!string.IsNullOrEmpty(connectionTarget))EditorGUILayout.LabelField((connectionTarget.StartsWith("ws",StringComparison.Ordinal)?"WS ":"GET ")+connectionTarget,EditorStyles.wordWrappedLabel);
-                if(connectionState==ConnectionState.Connecting&&GUILayout.Button(T("Cancel connection check","接続確認を中断")))cancel?.Cancel();
-                if(!string.IsNullOrEmpty(connectionDetails))
-                {
-                    showConnectionDetails=EditorGUILayout.Foldout(showConnectionDetails,T("Response / error details","応答・エラー詳細"),true);
-                    if(showConnectionDetails)
-                    {
-                        connectionScroll=EditorGUILayout.BeginScrollView(connectionScroll,GUILayout.Height(130));
-                        var style=EditorStyles.wordWrappedLabel;
-                        var height=style.CalcHeight(new GUIContent(connectionDetails),Mathf.Max(80,EditorGUIUtility.currentViewWidth-65));
-                        EditorGUILayout.SelectableLabel(connectionDetails,style,GUILayout.Height(Mathf.Max(110,height)));
-                        EditorGUILayout.EndScrollView();
-                        if(GUILayout.Button(T("Copy details","詳細をコピー")))EditorGUIUtility.systemCopyBuffer=connectionDetails;
-                    }
-                }
-            }
-        }
         static bool SameOrigin(string a,string b)
         {try{return new Uri(MotionApiClient.NormalizeBaseUrl(a)).GetLeftPart(UriPartial.Authority)==new Uri(MotionApiClient.NormalizeBaseUrl(b)).GetLeftPart(UriPartial.Authority);}catch(ArgumentException){return false;}}
         string SessionMotionPath()
@@ -557,7 +468,7 @@ namespace MotionAI.Editor
             using(new EditorGUI.DisabledScope(cancel!=null||active))
             {
                 int selected=GUILayout.Toolbar((int)studioAction,new[]{T("Text","テキスト"),T("Voice","音声"),T("Autonomous","自律動作"),T("Recover","立位復帰")},GUILayout.Height(32));
-                if(selected!=(int)studioAction){studioAction=(StudioAction)selected;voiceTab=studioAction==StudioAction.Voice;SaveSettings();}
+                if(selected!=(int)studioAction){studioAction=(StudioAction)selected;SaveSettings();}
             }
             Gap();
             switch(studioAction)
@@ -599,138 +510,6 @@ namespace MotionAI.Editor
                 generationDetails=EditorGUILayout.Foldout(generationDetails,T("Advanced generation","生成の詳細設定"),true);
                 if(generationDetails)DrawGenerationSettings();
             }
-        }
-        string VoiceStateLabel()
-        {
-            switch(voiceState){
-                case "checking":return T("Checking Engine voice settings…","Engineの音声設定を確認中…");
-                case "connecting":return T("Connecting voice WebSocket…","音声WebSocketに接続中…");
-                case "listening":return T("Listening for speech…","発話を待っています…");
-                case "speech":return T("Speech detected · recording…","発話を検出・録音中…");
-                case "mic_start":return T("Starting microphone…","マイクを準備中…");
-                case "monitor":return T("Microphone test · local only","マイクテスト中（ローカルのみ）");
-                case "manual":return T("Recording · speak now","録音中・話してください");
-                case "queue_full":return T("Queue full; new utterance dropped","待機上限に達したため新しい発話を破棄しました");
-                case "processing":return T("Microphone off · processing recording","マイク停止・録音を処理中");
-                default:return T("Microphone off","マイク停止");
-            }
-        }
-        void DrawVoice()
-        {
-            Heading(T("Move by voice","音声で動かす"),T("Say a motion instruction, for example ‘Wave your right hand’. This is motion control, not conversational chat.","『右手を振って』などと話してください．ここは音声による動作指示であり，音声対話ではありません．"));
-            using(new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                var reason=PlaybackBlockReason();
-                string[] devices=Microphone.devices??Array.Empty<string>();
-                bool hasMic=devices.Length>0&&(string.IsNullOrEmpty(voiceDevice)||Array.IndexOf(devices,voiceDevice)>=0);
-                using(new EditorGUI.DisabledScope(cancel!=null))
-                {
-                    var names=new System.Collections.Generic.List<string>{T("System default","既定のマイク")};names.AddRange(devices);
-                    int selected=Array.IndexOf(devices,voiceDevice)+1;
-                    if(!string.IsNullOrEmpty(voiceDevice)&&selected==0){names.Add(voiceDevice+T(" (unavailable)","（未接続）"));selected=names.Count-1;}
-                    int next=EditorGUILayout.Popup(T("Microphone","マイク"),selected,names.ToArray());if(next!=selected&&next<=devices.Length)voiceDevice=next==0?"":devices[next-1];
-                    voiceManual=GUILayout.Toolbar(voiceManual?1:0,new[]{T("Auto (VAD)","自動検出"),T("Manual recording","手動録音")},GUILayout.Height(26))==1;
-                }
-                if(voiceManual)Notice(T("Record, then select Finish recording and generate. Maximum 30 seconds.","録音を開始し，話し終えたら『録音終了・生成』を押してください．最大30秒です．"));
-                else Notice(T("Start the microphone and speak. The Engine detects the end of each utterance automatically.","マイクを開始して話すと，発話終了を自動検出し動作を生成します．"));
-                if(!hasMic)Notice(T("Select an available microphone.","利用可能なマイクを選択してください．"),MessageType.Warning);
-                if(!voiceActive&&reason!=null)Notice(reason,MessageType.Warning);
-                if(connectionState==ConnectionState.Idle||connectionState==ConnectionState.Failure)if(Button(T("Server settings →","サーバ接続設定 →")))Go(Page.Connection);
-                if(!voiceActive&&Button(voiceManual?T("Start recording","録音開始"):T("Start microphone","マイク入力を開始"),true,reason==null&&hasMic&&!EditorApplication.isPaused))StartVoice();
-                if(voiceActive)
-                {
-                    if(!voiceMonitor&&voiceManual&&Button(T("Finish recording and generate","録音終了・生成"),true,voiceRecording&&!voiceFinish))voiceFinish=true;
-                    if(Button(T("Stop microphone / cancel","マイク停止・中断"),true)){if(voiceMonitor)cancel?.Cancel();else CancelOrStop();}
-                }
-                Notice(VoiceStateLabel());
-                var rect=GUILayoutUtility.GetRect(1,18,GUILayout.ExpandWidth(true));EditorGUI.ProgressBar(rect,Mathf.Clamp01((20*Mathf.Log10(Mathf.Max(voiceLevel,1e-5f))+60)/60),T("Input level","入力レベル"));
-                if(!string.IsNullOrEmpty(voiceJob))Notice(voiceJob);
-                if(!string.IsNullOrEmpty(voiceError))Notice(voiceError,MessageType.Error);
-                if(!string.IsNullOrEmpty(voiceTranscript)){Heading(T("Recognized speech","認識した発話"));EditorGUILayout.LabelField(voiceTranscript,EditorStyles.wordWrappedLabel);}
-                if(!string.IsNullOrEmpty(voicePrompt)){Heading(T("Motion command","生成した動作指示"));EditorGUILayout.LabelField(voicePrompt,EditorStyles.wordWrappedLabel);}
-                if(vrma!=null&&!voiceActive&&Button(T("Save / replay motion →","生成モーションの保存・再生 →")))Go(Page.Files);
-                voiceDetails=EditorGUILayout.Foldout(voiceDetails,T("Microphone settings / tests","マイク詳細設定・テスト"),true);
-                if(voiceDetails)
-                {
-                    Notice(T("No built-in echo cancellation. Use headphones or an OS-processed microphone.","エコーキャンセルは未実装です．ヘッドホンやOS側で処理されたマイクを使用してください．"));
-                    using(new EditorGUI.DisabledScope(cancel!=null))
-                    {
-                        int[] rates={0,48000,44100,16000};string[] labels={T("Auto (Unity audio rate)","自動（Unityの音声周波数）"),"48000 Hz","44100 Hz","16000 Hz"};
-                        voiceSampleRate=rates[EditorGUILayout.Popup(T("Capture sample rate","録音周波数"),Math.Max(0,Array.IndexOf(rates,voiceSampleRate)),labels)];
-                        if(!voiceManual)voiceThreshold=EditorGUILayout.Slider(T("VAD threshold","発話検出閾値"),voiceThreshold,.1f,.95f);
-                    }
-                    if(!verifyTls)Notice(T("TLS verification OFF (development only).","TLS検証OFF（開発専用）．"),MessageType.Warning);
-                    if(!Application.runInBackground)Notice(T("Run In Background is off. Keep Unity focused while recording.","Run In BackgroundがOFFです．録音中はUnityを前面にしてください．"));
-                    if(AudioSettings.outputSampleRate<=0)Notice(T("Check Project Settings > Audio.","Project Settings → Audioを確認してください．"),MessageType.Warning);
-                    bool canTest=cancel==null&&Application.isPlaying&&!EditorApplication.isPaused&&hasMic;
-                    if(!voiceActive&&Button(T("Test microphone (local only)","マイク入力テスト（ローカルのみ）"),false,canTest))StartMicTest();
-                    if(!voiceActive&&Button(T("Record 5 seconds locally","5秒間ローカル録音"),false,canTest))StartLocalRecording();
-                    if(!voiceActive&&localMicWav!=null&&Button(T("Save local test WAV…","テスト録音をWAV保存…")))TryAction(()=>{string path=EditorUtility.SaveFilePanel(T("Save local recording","ローカル録音を保存"),"","microphone-test.wav","wav");if(!string.IsNullOrEmpty(path))File.WriteAllBytes(path,localMicWav);});
-                    if(!voiceActive&&localMicWav!=null&&Button(T("Discard local recording","テスト録音を消去")))localMicWav=null;
-                    if(voiceStats!=null){var v=voiceStats;double seconds=v.CapturedSamples/(double)v.SampleRate;
-                        EditorGUILayout.LabelField(T("Capture: ","入力：")+v.Device+" · "+v.SampleRate+" Hz / "+v.Channels+" ch · "+seconds.ToString("F1")+" s",EditorStyles.wordWrappedLabel);
-                        EditorGUILayout.LabelField(T("Write position / RMS: ","書込位置 / RMS：")+v.WritePosition+" / "+v.BufferSamples+" · "+(20*Mathf.Log10(Mathf.Max(v.Rms,1e-5f))).ToString("F1")+" dBFS",EditorStyles.wordWrappedLabel);
-                        if(v.NetworkActive)EditorGUILayout.LabelField(T("PCM sent: ","送信済み：")+v.SentFrames+T(" frames · waiting: "," フレーム・待機：")+v.QueuedFrames+" / 128",EditorStyles.wordWrappedLabel);
-                        if(seconds>=2&&v.Peak<.001f)Notice(T("Input is almost silent. Check the microphone and sample rate.","入力がほぼ無音です．マイクと録音周波数を確認してください．"),MessageType.Warning);
-                    }
-                }
-                generationDetails=EditorGUILayout.Foldout(generationDetails,T("Advanced generation","生成の詳細設定"),true);
-                if(generationDetails)DrawGenerationSettings();
-            }
-        }
-        void UpdateVoiceStats(VoiceCaptureStats stats){voiceStats=stats;voiceLevel=stats.Level;}
-        void StartMicTest()
-        {
-            if(cancel!=null||!Application.isPlaying)return;
-            voiceMonitor=true;voiceActive=true;voiceState="mic_start";voiceLevel=0;voiceStats=null;voiceError=voiceJob=voiceTranscript=voicePrompt="";SaveSettings();
-            Run(T("Microphone test","マイク入力テスト"),async ct=>{
-                try{await VoiceInput.MonitorAsync(voiceDevice,UpdateVoiceStats,ct,()=>{voiceState="monitor";Repaint();},voiceSampleRate);}
-                catch(OperationCanceledException)when(ct.IsCancellationRequested){throw;}
-                catch(Exception e){voiceError=e.Message;throw;}
-                finally{voiceMonitor=false;voiceActive=false;voiceLevel=0;voiceState="";Repaint();}
-            },T("Microphone test finished.","マイク入力テスト終了．"));
-        }
-        void StartLocalRecording()
-        {
-            if(cancel!=null||!Application.isPlaying||EditorApplication.isPaused)return;
-            localMicWav=null;voiceMonitor=true;voiceActive=true;voiceState="mic_start";voiceLevel=0;voiceStats=null;voiceError=voiceJob="";SaveSettings();
-            Run(T("Local recording","ローカル録音"),async ct=>{
-                double begin=0;
-                try{localMicWav=await VoiceInput.RecordAsync(voiceDevice,()=>EditorApplication.timeSinceStartup-begin>=5,v=>voiceLevel=v,ct,()=>{begin=EditorApplication.timeSinceStartup;voiceState="monitor";Repaint();},UpdateVoiceStats,voiceSampleRate);voiceJob=T("Local recording ready. Save WAV to inspect it; nothing was sent.","ローカル録音完了．WAVを保存して確認できます．サーバへの送信は行っていません．");}
-                catch(OperationCanceledException)when(ct.IsCancellationRequested){throw;}
-                catch(Exception e){voiceError=e.Message;throw;}
-                finally{voiceMonitor=false;voiceActive=false;voiceLevel=0;voiceState="";Repaint();}
-            },T("Local recording completed.","ローカル録音完了．"));
-        }
-        void StartVoice()
-        {
-            if(PlaybackBlockReason()!=null)return;
-            voiceMonitor=false;voiceStats=null;voiceActive=true;voiceFinish=false;voiceRecording=false;voiceState="checking";voiceLevel=0;voiceTranscript=voicePrompt=voiceJob=voiceError="";SaveSettings();
-            Run(T("Voice control","音声操作"),async ct=>{
-                try{
-                    Configure();var target=player;var api=target.CreateClient();
-                    var session=target.GetComponent<SharedPoseSession>();if(session!=null&&session.mode!=BehaviorMode.Off)session.SetBehavior(BehaviorMode.Off);
-                    api.TimeoutSeconds=30;var voiceStatus=await api.VoiceStatusAsync(ct);api.TimeoutSeconds=180;if(voiceStatus.Value<bool?>("configured")!=true)throw new IOException("Engine voice API is not configured (VOICE_ENABLED / ASR / LLM settings)");
-                    async Task Process(byte[] audio,CancellationToken token)
-                    {
-                        token.ThrowIfCancellationRequested();if(target==null||!target.isActiveAndEnabled||!Application.isPlaying)throw new InvalidOperationException("Voice target no longer available");
-                        voiceJob=T("Recognizing speech and preparing command…","音声認識・動作指示を解析中…");voiceTranscript=voicePrompt="";Repaint();
-                        var plan=await api.PrepareVoiceAsync(audio,inputLanguage,outputLanguage,token);token.ThrowIfCancellationRequested();
-                        voiceTranscript=plan.Transcript;voicePrompt=plan.IsMotion?plan.DisplayPrompt:"";
-                        if(!plan.IsMotion){voiceJob=T("Not a motion command. No motion generated.","動作指示ではないため生成しません．");Repaint();return;}
-                        if(target==null||!target.isActiveAndEnabled||!Application.isPlaying)throw new InvalidOperationException("Voice target no longer available");
-                        voiceJob=T("Generating motion…","モーション生成中…");Repaint();
-                        // The prepare endpoint returns an English prompt, even for Japanese speech.
-                        var request=new GenerationRequest{Input=plan.Prompt,Duration=Mathf.Clamp(plan.Duration,.2f,60),Steps=steps,Model=target.generationModel,LowLatency=target.lowLatency,Language="en",OutputLanguage=outputLanguage};
-                        await target.GenerateAndPlayAsync(request,fromCurrentPose:fromPose,ct:token);token.ThrowIfCancellationRequested();
-                        vrma=target.LastVrma;previousPlayerVrma=vrma;fileName="voice.vrma";voiceJob=T("Motion generated; playback started.","生成完了・再生を開始しました．");Repaint();
-                    }
-                    if(voiceManual){voiceState="mic_start";var audio=await VoiceInput.RecordAsync(voiceDevice,()=>voiceFinish||target==null||!target.isActiveAndEnabled||!Application.isPlaying,v=>voiceLevel=v,ct,()=>{voiceState="manual";voiceRecording=true;Repaint();},UpdateVoiceStats,voiceSampleRate);voiceRecording=false;voiceState="processing";voiceLevel=0;await Process(audio,ct);}
-                    else await VoiceInput.ListenAsync(api,voiceDevice,voiceThreshold,v=>{voiceState=v;Repaint();},v=>{voiceLevel=v;if(target==null||!target.isActiveAndEnabled||!Application.isPlaying)throw new InvalidOperationException("Voice target no longer available");},Process,ct,UpdateVoiceStats,voiceSampleRate);
-                }catch(OperationCanceledException)when(ct.IsCancellationRequested){throw;}
-                catch(Exception e){voiceError=e.Message;voiceJob="";throw;}
-                finally{if(ct.IsCancellationRequested)voiceJob=T("Stopped / cancelled.","停止・中断しました．");voiceActive=false;voiceRecording=false;voiceLevel=0;voiceState="";Repaint();}
-            },T("Voice operation finished.","音声操作が終了しました．"));
         }
         void DrawPoseCondition()
         {
@@ -825,209 +604,6 @@ namespace MotionAI.Editor
             if(operationError)Notice(status,MessageType.Error);
         }
         // FullDemo task-oriented UI revision 1
-        void ConfigurePose(SharedPoseSession session,bool recognize)
-        {
-            session.recognize=recognize;session.outputLanguage=outputLanguage;
-            session.window=poseWindow;session.hop=poseHop;session.ackTimeout=poseAckTimeout;session.ackWait=poseAckWait;
-        }
-        void StartBehavior(BehaviorMode requested)
-        {
-            if(PlaybackBlockReason()!=null||EditorApplication.isPaused)return;
-            var target=player;
-            string requestedPolicy=requested==BehaviorMode.Autonomous?policy??"":"";
-            if(requestedPolicy.Length>2000){SetResult(T("Policy exceeds 2000 characters.","行動指針は2000文字以内にしてください．"),true);return;}
-            Run(T("Starting behavior…","自律制御を準備中…"),async ct=>{
-                SharedPoseSession session=null;
-                try{
-                    Configure();target.Stop();
-                    session=target.GetComponent<SharedPoseSession>()??target.gameObject.AddComponent<SharedPoseSession>();
-                    session.Disconnect();
-                    // Play Mode only. Continue pose streaming when the editor loses focus.
-                    Application.runInBackground=true;
-                    ConfigurePose(session,true);liveRecognition=true;behaviorMode=requested;SaveSettings();
-                    _=session.ConnectAsync(); // lifetime task completes on disconnect, not on ready
-                    double deadline=EditorApplication.timeSinceStartup+25;
-                    while(true){
-                        ct.ThrowIfCancellationRequested();
-                        if(target==null||target!=player||!target.isActiveAndEnabled||!Application.isPlaying||session==null||!session.Running)throw new InvalidOperationException(T("Pose session stopped.","姿勢セッションが停止しました．"));
-                        if(EditorApplication.isPaused)throw new InvalidOperationException(T("Unity is paused.","Unityが一時停止しています．"));
-                        if(session.Connected&&!session.SupportsBehavior)throw new InvalidOperationException(T("Engine does not support behavior-v2 with recognition. Check the Engine version.","Engineが認識付きBehavior v2に対応していません．Engineのバージョンを確認してください．"));
-                        if(session.Connected&&session.IsFresh&&!target.IsBusy)break;
-                        if(EditorApplication.timeSinceStartup>=deadline)throw new TimeoutException(T("Could not establish a fresh pose session: ","新しい姿勢ACKを受信できませんでした：")+session.Status);
-                        await Task.Delay(50,ct);
-                    }
-                    ct.ThrowIfCancellationRequested();session.SetBehavior(requested,requestedPolicy);
-                }catch{if(session!=null)session.Disconnect();throw;}
-            },requested==BehaviorMode.Autonomous?T("Autonomous behavior started.","自律動作を開始しました．"):T("Recovery started.","立位復帰を開始しました．"));
-        }
-        string FriendlyBehaviorDetail(string detail)
-        {
-            switch(detail){
-                case "already_upright":return T("Already standing. No recovery needed.","既に立っています．復帰動作は不要です．");
-                case "posture_uncertain":return T("Waiting for a clearer posture observation.","姿勢を確認しています．");
-                case "planned_pause":return T("Planned pause before the next action.","次の動作まで計画的に休止中です．");
-                case "no_recognition_result":return T("Waiting for the first recognition result.","最初の姿勢認識結果を待っています．");
-                case "awaiting_full_idle_window":return T("Collecting a stationary pose interval.","待機姿勢を認識するために姿勢データを取得中です．");
-                case "awaiting_post_transition_window":return T("Checking the pose after the last motion.","動作後の姿勢を確認しています．");
-                case "pose_stream_stale":case "state_heartbeat_stale":return T("Pose updates interrupted. Check Unity Play Mode and connection.","姿勢更新が途切れています．Play Modeと接続を確認してください．");
-                case "completion_event_overdue":return T("Waiting for playback completion. Stop and restart if it persists.","再生完了を待っています．長く続く場合は停止して再開してください．");
-                case "other_motion":case "client_busy":case "engine_playback":return T("Waiting for the current motion to finish.","現在の動作の終了を待っています．");
-                default:return "";
-            }
-        }
-        void DrawBehavior(BehaviorMode requested)
-        {
-            bool autonomous=requested==BehaviorMode.Autonomous;
-            var session=IsScenePlayer(player)?player.GetComponent<SharedPoseSession>():null;
-            bool running=session!=null&&session.mode!=BehaviorMode.Off;
-            Heading(autonomous?T("Move autonomously","自律的に動かす"):T("Return to standing","立位に復帰させる"));
-            using(new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                if(autonomous){
-                    EditorGUILayout.LabelField(T("Behavior instruction","行動指針"),EditorStyles.boldLabel);
-                    using(new EditorGUI.DisabledScope(cancel!=null||running)){
-                        policy=EditorGUILayout.TextArea(policy??"",GUILayout.MinHeight(65));
-                        if(Button(T("Reset instruction","行動指針を初期値に戻す"))) {policy=DefaultBehaviorPolicy;SaveSettings();}
-                    }
-                    Notice(T("The Engine repeatedly recognizes the current pose, plans actions and generates motions. Stop to change the instruction.","現在の姿勢を認識し，行動指針に沿った動作を繰り返し生成します．指針を変更する場合は一度停止してください．"));
-                }else Notice(T("Only recovery motions are generated when needed. If the character is already upright it waits. No behavior instruction is used.","立位への復帰が必要な場合だけ動作を生成します．既に立っている場合は待機します．行動指針は使用しません．"));
-                var reason=PlaybackBlockReason();
-                if(reason!=null&&cancel==null)Notice(reason,MessageType.Warning);
-                if(connectionState==ConnectionState.Idle||connectionState==ConnectionState.Failure)if(Button(T("Server settings →","サーバ接続設定 →")))Go(Page.Connection);
-                if(Button(autonomous?T("Start autonomous motion","自律動作を開始"):T("Start recovery","立位復帰を開始"),true,reason==null&&!running&&!EditorApplication.isPaused))StartBehavior(requested);
-                if(Button(T("Stop","停止"),false,running||cancel!=null||(session!=null&&session.Running)))CancelOrStop();
-                if(session!=null&&session.Running){
-                    var j=session.BehaviorStatus;string stage=j?.Value<string>("stage")??"",detail=j?.Value<string>("detail")??"";
-                    string msg=running?BehaviorStage(stage):T("Connecting / preparing pose stream","姿勢セッションを準備中");
-                    if(running){string friendly=FriendlyBehaviorDetail(detail);if(friendly.Length>0)msg+="\n"+friendly;}
-                    if(!session.Connected)msg+="\n"+session.Status;
-                    Notice(msg);
-                    if(!string.IsNullOrEmpty(session.Caption)){Heading(T("Current pose","現在の姿勢"));EditorGUILayout.LabelField(session.Caption,EditorStyles.wordWrappedLabel);}
-                    if(j!=null){string p=j.Value<string>("current_prompt")??"";if(p.Length>0){Heading(T("Current action","現在の動作"));EditorGUILayout.LabelField(p,EditorStyles.wordWrappedLabel);}}
-                    if(!string.IsNullOrEmpty(session.LastBehaviorError))Notice(session.LastBehaviorError,MessageType.Warning);
-                }
-                if(IsScenePlayer(player)&&!player.holdLastPose)Notice(T("Hold Last Pose is off. Enable it in Settings for continuous behavior.","最終姿勢を維持がOFFです．動作の連続性のため設定からONにすることを推奨します．"),MessageType.Warning);
-                behaviorDetails=EditorGUILayout.Foldout(behaviorDetails,T("Detailed status / diagnostics","詳細状態・診断情報"),true);
-                if(behaviorDetails&&session!=null&&session.Connected)DrawBehaviorDiagnostics(session);
-            }
-        }
-        void DrawPoseSettings()
-        {
-            var session=IsScenePlayer(player)?player.GetComponent<SharedPoseSession>():null;
-            bool running=session!=null&&session.Running;
-            using(new EditorGUILayout.VerticalScope(EditorStyles.helpBox)){
-                Notice(T("Autonomous and recovery modes enable recognition and connect automatically. Manual pose connection is only for diagnostics / recognition.","自律動作・立位復帰は認識付き姿勢セッションを自動接続します．手動接続は診断・認識用です．"));
-                using(new EditorGUI.DisabledScope(running||cancel!=null)){
-                    liveRecognition=EditorGUILayout.ToggleLeft(T("Enable recognition for manual connection","手動接続でも連続認識を有効にする"),liveRecognition);
-                    poseWindow=Mathf.Round(EditorGUILayout.Slider(T("Recognition window (s)","認識ウィンドウ（秒）"),poseWindow,.2f,9.8f)*20)/20;
-                    poseHop=Mathf.Round(EditorGUILayout.Slider(T("Recognition hop (s)","認識間隔（秒）"),Mathf.Min(poseHop,poseWindow),.2f,poseWindow)*20)/20;
-                    poseAckTimeout=EditorGUILayout.Slider(T("ACK timeout (s)","ACK受信の有効期限（秒）"),poseAckTimeout,.5f,3);
-                    poseAckWait=EditorGUILayout.Slider(T("Wait for fresh ACK (s)","新しいACKの待ち時間（秒）"),poseAckWait,0,1);
-                    if(Button(T("Reset pose settings","姿勢セッション設定を初期値に戻す"))){poseWindow=4;poseHop=2;poseAckTimeout=1.25f;poseAckWait=.75f;SaveSettings();}
-                }
-                if(Button(T("Connect manually","姿勢セッションを手動接続"),false,!running&&PlaybackBlockReason()==null&&!EditorApplication.isPaused))TryAction(()=>{Configure();if(session==null)session=player.gameObject.AddComponent<SharedPoseSession>();ConfigurePose(session,liveRecognition);ConnectPose(session);});
-                if(running){Notice(session.Status);if(Button(T("Disconnect pose session","姿勢セッションを切断")))session.Disconnect();if(!string.IsNullOrEmpty(session.Caption))Notice(session.Caption);if(session.Connected)DrawBehaviorDiagnostics(session);}
-            }
-        }
-        string BehaviorStage(string stage)
-        {
-            switch(stage){
-                case "recognition":return T("Waiting for motion recognition","姿勢認識待ち");
-                case "stale_recognition":return T("Waiting for fresh recognition","新しい姿勢認識待ち");
-                case "pose":return T("Waiting for pose data","姿勢データ待ち");
-                case "planning":return T("Planning action","行動計画中");
-                case "generation":return T("Generating motion","モーション生成中");
-                case "prefetch_planning":return T("Planning next action","次の行動を計画中");
-                case "prefetch_generation":return T("Generating next motion","次の動作を先読み生成中");
-                case "prefetched":return T("Next motion ready","次の動作を準備済み");
-                case "reconditioning":return T("Regenerating from actual pose","実際の姿勢に合わせて再生成中");
-                case "playback":return T("Playing motion","モーション再生中");
-                case "busy":return T("Waiting for current playback","現在の再生・処理の終了待ち");
-                case "waiting":return T("Waiting / planned pause","待機中（計画上の休止を含む）");
-                default:return string.IsNullOrEmpty(stage)?T("Waiting for Engine status","Engineの状態通知待ち"):stage;
-            }
-        }
-        static string AgeText(double age)=>double.IsInfinity(age)?"—":age.ToString("F3")+" s";
-        static JToken AgeJson(double age)=>double.IsInfinity(age)?JValue.CreateNull():new JValue(age);
-        void DrawBehaviorDiagnostics(SharedPoseSession session)
-        {
-            string stage=session.BehaviorStatus?.Value<string>("stage")??"",detail=session.BehaviorStatus?.Value<string>("detail")??"";
-            var j=session.BehaviorStatus;
-
-            Heading(T("Autonomous status","自律動作の状態"));
-            Notice(BehaviorStage(stage)+(stage.Length>0?"  ("+session.StageAge.ToString("F1")+" s)":"")+(detail.Length>0?"\n"+detail:""));
-            if(j!=null){
-                foreach(var pair in new[]{("current_prompt",T("Current motion","現在の動作")),("next_prompt",T("Next motion","次の動作")),("goal",T("Goal","目標"))}){
-                    string value=j.Value<string>(pair.Item1);if(!string.IsNullOrEmpty(value)){EditorGUILayout.LabelField(pair.Item2,EditorStyles.miniLabel);EditorGUILayout.LabelField(value,EditorStyles.wordWrappedLabel);}}
-            }
-            EditorGUILayout.LabelField(T("Reconnect attempts","再接続回数"),session.ReconnectCount.ToString());
-            EditorGUILayout.LabelField(T("ACK receipt age","ACK受信後の経過時間"),AgeText(session.PoseAckAge));
-            EditorGUILayout.LabelField(T("Acknowledged pose age","ACK済み姿勢の経過時間"),AgeText(session.AcknowledgedPoseAge));
-            EditorGUILayout.LabelField(T("Capture to ACK latency","姿勢取得からACK受信まで"),AgeText(session.PoseAckTransit));
-            EditorGUILayout.LabelField(T("Local capture age","最新の姿勢取得からの時間"),AgeText(session.PoseCaptureAge));
-            EditorGUILayout.LabelField(T("Deferred / recovered motions","ACK待機 / 待機後の再生"),$"{session.DeferredMotions} / {session.RecoveredMotions}");
-            if(session.WaitingForAck)Notice(T("Motion received; waiting for a fresh ACK: ","モーション受信済み・新しいACKを待機中：")+AgeText(session.AckWaitAge));
-            if(!session.IsFresh&&!session.WaitingForAck)Notice(T("No fresh pose acknowledgement. Check pose streaming and Game view focus.","新しい姿勢ACKがありません．姿勢送信とGameビューのフォーカスを確認してください．"),MessageType.Warning);
-            EditorGUILayout.LabelField(T("Pose captured / sent / ACK seq","姿勢取得 / 送信 / ACK番号"),$"{session.PoseFramesCaptured} / {session.PoseFramesSent} / {session.LastAcknowledgedSequence}");
-            EditorGUILayout.LabelField(T("Motion accepted / finished / rejected","動作受信 / 完了 / 拒否"),$"{session.AcceptedMotions} / {session.FinishedMotions} / {session.RejectedMotions}");
-            if(!string.IsNullOrEmpty(session.LastRejection))Notice(T("Last motion rejection: ","直近の動作拒否理由：")+session.LastRejection+" (ACK: "+AgeText(session.LastRejectedAckAge)+", pose: "+AgeText(session.LastRejectedPoseAge)+")",MessageType.Warning);
-            if(!string.IsNullOrEmpty(session.LastBehaviorError))Notice(T("Last Engine error: ","直近のEngineエラー：")+session.LastBehaviorError,MessageType.Warning);
-            if(session.mode==BehaviorMode.Off&&session.LastModeChange=="manual_motion_or_stop")Notice(T("Autonomy stopped by manual motion or Stop.","手動動作または停止操作で自律動作が解除されました．"));
-            var metrics=j?["metrics"] as JObject;
-            if(metrics!=null){foreach(var pair in new[]{("recognition_seconds",T("Recognition","認識")),("planning_seconds",T("Planning","計画")),("generation_seconds",T("Generation","生成")),("gap_seconds",T("Inter-motion gap","動作間の待ち時間"))}){var v=metrics.Value<double?>(pair.Item1);if(v.HasValue)EditorGUILayout.LabelField(pair.Item2,v.Value.ToString("F2")+" s");}}
-            if(Button(T("Copy behavior diagnostics","自律動作の診断情報をコピー"))){
-                var safe=new JObject{["mode"]=session.mode.ToString(),["connection"]=session.Status,["stage"]=stage,["detail"]=detail,["stage_seconds"]=session.StageAge,["pose_ack_age"]=AgeJson(session.PoseAckAge),["acknowledged_pose_age"]=AgeJson(session.AcknowledgedPoseAge),["pose_ack_transit"]=AgeJson(session.PoseAckTransit),["pose_capture_age"]=AgeJson(session.PoseCaptureAge),["ack_timeout"]=session.ackTimeout,["ack_wait"]=session.ackWait,["recognition_window"]=session.window,["recognition_hop"]=session.hop,["waiting_for_ack"]=session.WaitingForAck,["deferred"]=session.DeferredMotions,["recovered"]=session.RecoveredMotions,["last_rejected_ack_age"]=AgeJson(session.LastRejectedAckAge),["last_rejected_pose_age"]=AgeJson(session.LastRejectedPoseAge),["captured"]=session.PoseFramesCaptured,["sent"]=session.PoseFramesSent,["ack_seq"]=session.LastAcknowledgedSequence,["accepted"]=session.AcceptedMotions,["finished"]=session.FinishedMotions,["rejected"]=session.RejectedMotions,["last_rejection"]=session.LastRejection,["last_error"]=session.LastBehaviorError,["last_mode_change"]=session.LastModeChange,["metrics"]=metrics?.DeepClone()??new JObject()};
-                EditorGUIUtility.systemCopyBuffer=safe.ToString();
-            }
-        }
-        void DrawConnection()
-        {
-            Heading(T("Server connection","サーバ接続"));
-            Notice(T("Motion Tester uses the common settings.json by default; temporary overrides apply only here.","標準は共通settings.jsonです．この画面の個別変更はMotion Testerだけに適用されます．"));
-            if(Button(T("Open Settings","Settingsを開く")))MotionAISettings.Open();
-            if(Button(T("Load common settings.json","共通settings.jsonを読み込む"),false,!TargetLocked&&!Application.isPlaying))LoadCommonConnection(true);
-            var oldUrl=url;var oldKey=key;var oldLan=lan;var oldVerify=verifyTls;
-            using(new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                using(new EditorGUI.DisabledScope(cancel!=null))
-                {
-                    EditorGUILayout.LabelField("API Base URL (/v1)",EditorStyles.miniLabel);url=EditorGUILayout.TextField(url);
-                    try{var resolved=MotionApiClient.NormalizeBaseUrl(url)+"/v1";if(resolved!=url)EditorGUILayout.LabelField(T("Resolved: ","接続先：")+resolved,EditorStyles.wordWrappedLabel);}catch(ArgumentException){Notice(T("Enter a valid HTTP(S) base URL.","有効なHTTP(S) URLを入力してください．"),MessageType.Warning);}
-                    if(oldUrl!=url&&!SameOrigin(oldUrl,url)){key="";lan=false;verifyTls=true;}
-                    EditorGUILayout.LabelField("Bearer token",EditorStyles.miniLabel);key=EditorGUILayout.PasswordField(key);
-                    if(Button(T("Clear token","キーを消去")))key="";
-                    if(oldUrl!=url&&!SameOrigin(oldUrl,url))verifyTls=true;
-                    securityDetails=EditorGUILayout.Foldout(securityDetails,T("Security settings","通信・セキュリティ設定")+(verifyTls?" (TLS ON)":" (TLS OFF)"),true);
-                    if(securityDetails)
-                    {
-                        lan=EditorGUILayout.ToggleLeft(T("Allow trusted LAN HTTP","信頼できるLANのHTTPを許可"),lan);
-                        bool verify=EditorGUILayout.ToggleLeft(T("Verify TLS certificate","TLS証明書を検証する"),verifyTls);
-                        if(!verify&&verifyTls)verify=!EditorUtility.DisplayDialog(T("Disable TLS verification?","TLS証明書の検証を無効にしますか？"),T("Development only. The server identity is not verified and your token could be intercepted.","開発・診断専用です．サーバの真正性が確認できず，APIキーを盗まれる危険があります．"),T("Disable verification","検証を無効にする"),T("Keep verification","検証を維持"));
-                        verifyTls=verify;
-                    }
-                    if(!verifyTls)Notice(T("TLS verification is OFF. Development only.","TLS証明書の検証が無効です．開発・診断専用です．"),MessageType.Warning);
-                }
-                bool changed=oldUrl!=url||oldKey!=key||oldLan!=lan||oldVerify!=verifyTls;
-                if(changed){SetResult(T("Connection settings changed; check again.","接続設定を変更しました．再確認してください．"));connectionState=ConnectionState.Idle;modelsVerified=false;connectionDetails="";connectionTarget="";engineDefaults="";if(IsScenePlayer(player)&&Application.isPlaying){player.GetComponent<SharedPoseSession>()?.Disconnect();player.ClearStudioConnection();}}
-                if(Button(T("Check connection","接続確認"),true,cancel==null))RunConnection();
-                if(securityDetails){
-                    if(Button(T("Check voice WebSocket","音声WebSocket確認"),false,cancel==null))RunSocketCheck(true);
-                    if(Button(T("Check pose WebSocket","姿勢WebSocket確認"),false,cancel==null))RunSocketCheck(false);
-                }
-                DrawConnectionResult();
-                EditorGUILayout.LabelField(T("URL is saved per project; the token is not saved by Motion Tester.","URLのみプロジェクトごとに保存します．Motion Testerはキーを保存しません．"),EditorStyles.wordWrappedLabel);
-            }
-            Gap();Heading(T("Engine configuration","Engine設定"));
-            if(Button(T("Read Engine defaults","Engine標準設定を取得"),false,cancel==null))Run(T("Reading Engine defaults","標準設定を取得"),async ct=>engineDefaults=(await Client().DefaultsAsync(ct)).ToString(),T("Engine defaults received.","Engine標準設定を取得しました．"));
-            if(!string.IsNullOrEmpty(engineDefaults)){EditorGUILayout.SelectableLabel(engineDefaults,EditorStyles.wordWrappedLabel,GUILayout.MinHeight(100),GUILayout.Height(150));if(Button(T("Copy defaults","標準設定をコピー")))EditorGUIUtility.systemCopyBuffer=engineDefaults;}
-            Gap();settingsGenerationDetails=EditorGUILayout.Foldout(settingsGenerationDetails,T("Generation settings","生成設定"),true);
-            if(settingsGenerationDetails)DrawGenerationSettings();
-            playbackDetails=EditorGUILayout.Foldout(playbackDetails,T("Playback settings (speed, movement, blending)","再生設定（速度・移動・ブレンド）"),true);
-            if(playbackDetails)DrawPlaybackSettings();
-            poseSettingsDetails=EditorGUILayout.Foldout(poseSettingsDetails,T("Pose stream / recognition / diagnostics","姿勢送信・認識・診断の詳細設定"),true);
-            if(poseSettingsDetails)DrawPoseSettings();
-            if(operationError&&connectionState!=ConnectionState.Failure)Notice(status,MessageType.Error);
-        }
         void OnGUI()
         {
             ObserveLatest();EditorGUI.BeginChangeCheck();

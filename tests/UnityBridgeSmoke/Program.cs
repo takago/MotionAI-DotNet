@@ -75,3 +75,39 @@ Check(System.Numerics.Quaternion.Dot(HumanoidBones.Fold(sparse,"head",available)
 available["neck"]=2;Check(System.Numerics.Quaternion.Dot(Fold(out present),head)>.99999f,"mapped parent stops fold");
 sparse.Rotations.Remove("head");Check(Fold(out present)==identity&&!present,"mapped parent does not supply a channel");
 Console.WriteLine("Shared sparse rotation folding passed");
+
+// Both renderers share stream admission; the renderer starts playback exactly once.
+GenerationEvent Event(string type,string json)
+{
+    using var doc=System.Text.Json.JsonDocument.Parse(json);
+    return new GenerationEvent(doc.RootElement.Clone(),new MotionStreamProgress(type,0));
+}
+var meta=Event("meta", """{"fps":20,"numFrames":2}""");
+var data=Event("chunk", """{"index":0,"startFrame":0,"hips":[{"t":0,"p":[0,0,0]},{"t":0.05,"p":[1,0,0]}],"tracks":{"hips":[{"r":[0,0,0]},{"r":[0,90,0]}]}}""");
+var final=Event("final","{}");
+var progressive=new ProgressivePlayback(.025f);
+Check(!progressive.Accept(meta)&&progressive.Accept(data),"adopt after prebuffer");
+Check(progressive.Started&&!progressive.Complete,"adopted not yet complete");
+try{progressive.UseProgressiveResult();throw new Exception("missing final accepted");}catch(IOException){}
+var progressivePlayer=new MotionPlayer{RootMotion=true};progressivePlayer.PlayStreaming(progressive.Source,0);
+progressivePlayer.Update(.1f);Check(progressivePlayer.Playing&&!progressivePlayer.CompletedNaturally,"buffer end waits for completion");
+Check(Math.Abs(progressivePlayer.Travel.X-1)<1e-6,"progressive hip delta");
+Check(!progressive.Accept(final)&&progressive.UseProgressiveResult(),"finish adopted stream without replacement");
+progressivePlayer.CompleteStreaming();progressivePlayer.Update(.1f);
+Check(progressivePlayer.CompletedNaturally&&Math.Abs(progressivePlayer.Travel.X-1)<1e-6,"completion does not repeat root movement");
+var fallback=new ProgressivePlayback(.25f);
+Check(!fallback.Accept(data)&&fallback.Rejected&&!fallback.UseProgressiveResult(),"invalid before playback falls back");
+Check(!fallback.Accept(meta)&&!fallback.Accept(data),"rejected stream stays rejected");
+var shortStream=new ProgressivePlayback(.25f);
+shortStream.Accept(meta);Check(!shortStream.Accept(data),"short stream waits for final VRMA");shortStream.Accept(final);
+Check(shortStream.Complete&&!shortStream.UseProgressiveResult(),"short valid stream uses final VRMA");
+var corrupt=new ProgressivePlayback(.025f);corrupt.Accept(meta);corrupt.Accept(data);
+try{corrupt.Accept(data);throw new Exception("duplicate after adoption accepted");}catch(IOException){}
+Check(corrupt.Started&&!corrupt.Rejected,"adopted stream cannot fall back");
+var scratch=new HumanoidPose();scratch.Rotations["stale"]=identity;
+stream.SampleInto(.025f,scratch);Check(!scratch.Rotations.ContainsKey("stale")&&Math.Abs(scratch.HipsOffset.X-.5f)<1e-6,"scratch clears stale channels");
+var independent=stream.Sample(0);stream.SampleInto(.05f,scratch);Check(independent.HipsOffset.X==0&&scratch.HipsOffset.X==1,"sample ownership preserved");
+scratch.Rotations["stale"]=identity;written.SampleInto(.5f,scratch);Check(!scratch.Rotations.ContainsKey("stale")&&scratch.Rotations.ContainsKey("head")&&scratch.Rotations.Count==written.Rotations.Count,"clip scratch clears old channels");
+Check(PlaybackTiming.AdvanceClamped(.9f,1,.5f,1)==1&&PlaybackTiming.AtEnd(.99995f,1,.0001f),"clamped end and tolerance");
+Check(Math.Abs(PlaybackTiming.AdvanceLooping(.75f,1,2.5f,out int cycles)-.25f)<1e-6&&cycles==3,"multiple wrap clock");
+Console.WriteLine("Progressive playback, root motion and scratch ownership checks passed");

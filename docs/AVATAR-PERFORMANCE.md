@@ -1,4 +1,4 @@
-# Avatar Performance v0.9.7
+# Avatar Performance
 
 [Japanese guide](AVATAR-PERFORMANCE-dev.ja.md)
 
@@ -14,11 +14,11 @@ Reuse the existing private `llm` configuration and enable `llm.enabled`. Add the
 }
 ```
 
-Frequencies: off, low, normal, high. Legacy `speechMotion.frequency` is honored; new visual channels default to off for old settings. Reconnect after editing. Unity Settings has an Avatar Performance tab. Never commit API keys.
+Frequencies: off, low, normal, high. Configure all three channels in `performance`; defaults are motion normal, expression off, emotion text off. Reconnect after editing. Unity Settings has an Avatar Performance tab. Never commit API keys.
 
-Unity uses optional UniVRM expression integration. StereoKit 0.3.11 uses CPU morph targets for supported skinned primitives only; unsupported expressions are skipped. Set `MOTIONAI_DISABLE_MORPHS=1` if a model has rendering problems. Material and tangent morphs are unsupported. Text uses a local Japanese-capable font; no font is bundled. Quest font availability and runtime performance remain unverified.
+Unity uses optional UniVRM expression integration. StereoKit 0.3.11 uses CPU morph targets for supported skinned primitives only; sparse nonzero vertex indices skip unnecessary delta arithmetic; unsupported expressions are skipped. Set `MOTIONAI_DISABLE_MORPHS=1` if a model has rendering problems. Material and tangent morphs are unsupported. Text uses a local Japanese-capable font; no font is bundled. Quest font availability and runtime performance remain unverified.
 
-The initial v0.9.7 development snapshot was tested by the maintainer for expressions and text on both desktop renderers. Final regression, explicit dance coexistence, cancellation, lip-sync and Quest/IL2CPP verification remain pending. Run `make test`, `make audit`, `make unity`, `make llmchat-stereokit` and `make llmchat-unity` before release.
+The maintainer verified desktop expression and text rendering in v0.9.7. v0.9.8 runtime regression, including dance coexistence, cancellation, lip-sync and Quest/IL2CPP, must be verified separately. Run `make test`, `make audit`, `make unity`, `make llmchat-stereokit` and `make llmchat-unity` before release.
 
 ## Emotion text diagnostics
 

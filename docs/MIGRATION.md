@@ -15,3 +15,11 @@ Existing HTTP, native device and render-thread boundaries remain. This is a migr
 - LLMChat replaces the VoiceAvatar sample name; LLMChatStudio is a Unity-only tool.
 - Motion Tester source directories replace FullDemo and the former StereoKit demo directories.
 - Existing Core/runtime public types, Android package IDs and old make aliases remain. Reimport samples only after backing up old copies; deleted offline-only assets are not given new semantics.
+
+## v0.9.8 (development)
+
+The standalone speech classifier and `speechMotion` configuration are retired. Use `performance.motion`, `performance.expression` and `performance.emotionText`. Desktop examples now use `settings.json` and `SETTINGS_CONFIG` (Make) / `MOTIONAI_SETTINGS` (runtime); old `voiceavatar-*` Make aliases are retired. Existing private configuration containing a current `performance` section does not need to be recreated. Android application IDs and Keystore aliases remain unchanged; see dev2 notes below for the Motion Tester payload change.
+
+### v0.9.8 dev2
+
+All connection files use a `motion` object (plus `chat` for LLMChat). Flat engine JSON is rejected. `settings.example.json` is the single template; the old merge helper is removed. If a URL environment override changes the endpoint, explicitly provide its matching API key; the stored key and insecure transport exceptions are not reused. Android staging now uses `settings.json` in both applications. Existing Motion Tester encrypted **flat** settings must be imported again through the settings picker or ADB; application IDs and Keystore aliases remain unchanged. Remove abandoned old plaintext staging files manually. LLMChat's existing nested encrypted payload remains readable. Android/Quest runtime behavior is not verified.

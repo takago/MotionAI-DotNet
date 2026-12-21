@@ -15,7 +15,6 @@ public sealed class EngineConnectionSettings
     public string Language { get; set; } = "auto";
     public string OutputLanguage { get; set; } = "en";
     public bool Stream { get; set; } = true;
-    static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true, WriteIndented = true };
 
     public void Validate(bool httpsOnly = false)
     {
@@ -34,48 +33,30 @@ public sealed class EngineConnectionSettings
     }
     public static EngineConnectionSettings Read(Stream input, bool requireBaseUrl = true, bool httpsOnly = false)
     {
-        using var output = new MemoryStream();
-        byte[] buffer = new byte[4096];
-        int n;
-        while ((n = input.Read(buffer, 0, buffer.Length)) > 0)
+        var result = SettingsJson.Read(input, root =>
         {
-            if (output.Length + n > MaxBytes) throw new FormatException("Settings exceed 64 KiB.");
-            output.Write(buffer, 0, n);
-        }
-        byte[] data = output.ToArray();
-        try
+            var motion = SettingsJson.Section(root, "motion");
+            if (requireBaseUrl && !motion.EnumerateObject().Any(p => string.Equals(p.Name, "baseUrl", StringComparison.OrdinalIgnoreCase)))
+                throw new FormatException("motion.baseUrl is required.");
+            return motion.Deserialize<EngineConnectionSettings>(SettingsJson.Options) ?? throw new FormatException("Invalid motion settings.");
+        });
+        result.Validate(httpsOnly);
+        return result;
+    }
+    /// <summary>Apply local environment overrides. Never forward a stored key or TLS exception to a changed endpoint.</summary>
+    public void ApplyEnvironment()
+    {
+        var url = Environment.GetEnvironmentVariable("MOTION_API_BASE_URL");
+        if (!string.IsNullOrWhiteSpace(url) && MotionApiClient.NormalizeBaseUrl(url) != MotionApiClient.NormalizeBaseUrl(BaseUrl))
         {
-            int start = data.Length >= 3 && data[0] == 0xef && data[1] == 0xbb && data[2] == 0xbf ? 3 : 0;
-            using var doc = JsonDocument.Parse(data.AsMemory(start));
-            if (doc.RootElement.ValueKind != JsonValueKind.Object) throw new FormatException("Expected a JSON settings object.");
-            var root = doc.RootElement;
-            static HashSet<string> Unique(JsonElement obj)
-            {
-                if (obj.ValueKind != JsonValueKind.Object) throw new FormatException("Expected a JSON settings object.");
-                var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var property in obj.EnumerateObject())
-                    if (!keys.Add(property.Name)) throw new FormatException("Duplicate settings field.");
-                return keys;
-            }
-            var seen = Unique(root);
-            // Unified settings.json or legacy flat engine.json. Chat is not required for motion-only clients.
-            if (seen.Contains("motion"))
-            {
-                if (seen.Contains("baseUrl") || seen.Contains("apiKey")) throw new FormatException("Ambiguous motion settings.");
-                root = root.EnumerateObject().First(p => string.Equals(p.Name, "motion", StringComparison.OrdinalIgnoreCase)).Value;
-                seen = Unique(root);
-            }
-            if (requireBaseUrl && !seen.Contains("baseUrl")) throw new FormatException("baseUrl is required.");
-            var result = root.Deserialize<EngineConnectionSettings>(JsonOptions) ?? throw new FormatException("Invalid settings.");
-            result.Validate(httpsOnly);
-            return result;
+            BaseUrl = url; ApiKey = ""; AllowInsecureRemoteHttp = false; SkipTlsVerification = false;
         }
-        catch (JsonException) { throw new FormatException("Invalid Engine settings JSON or field type."); }
-        finally { Array.Clear(data, 0, data.Length); Array.Clear(buffer, 0, buffer.Length); if (output.TryGetBuffer(out var backing) && backing.Array != null) Array.Clear(backing.Array, 0, backing.Array.Length); }
+        ApiKey = Environment.GetEnvironmentVariable("MOTION_API_KEY") ?? ApiKey;
+        Validate();
     }
     public byte[] Encode(bool httpsOnly = false)
     {
         Validate(httpsOnly);
-        return JsonSerializer.SerializeToUtf8Bytes(this, JsonOptions);
+        return JsonSerializer.SerializeToUtf8Bytes(new { motion = this }, SettingsJson.Options);
     }
 }

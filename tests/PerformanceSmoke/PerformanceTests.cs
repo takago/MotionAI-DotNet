@@ -28,10 +28,10 @@ internal static class PerformanceTests
         Need(PerformanceAnalyzer.Parse("""{"emotionText":{"text":"<b>oops</b>"}}""", high).EmotionText == null, "invalid text still rejected");
         var off = request with { Policy = new PerformancePolicy("off", "off", "off") };
         Need(PerformanceAnalyzer.Parse("""{"motion":{"prompt":"wave","duration":2},"expression":{"name":"happy","intensity":0.8,"duration":2},"emotionText":{"text":"わーい！","style":"excited","duration":2}}""", off) == new PerformanceDecision(null, null, null), "Off channels ignored");
-        using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("""{"speechMotion":{"frequency":"low"}}""")))
+        using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("""{"motion":{},"performance":{"motion":{"frequency":"low"}}}""")))
         {
-            var cfg = AvatarSettings.Read(stream, false); var p = cfg.Performance.Resolve(cfg.SpeechMotion);
-            Need(p.Motion == "low" && p.Expression == "off" && p.EmotionText == "off", "legacy performance defaults");
+            var cfg = AvatarSettings.Read(stream, false); var p = cfg.Performance.Resolve();
+            Need(p.Motion == "low" && p.Expression == "off" && p.EmotionText == "off", "performance channel defaults");
         }
         var visuals = new PerformanceVisuals(); visuals.SetExpression(all.Expression!, 0);
         Need(visuals.Expressions(.2)["happy"] > 0 && visuals.Expressions(.2)["happy"] < .8f, "expression fade in");
@@ -51,7 +51,7 @@ internal static class PerformanceTests
             catch (LlmError e) { Need(e.StatusCode == 404 && e.Message.Contains("モデル名") && !e.Message.Contains("secret-marker"), "safe model error"); }
         }
         double now = 100; var motion = new FakeMotion(); var analyzer = new ControlledAnalyzer();
-        using (var body = new AvatarMotionCoordinator(motion, new SpeechMotionSettings(), null, true))
+        using (var body = new AvatarMotionCoordinator(motion, true, () => now))
         using (var performance = new PerformanceCoordinator(body, analyzer, policy, request.Expressions, true, () => now))
         {
             var snap = Snap(1, "踊ります！", "generate_motion"); body.Observe(snap); body.Explicit("dance", 3, true); body.Tick();

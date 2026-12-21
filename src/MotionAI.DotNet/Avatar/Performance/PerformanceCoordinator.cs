@@ -4,7 +4,7 @@ using MotionAI.DotNet.UChat;
 
 namespace MotionAI.DotNet.Avatar;
 
-/// <summary>One analyzer per avatar, one request per speech epoch. Only Tick/Observe mutate renderer-facing state.</summary>
+/// <summary>One analyzer per avatar, at most one in-flight request. A superseded response may be replaced. Only Tick/Observe mutate renderer-facing state.</summary>
 public sealed class PerformanceCoordinator : IDisposable
 {
     readonly AvatarMotionCoordinator motion;
@@ -19,7 +19,7 @@ public sealed class PerformanceCoordinator : IDisposable
     CancellationTokenSource? requestToken;
     long epoch = -1, requestEpoch;
     string responseId = "", requestResponseId = "";
-    bool submitted, disposed, connected, bodySuppressed;
+    bool submitted, disposed, connected;
     double submittedAt, lastTextAt = double.NegativeInfinity, lastExpressionAt = double.NegativeInfinity;
     public string LastError { get; private set; } = "";
     public string Status => LastError.Length > 0 ? "解析LLM：" + LastError : analysis != null ? "performance analyzing" : "";
@@ -33,8 +33,7 @@ public sealed class PerformanceCoordinator : IDisposable
         var timer = Stopwatch.StartNew(); now = clock ?? (() => timer.Elapsed.TotalSeconds);
         PerformanceDiagnostics.Text($"configured frequency={policy.EmotionText} rendererSupported={supportsText} analyzerEnabled={analyzer != null}");
     }
-    static bool MotionTool(string name) => name is "generate_motion" or "stop_motion" or "set_motion_behavior";
-    PerformancePolicy Effective => new(bodySuppressed || !motion.CanAcceptSpeech ? "off" : policy.Motion, expressions.Length == 0 ? "off" : policy.Expression, !supportsText ? "off" : policy.EmotionText);
+    PerformancePolicy Effective => new(!motion.CanAcceptSpeech ? "off" : policy.Motion, expressions.Length == 0 ? "off" : policy.Expression, !supportsText ? "off" : policy.EmotionText);
     static string EarlySentence(string text, bool complete)
     {
         text = text.Trim(); if (text.Length == 0) return "";
@@ -52,16 +51,16 @@ public sealed class PerformanceCoordinator : IDisposable
         connected = true;
         if (snapshot.Epoch != epoch)
         {
-            epoch = snapshot.Epoch; submitted = false; bodySuppressed = false;
+            epoch = snapshot.Epoch; submitted = false;
             if (visuals.Text(now()) != null) PerformanceDiagnostics.Text("cleared: new epoch");
             requestToken?.Cancel(); visuals.ClearText(); visuals.ReturnToNeutral(now()); LastError = "";
         }
         if (snapshot.ResponseId != responseId)
         {
             responseId = snapshot.ResponseId;
-            if (analysis != null && requestResponseId != responseId) requestToken?.Cancel();
+            if (analysis != null && requestResponseId != responseId)
+            { requestToken?.Cancel(); submitted = false; }
         }
-        if (snapshot.Tools.Any(MotionTool)) bodySuppressed = true;
         if (analyzer == null || submitted || analysis != null || string.IsNullOrEmpty(responseId)) return;
         var effective = Effective;
         string text = EarlySentence(snapshot.Text, snapshot.Completed);
@@ -80,7 +79,7 @@ public sealed class PerformanceCoordinator : IDisposable
     {
         if (disposed || analysis?.IsCompleted != true) return;
         bool current = connected && requestEpoch == epoch && requestResponseId == responseId && requestToken?.IsCancellationRequested == false;
-        bool valid = current && now() - submittedAt <= 10;
+        bool valid = current && now() - submittedAt <= AvatarMotionCoordinator.MaxGestureAge;
         try
         {
             var decision = analysis.GetAwaiter().GetResult();

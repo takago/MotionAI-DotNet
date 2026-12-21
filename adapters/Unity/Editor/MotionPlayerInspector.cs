@@ -1,4 +1,3 @@
-using System;
 using UnityEditor;
 using UnityEngine;
 
@@ -30,20 +29,5 @@ namespace MotionAI.Editor
             serializedObject.ApplyModifiedProperties();
         }
         void Fields(params string[] names){foreach(string name in names)EditorGUILayout.PropertyField(serializedObject.FindProperty(name));}
-        public static void SaveRuntimeProfile(string url)
-        {
-            var normalized=MotionApiClient.NormalizeBaseUrl(url);
-            var asset=MotionConnectionSettings.Load();
-            if(asset!=null&&!EditorUtility.DisplayDialog("MotionAI","Update the shared runtime profile URL and reset TLS verification to ON? No token is copied.","Update","Cancel"))return;
-            if(asset==null){
-                const string path="Assets/Resources/MotionAI/Connection.asset";
-                if(!AssetDatabase.IsValidFolder("Assets/Resources"))AssetDatabase.CreateFolder("Assets","Resources");
-                if(!AssetDatabase.IsValidFolder("Assets/Resources/MotionAI"))AssetDatabase.CreateFolder("Assets/Resources","MotionAI");
-                if(AssetDatabase.LoadMainAssetAtPath(path)!=null)throw new InvalidOperationException("Runtime profile path already exists: "+path);
-                asset=ScriptableObject.CreateInstance<MotionConnectionSettings>();asset.baseUrl=normalized;AssetDatabase.CreateAsset(asset,path);
-            }
-            Undo.RecordObject(asset,"MotionAI runtime connection");asset.baseUrl=normalized;asset.verifyTlsCertificate=true;asset.allowTrustedLanHttp=false;EditorUtility.SetDirty(asset);AssetDatabase.SaveAssets();Selection.activeObject=asset;
-        }
     }
-
 }

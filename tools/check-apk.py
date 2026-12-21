@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Check for accidentally packaged private settings by filename (not a secret scanner)."""
-import sys
+"""Verify APK assets and private filenames (not a comprehensive secret scanner)."""
+import argparse
 from pathlib import Path
 from zipfile import ZipFile
-apk = Path(sys.argv[1])
-with ZipFile(apk) as z:
-    for name in z.namelist():
-        base = name.rsplit('/', 1)[-1].lower()
-        if base in ('engine.json', 'engine.local.json', 'engine.settings.enc') or base.startswith('engine.json.'):
-            raise SystemExit('ERROR: private settings filename found in APK')
-print(f'APK: {apk.resolve()}')
-print('APK filename check passed (not a comprehensive secret scan).')
+p=argparse.ArgumentParser();p.add_argument('apk',type=Path);p.add_argument('--llmchat',action='store_true');a=p.parse_args()
+with ZipFile(a.apk) as z:
+    names=z.namelist()
+    for name in names:
+        base=name.rsplit('/',1)[-1].lower()
+        if base in {'settings.json','settings.local.json','avatar.json','avatar.local.json','avatar.settings.enc','engine.json','engine.local.json','engine.settings.enc'} or base.startswith(('settings.json.','settings.local.json.','avatar.json.','avatar.local.json.','engine.json.','engine.local.json.','avatar.settings.enc.','engine.settings.enc.')):
+            raise SystemExit('Private settings filename in APK')
+    if a.llmchat:
+        if 'assets/avatar.vrm' not in names:raise SystemExit('Missing avatar.vrm asset')
+        if not any(n.startswith('lib/arm64-v8a/') and n.endswith('.so') for n in names):raise SystemExit('Missing Android ARM64 libraries')
+print('APK:',a.apk.resolve())
+print('APK checks passed (not a comprehensive secret scan).')

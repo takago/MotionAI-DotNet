@@ -2,7 +2,7 @@
 
 LLMChatStudioはSDKに標準収録されます．UniVRM 1.0／UniGLTFを導入してください．**Window → MotionAI → LLMChatStudio** を開きます．EN／日本語ボタンで表示言語を切り替えられます．
 
-1. Settingsで共通の `settings.json` を指定します．APIキーをAssetsやGitに含めないでください．`AVATAR_CONFIG` が設定されている場合はそちらが優先されます．設定ファイルの確認はネットワーク通信を行いません．
+1. Settingsで共通の `settings.json` を指定します．APIキーをAssetsやGitに含めないでください．`MOTIONAI_SETTINGS` が設定されている場合はそちらが優先されます．設定ファイルの確認はネットワーク通信を行いません．
 2. シーン作成タブでMiloまたは登録済みVRM／Prefabを選び，保存先を指定してシーンを作成します．独自モデルは正しいTポーズ・+Z方向・足元のルートを確認してください．新規シーン名を指定します．既存のシーンファイルを上書きせず，カメラ・照明・AudioListener・VoiceAvatarを配置します．
 3. 「Play Modeを開始」，続いてGameビューのConnectを押します．
 

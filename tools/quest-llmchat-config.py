@@ -9,7 +9,6 @@ FOLDER=f'/sdcard/Android/data/{PACKAGE}/files'
 def normalized_config(path):
     with open(path,'rb') as f: raw=f.read(65537)
     if len(raw)>65536:raise ValueError('Config exceeds 64 KiB')
-    d=json.loads(raw.decode('utf-8-sig'))
     def lower_keys(obj):
         if not isinstance(obj,dict):raise ValueError('Expected JSON object')
         result={}
@@ -18,13 +17,27 @@ def normalized_config(path):
             if k in result:raise ValueError('Duplicate config field')
             result[k]=v
         return result
+    def unique_pairs(pairs):
+        result={}
+        for key,value in pairs:
+            key=key.lower()
+            if key in result:raise ValueError('Duplicate config field')
+            result[key]=value
+        return result
+    d=json.loads(raw.decode('utf-8-sig'),object_pairs_hook=unique_pairs)
     d=lower_keys(d);d['motion']=lower_keys(d['motion']);d['chat']=lower_keys(d['chat'])
-    for group,key,env in [('motion','apikey','MOTION_API_KEY'),('motion','baseurl','MOTION_API_BASE_URL'),('chat','apikey','UCHAT_API_KEY'),('chat','url','UCHAT_URL'),('chat','model','UCHAT_MODEL')]:
-        if env in os.environ:d[group][key]=os.environ[env]
-    if 'llm' in d:
-        d['llm']=lower_keys(d['llm'])
-        for key,env in [('apikey','MOTIONAI_LLM_API_KEY'),('baseurl','MOTIONAI_LLM_BASE_URL'),('model','MOTIONAI_LLM_MODEL')]:
-            if env in os.environ:d['llm'][key]=os.environ[env]
+    if 'llm' in d:d['llm']=lower_keys(d['llm'])
+    for group,urlkey,urlenv,keyenv,modelenv,flags in [
+        ('motion','baseurl','MOTION_API_BASE_URL','MOTION_API_KEY',None,('allowinsecureremotehttp','skiptlsverification')),
+        ('chat','url','UCHAT_URL','UCHAT_API_KEY','UCHAT_MODEL',('allowinsecureremotews','skiptlsverification')),
+        ('llm','baseurl','MOTIONAI_LLM_BASE_URL','MOTIONAI_LLM_API_KEY','MOTIONAI_LLM_MODEL',('allowinsecureremotehttp',))]:
+        if group not in d:continue
+        config=d[group];url=os.environ.get(urlenv)
+        if url and url!=config.get(urlkey):
+            config[urlkey]=url;config['apikey']=''
+            for flag in flags:config[flag]=False
+        if keyenv in os.environ:config['apikey']=os.environ[keyenv]
+        if modelenv and modelenv in os.environ:config['model']=os.environ[modelenv]
     endpoints=[('motion','baseurl','https'),('chat','url','wss')]
     if d.get('llm',{}).get('enabled'):
         endpoints.append(('llm','baseurl','https'))
@@ -48,12 +61,12 @@ def main():
         print('Invalid or unreadable avatar configuration; check HTTPS/WSS URLs, model and JSON (no localhost).');return 1
     def adb(*args):subprocess.run([a.adb,*args],check=True)
     with tempfile.TemporaryDirectory(prefix='voiceavatar-config-') as tmp:
-        path=Path(tmp)/'avatar.json';path.write_bytes(raw);path.chmod(0o600)
+        path=Path(tmp)/'settings.json';path.write_bytes(raw);path.chmod(0o600)
         # Stop old process so the import happens exactly once on next launch.
         try:
             adb('shell','am','force-stop',PACKAGE)
             adb('shell','mkdir','-p',FOLDER)
-            adb('push',str(path),FOLDER+'/avatar.json')
+            adb('push',str(path),FOLDER+'/settings.json')
             adb('shell','am','start','-W','-n',PACKAGE+'/.MainActivity')
         except (OSError,subprocess.CalledProcessError):
             print('ADB transfer/launch failed. Launch VoiceAvatar once in Quest to create its folder, then retry. Remove any staged plaintext if abandoning setup.');return 1
