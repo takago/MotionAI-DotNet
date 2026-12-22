@@ -72,8 +72,7 @@ public sealed class VoicePcm
         FlushFrame(); Complete = true;
         if (!speech || pcm.Count < 1600) throw new IOException("No speech detected or microphone unavailable");
         using var result = new MemoryStream(); using var w = new BinaryWriter(result);
-        w.Write(new byte[]{82,73,70,70}); w.Write(36+pcm.Count*2); w.Write(new byte[]{87,65,86,69,102,109,116,32});
-        w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(16000); w.Write(32000); w.Write((short)2); w.Write((short)16);
-        w.Write(new byte[]{100,97,116,97}); w.Write(pcm.Count*2); foreach (short x in pcm) w.Write(x); w.Flush(); return result.ToArray();
+        PcmWaveFile.WriteHeader(w,16000,pcm.Count);
+        foreach (short x in pcm) w.Write(x); w.Flush(); return result.ToArray();
     }
 }

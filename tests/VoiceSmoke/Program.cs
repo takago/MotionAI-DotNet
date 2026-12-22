@@ -33,4 +33,9 @@ for(int i=0;i<200;i++)capped.Push(silence,960);
 var longSpeech=Enumerable.Repeat(.2f,48000+960).ToArray();
 if(capped.Push(longSpeech,0,longSpeech.Length)!=48000 || !capped.Complete || capped.SampleCount!=31680)
     throw new Exception("Continuous speech duration cap");
+// Both existing public WAV producers must preserve their complete byte layout.
+byte[] expectedHeader={82,73,70,70,40,0,0,0,87,65,86,69,102,109,116,32,16,0,0,0,1,0,1,0,128,62,0,0,0,125,0,0,2,0,16,0,100,97,116,97,4,0,0,0};
+byte[] known={0,128,255,127};
+if(!VoicePcmEncoder.Wav(known).SequenceEqual(expectedHeader.Concat(known)))throw new Exception("PCM WAV header/payload parity");
+if(!VoicePcmEncoder.Wav(wav.Skip(44).ToArray()).SequenceEqual(wav))throw new Exception("VoicePcm WAV writer parity");
 Console.WriteLine("VoiceSmoke OK");

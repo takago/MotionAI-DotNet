@@ -10,7 +10,7 @@ public sealed class UChatSettingsConverter : JsonConverter<UChatSettings>
     public const string ClientSection = "Client_Internal_Param";
     static readonly JsonSerializerOptions GroupOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
     static readonly string[] ApiFields = { "url", "model", "apiKey", "voice", "instructions", "vadThreshold", "prefixPaddingMs", "silenceDurationMs", "gatewayExtensions", "speechStartMs", "transcriptionLanguage", "transcriptionModel" };
-    static readonly string[] ClientFields = { "aecAutoCalibration", "aecAutoTune", "aecRecordWav", "aecHoldAdaptationOnDoubleTalk", "aecNearEndVadEnabled", "aecNearEndVadSensitivity", "aecLogEvents", "aecOnsetLookaheadMs", "playbackBufferSeconds", "aecTaps", "aecMaxDelayMs", "allowInsecureRemoteWs", "skipTlsVerification", "responseTimeoutSeconds", "audioMode" };
+    static readonly string[] ClientFields = { "aecAutoTune", "aecRecordWav", "aecHoldAdaptationOnDoubleTalk", "aecNearEndVadEnabled", "aecNearEndVadSensitivity", "aecLogEvents", "aecOnsetLookaheadMs", "playbackBufferSeconds", "aecTaps", "aecMaxDelayMs", "allowInsecureRemoteWs", "skipTlsVerification", "responseTimeoutSeconds", "audioMode" };
     static Dictionary<string,JsonElement> Fields(JsonElement obj)
     {
         if (obj.ValueKind != JsonValueKind.Object) throw new JsonException("Expected chat settings object");

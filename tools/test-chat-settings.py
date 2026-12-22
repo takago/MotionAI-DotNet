@@ -11,10 +11,11 @@ for name in ('MOTION_API_BASE_URL','MOTION_API_KEY','UCHAT_URL','UCHAT_API_KEY',
     os.environ.pop(name,None)
 with tempfile.TemporaryDirectory() as tmp:
     path=Path(tmp)/'settings.json'
-    old={'motion':{'baseUrl':'https://engine.example/v1','apiKey':'fake'},'chat':{'url':'wss://server.example/v1/realtime','model':'test','apiKey':'fake-chat','halfDuplex':True,'aecEnabled':True,'aecNearEndVadSensitivity':.85,'aecOnsetLookaheadMs':400,'skipTlsVerification':True,'allowInsecureRemoteWs':True,'speechStartMs':81,'unknown':{'value':1}},'performance':{'anything':True}}
+    old={'motion':{'baseUrl':'https://engine.example/v1','apiKey':'fake'},'chat':{'url':'wss://server.example/v1/realtime','model':'test','apiKey':'fake-chat','halfDuplex':True,'aecEnabled':True,'aecAutoCalibration':True,'aecNearEndVadSensitivity':.85,'aecOnsetLookaheadMs':400,'skipTlsVerification':True,'allowInsecureRemoteWs':True,'speechStartMs':81,'unknown':{'value':1}},'performance':{'anything':True}}
     path.write_text(json.dumps(old)); raw=path.read_bytes()
     def migrate(): subprocess.run([sys.executable,str(TOOLS/'migrate-chat-settings.py'),str(path)],check=True)
     migrate();doc=json.loads(path.read_text());chat=doc['chat'];local=chat[CLIENT_SECTION];api=chat[API_SECTION]
+    assert 'aecAutoCalibration' not in local and 'aecAutoCalibration' not in chat
     assert local['audioMode']=='halfDuplex' and local['aecNearEndVadSensitivity']==.85 and local['aecOnsetLookaheadMs']==400
     assert api['speechStartMs']==81 and api['apiKey']=='fake-chat' and chat['unknown']==old['chat']['unknown'] and doc['performance']==old['performance']
     backup=Path(str(path)+'.pre-dev8.bak');assert backup.read_bytes()==raw
@@ -26,6 +27,7 @@ with tempfile.TemporaryDirectory() as tmp:
     chat=json.loads(quest.normalized_config(path))['chat']
     assert chat[API_SECTION]['apiKey']=='' and not chat[CLIENT_SECTION]['skipTlsVerification'] and not chat[CLIENT_SECTION]['allowInsecureRemoteWs']
     os.environ.pop('UCHAT_URL')
-    mixed=group_chat({'model':'old',API_SECTION:{'Model':'new'},'halfDuplex':True,CLIENT_SECTION:{'audioMode':'fullDuplex'}})
+    mixed=group_chat({'model':'old',API_SECTION:{'Model':'new'},'halfDuplex':True,CLIENT_SECTION:{'audioMode':'fullDuplex','aecAutoCalibration':False}})
+    assert 'aecAutoCalibration' not in mixed[CLIENT_SECTION]
     assert mixed[API_SECTION]['model']=='new' and mixed[CLIENT_SECTION]['audioMode']=='fullDuplex'
 print('Chat settings migration and Quest transfer PASS')

@@ -7,10 +7,13 @@
     <PackageId>MotionAI.DotNet</PackageId>
     <AssemblyName>MotionAI.DotNet</AssemblyName>
     <RootNamespace>MotionAI.DotNet</RootNamespace>
-    <Version>0.9.11</Version>
+    <Version>0.9.12</Version>
     <Authors>TAKAGO LAB</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AecSmoke" />
+  </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
     <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>

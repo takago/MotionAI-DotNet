@@ -22,17 +22,16 @@ public sealed class RealtimeApiParameters
 
 public sealed class ClientInternalParameters
 {
-    public bool AecAutoCalibration { get; set; } = true;
     public bool AecAutoTune { get; set; } = true;
     public bool AecRecordWav { get; set; }
     public bool AecHoldAdaptationOnDoubleTalk { get; set; } = true;
     public bool AecNearEndVadEnabled { get; set; } = true;
-    public float AecNearEndVadSensitivity { get; set; } = .50f;
+    public float AecNearEndVadSensitivity { get; set; } = AudioProcessingDefaults.ApplicationVadSensitivity;
     public bool AecLogEvents { get; set; } = true;
-    public int AecOnsetLookaheadMs { get; set; } = 800;
+    public int AecOnsetLookaheadMs { get; set; } = AudioProcessingDefaults.ApplicationLookaheadMs;
     public int PlaybackBufferSeconds { get; set; } = 300;
     public int AecTaps { get; set; } = AcousticEchoCanceller.DefaultTaps;
-    public int AecMaxDelayMs { get; set; } = 500;
+    public int AecMaxDelayMs { get; set; } = AudioProcessingDefaults.MaxDelayMs;
     public bool AllowInsecureRemoteWs { get; set; }
     public bool SkipTlsVerification { get; set; }
     public int ResponseTimeoutSeconds { get; set; } = 120;
@@ -64,7 +63,6 @@ public sealed class UChatSettings
     public string Instructions { get => RealtimeAPI.Instructions; set => RealtimeAPI.Instructions = value; }
     public bool HalfDuplex { get => ClientInternal.HalfDuplex; set => ClientInternal.HalfDuplex = value; }
     public bool AecEnabled { get => ClientInternal.AecEnabled; set => ClientInternal.AecEnabled = value; }
-    public bool AecAutoCalibration { get => ClientInternal.AecAutoCalibration; set => ClientInternal.AecAutoCalibration = value; }
     public bool AecAutoTune { get => ClientInternal.AecAutoTune; set => ClientInternal.AecAutoTune = value; }
     public bool AecRecordWav { get => ClientInternal.AecRecordWav; set => ClientInternal.AecRecordWav = value; }
     public bool AecHoldAdaptationOnDoubleTalk { get => ClientInternal.AecHoldAdaptationOnDoubleTalk; set => ClientInternal.AecHoldAdaptationOnDoubleTalk = value; }
@@ -102,8 +100,8 @@ public sealed class UChatSettings
         if (string.IsNullOrWhiteSpace(Model) || Model.Length > 256 || Model.Any(char.IsControl)) throw new FormatException("Realtime model required");
         if (ApiKey.Any(c => c < 33 || c > 126)) throw new FormatException("Invalid Realtime key");
         if (!(VadThreshold >= 0 && VadThreshold <= 1) || PrefixPaddingMs < 0 || PrefixPaddingMs > 5000 || SilenceDurationMs < 100 || SilenceDurationMs > 5000 || SpeechStartMs < 0 || SpeechStartMs > 1000 || ResponseTimeoutSeconds < 5 || ResponseTimeoutSeconds > 600) throw new FormatException("Invalid Realtime settings");
-        if(AecOnsetLookaheadMs<0||AecOnsetLookaheadMs>1000||AecOnsetLookaheadMs%10!=0||PlaybackBufferSeconds<30||PlaybackBufferSeconds>600)throw new FormatException("Invalid audio buffer settings");
-        if(!(AecNearEndVadSensitivity>=0&&AecNearEndVadSensitivity<=1)||AecTaps<128||AecTaps>4096||AecMaxDelayMs<20||AecMaxDelayMs>500)throw new FormatException("Invalid AEC settings");
+        if(!AudioProcessingDefaults.ValidLookahead(AecOnsetLookaheadMs)||PlaybackBufferSeconds<30||PlaybackBufferSeconds>600)throw new FormatException("Invalid audio buffer settings");
+        if(!AudioProcessingDefaults.ValidSensitivity(AecNearEndVadSensitivity)||!AudioProcessingDefaults.ValidTaps(AecTaps)||!AudioProcessingDefaults.ValidDelay(AecMaxDelayMs))throw new FormatException("Invalid AEC settings");
         var query = uri.Query.TrimStart('?').Split('&').Where(x => x.Length != 0 && !string.Equals(Uri.UnescapeDataString(x.Split('=')[0]), "model", StringComparison.OrdinalIgnoreCase));
         return new UriBuilder(uri) { Path = uri.AbsolutePath == "/" ? "/v1/realtime" : uri.AbsolutePath, Query = string.Join("&", query.Concat(new[]{"model="+Uri.EscapeDataString(Model)})) }.Uri;
     }

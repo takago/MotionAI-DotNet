@@ -16,7 +16,7 @@ public sealed class AecSendGuard
     public float Gain {get;private set;}=1;
     static int Count(int bits){int n=0;while(bits!=0){bits&=bits-1;n++;}return n;}
     public void Reset(){tail=voiceHang=hang=vadVotes=strongVotes=0;Protected=Candidate=Confirmed=false;Allow=true;Gain=1;}
-    public void Step(bool playbackOrReference,bool candidate,bool evidence,bool echoDominant,
+    public void Step(bool playbackOrReference,bool candidate,bool echoDominant,
         double micPower,double noisePower,double voicePower,float speechGain,bool independentVoice=false,bool strongVoice=false)
     {
         if(playbackOrReference)tail=8;else tail=Math.Max(0,tail-1);

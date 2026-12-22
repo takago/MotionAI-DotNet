@@ -67,8 +67,8 @@ try{
     bool micMenuOpen=false;
     int micMenuPage=0;
     const int micMenuPageSize=6;
-    string diagnosticNotice="";
-    void StartDiagnostic(bool setup=false){Stop();error="";diagnosticNotice="";if(canRecord?.Invoke()==false){error="マイクの利用許可が必要です．";return;}
+    string diagnosticNotice="",savedProfileInfo="";
+    void StartDiagnostic(bool setup=false){Stop();error="";diagnosticNotice="";if(setup)savedProfileInfo="";if(canRecord?.Invoke()==false){error="マイクの利用許可が必要です．";return;}
         try{chat=new UChatEngine(settings.Chat.WithAudioMode(UChatAudioMode.AecFullDuplex));chat.AudioProcessing.Diagnostic=new AudioDiagnostic();audio=new StereoKitUChatAudio(chat);audio.Start(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null);if(setup)chat.AudioProcessing.Diagnostic.BeginSetup(Path.Combine(Path.GetDirectoryName(configPath)??".",AudioSetup.ConfigName),settings.Chat);}catch(Exception e){Stop();error="音声診断を開始できません（"+e.GetType().Name+"）．";}}
     int seenPause=pauseRevision?.Invoke()??0;
     var clock=Stopwatch.StartNew();double last=clock.Elapsed.TotalSeconds;
@@ -78,9 +78,9 @@ try{
         using var fontScope=uiFont.Push();
         origin=new Vec3(0,(androidFloor?1.4f:0)-view.Height,-view.Distance);
         double now=clock.Elapsed.TotalSeconds;float dt=(float)Math.Clamp(now-last,0,.1);last=now;
-        try{audio?.Tick(origin+new Vec3(0,1.5f,0));if(chat!=null&&audio!=null&&!connectionStarted&&chat.AudioProcessing.Diagnostic==null&&!chat.AudioProcessing.CalibrationActive){connectionStarted=true;connection=avatar!.ConnectAsync();}if(connection?.IsCompleted==true){connection.GetAwaiter().GetResult();connection=null;}if(chat?.Connected==true)avatar?.Tick();if(audio!=null&&connectionStarted&&connection==null&&chat?.Connected!=true){Stop();error="Disconnected; connect again";}}catch(Exception e){Stop();error=e.GetType().Name;}
+        try{audio?.Tick(origin+new Vec3(0,1.5f,0));if(chat!=null&&audio!=null&&!connectionStarted&&chat.AudioProcessing.Diagnostic==null){connectionStarted=true;connection=avatar!.ConnectAsync();}if(connection?.IsCompleted==true){connection.GetAwaiter().GetResult();connection=null;}if(chat?.Connected==true)avatar?.Tick();if(audio!=null&&connectionStarted&&connection==null&&chat?.Connected!=true){Stop();error="Disconnected; connect again";}}catch(Exception e){Stop();error=e.GetType().Name;}
         DrawGrid(origin);
-        UI.WindowBegin("LLMChat",ref panel,new Vec2(.4f,0));UI.Label(uiFont.Available?"音声対話 / Voice chat":"Voice chat (Japanese font unavailable)");UI.Label(chat?.AudioProcessing.CalibrationActive==true?"Audio calibration":chat?.Status??"Disconnected");UI.Label(avatar?.MotionStatus??motion.Status);
+        UI.WindowBegin("LLMChat",ref panel,new Vec2(.4f,0));UI.Label(uiFont.Available?"音声対話 / Voice chat":"Voice chat (Japanese font unavailable)");UI.Label(chat?.Status??"Disconnected");UI.Label(avatar?.MotionStatus??motion.Status);
         if(chat?.AudioProcessing.Diagnostic is { } diagnostic){
             if(diagnostic.Setup is { } setup){
                 UI.Label(setup.Heading);UI.Text(setup.Instruction,TextAlign.TopLeft);
@@ -92,7 +92,7 @@ try{
                     finally{if(uiFont.Available)UI.PopTextStyle();}
                 }
                 if(uiFont.Available)UI.PushTextStyle(uiFont.CalibrationTimerStyle);UI.Label(setup.Timer);if(uiFont.Available)UI.PopTextStyle();
-                UI.Label("進捗 ["+setup.Progress+"]");UI.Label("マイク ["+setup.Meter+"]");UI.Text(setup.Report,TextAlign.TopLeft);
+                UI.Label("進捗 ["+setup.Progress+"]"+(setup.Succeeded?" 100%":""));UI.Label("マイク ["+setup.Meter+"]");UI.Text(setup.Report,TextAlign.TopLeft);
                 if(setup.CanSaveEchoDiagnostic&&UI.Button("エコー診断データを保存"))setup.SaveEchoDiagnostic();
                 if(setup.CanRetryStage&&UI.Button("この段階を再測定する"))setup.RetryStage();
                 if(UI.Button(setup.Busy?"中止":"閉じる"))Stop();
@@ -116,14 +116,14 @@ try{
             if(micMenuOpen){
                 UI.Label("マイクを選択");
                 if(UI.Button((microphone=="default"?"(*) ":"( ) ")+"システム既定")){
-                    microphone="default";micMenuOpen=false;
+                    microphone="default";micMenuOpen=false;savedProfileInfo="";
                 }
                 int pageCount=Math.Max(1,(micDevices.Length+micMenuPageSize-1)/micMenuPageSize);
                 micMenuPage=Math.Max(0,Math.Min(micMenuPage,pageCount-1));
                 for(int m=micMenuPage*micMenuPageSize;m<Math.Min(micDevices.Length,(micMenuPage+1)*micMenuPageSize);m++){
                     string device=micDevices[m];
                     if(UI.Button((microphone==device?"(*) ":"( ) ")+(m+1)+". "+device)){
-                        microphone=device;micMenuOpen=false;
+                        microphone=device;micMenuOpen=false;savedProfileInfo="";
                     }
                 }
                 if(micDevices.Length==0)UI.Label("マイクが見つかりません．");
@@ -138,20 +138,15 @@ try{
             if(setupConfirm){UI.Label("試験音声を再生します．マイク音声は外部へ送信しません．");if(UI.Button("自動調整を開始する")){setupConfirm=false;StartDiagnostic(true);}if(UI.Button("キャンセル"))setupConfirm=false;}
             else{
                 UI.Text(StereoKitUChatAudio.HasSetupFile(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null)?"調整結果ファイルあり：接続時に確認します．":"未調整：まず音声自動調整をおすすめします．",TextAlign.TopLeft);
+                if(UI.Button("保存済み音声プロファイルを確認"))savedProfileInfo=StereoKitUChatAudio.DescribeSetup(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null);
+                if(savedProfileInfo.Length>0)UI.Text(savedProfileInfo,TextAlign.TopLeft);
                 if(!File.Exists(Path.Combine(Path.GetDirectoryName(configPath)??".",AudioSetup.ConfigName)))UI.Text("TTS設定がありません．audio-setup-tts.json を設定してください．",TextAlign.TopLeft);
                 if(UI.Button("音声自動調整"))setupConfirm=true;if(UI.Button("詳細な音声診断"))StartDiagnostic();}
             UI.Label("未調整時はAECモードで半二重保護を使用します．");
             string modeLabel=audioModeOverride?.ToString()??("Settings: "+configuredMode);
             if(UI.Button("Audio: "+modeLabel))audioModeOverride=audioModeOverride==null?UChatAudioMode.AecFullDuplex:audioModeOverride==UChatAudioMode.AecFullDuplex?UChatAudioMode.HalfDuplex:audioModeOverride==UChatAudioMode.HalfDuplex?UChatAudioMode.FullDuplex:(UChatAudioMode?)null;
         }else {
-            var cal=chat.AudioProcessing.CalibrationSnapshot;
-            if(cal.Active){
-                UI.Label(uiFont.Available?$"測定 {cal.Stage}/3 | {cal.JapaneseInstruction}":$"Step {cal.Stage}/3 | {cal.Instruction}");
-                if(uiFont.Available)UI.PushTextStyle(uiFont.CalibrationTimerStyle);
-                UI.Label(cal.Timer);
-                if(uiFont.Available)UI.PopTextStyle();
-                UI.Label($"Progress [{cal.Bar}]");UI.Label($"Mic [{cal.MicBar}] {cal.MicDbfs:F1} dBFS");
-            }
+            if(chat.AudioProcessing.TraceEnabled&&UI.Button("直近60秒の音声診断を保存"))chat.AudioProcessing.SaveConversationTrace();
             UI.Label(chat.AudioProcessing.Status);
 
 
@@ -185,8 +180,8 @@ try{
             if(UI.Button("Reset view")){view=AvatarViewSettings.Defaults(true);ApplyView();viewStatus="Defaults (not saved)";}
             if(viewStatus.Length>0)UI.Label(viewStatus);UI.WindowEnd();
         }
-        motion.InteractionSuspended=chat?.AudioProcessing.CalibrationActive==true||chat?.AudioProcessing.Diagnostic!=null;
-        motion.TouchSpeechBlocked=chat?.Connected!=true||chat.AudioProcessing.CalibrationActive||chat.Busy||chat.PlaybackActive;
+        motion.InteractionSuspended=chat?.AudioProcessing.Diagnostic!=null;
+        motion.TouchSpeechBlocked=chat?.Connected!=true||chat.Busy||chat.PlaybackActive;
         motion.Tick(dt,origin,()=>performanceView.ApplyExpressions(motion.Interaction.MixExpressions(avatar?.ExpressionWeights),chat?.Audio.Level??0));
         performanceView.Draw(textTestActive ? testFrame : avatar?.EmotionText ?? motion.Interaction.Speech.Text,origin,motion.Travel,textTestActive);
         if(textTestActive)textTestStatus=performanceView.TextDrawStatus;

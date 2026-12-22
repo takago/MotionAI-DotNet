@@ -26,7 +26,6 @@
       "transcriptionModel": "whisper-1"
     },
     "Client_Internal_Param": {
-      "aecAutoCalibration": true,
       "aecRecordWav": false,
       "aecHoldAdaptationOnDoubleTalk": true,
       "aecNearEndVadEnabled": true,

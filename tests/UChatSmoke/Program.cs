@@ -18,7 +18,7 @@ ws.Push("""{"type":"response.output_item.added","response_id":"r1","item":{"type
 Need(SpinWait.SpinUntil(()=>chat.ResponseSnapshot.Tools.Contains("test"),TimeSpan.FromSeconds(5)),"tool observation");
 var snapshot=chat.ResponseSnapshot;Need(snapshot.Text=="こんにちは！"&&snapshot.ResponseId=="r1"&&!snapshot.Completed,"speech snapshot / alias dedup");
 const string done="{\"type\":\"response.done\",\"response\":{\"id\":\"r1\",\"status\":\"completed\",\"output\":[{\"type\":\"function_call\",\"status\":\"completed\",\"name\":\"test\",\"call_id\":\"c1\",\"arguments\":\"{}\"}]}}";
-ws.Push(done);ws.Push(done);await ws.Expect("conversation.item.create");await ws.Expect("response.create");Need(invoked==1,"duplicate tool call");Need(chat.Audio.Count==2,"audio received");chat.Interrupt();Need(chat.Audio.Count==0,"interrupt cleared audio");Need(chat.ResponseSnapshot.Epoch>snapshot.Epoch&&chat.ResponseSnapshot.Text=="","speech epoch invalidation");Console.WriteLine("UChatSmoke PASS");
+ws.Push(done);ws.Push(done);await ws.Expect("conversation.item.create");await ws.Expect("response.create");Need(invoked==1,"duplicate tool call");Need(chat.Audio.Count==2,"audio received");int staleEpoch=chat.Audio.Epoch;chat.Interrupt();Need(chat.Audio.Count==0,"interrupt cleared audio");chat.MarkAudioDelivered(24000,1,staleEpoch);Need(!chat.PlaybackActive,"stale device callback restored cancelled playback");Need(chat.ResponseSnapshot.Epoch>snapshot.Epoch&&chat.ResponseSnapshot.Text=="","speech epoch invalidation");Console.WriteLine("UChatSmoke PASS");
 
 // Grouping must not change the Realtime session.update payload.
 foreach(bool extensions in new[]{true,false})
@@ -185,6 +185,21 @@ using(var touchChat=new UChatEngine(s,(_,_,_,_)=>Task.FromResult<WebSocket>(touc
     touchChat.Dispose();await touchChat.Completion.WaitAsync(TimeSpan.FromSeconds(5));
 }
 Console.WriteLine("UChat isolated touch speech PASS");
+
+// Repeated sessions, shutdown before ready, and stale receive/render after disposal.
+for(int i=0;i<4;i++){
+    var socket=new FakeSocket();using var engine=new UChatEngine(s,(_,_,_,_)=>Task.FromResult<WebSocket>(socket));
+    var opening=engine.ConnectAsync();await socket.Expect("session.update");
+    if(i%2==0){socket.Push("{\"type\":\"session.updated\"}");await opening.WaitAsync(TimeSpan.FromSeconds(5));Need(engine.Connected,"new connection");}
+    int oldEpoch=engine.Audio.Epoch;engine.Dispose();engine.Dispose();
+    socket.Push("{\"type\":\"session.updated\"}");engine.MarkAudioDelivered(24000,1,oldEpoch);
+    try{await opening.WaitAsync(TimeSpan.FromSeconds(5));}catch(OperationCanceledException){}
+    await engine.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+    Need(!engine.Connected&&!engine.Busy&&!engine.PlaybackActive&&engine.Status=="Disconnected","disposed session resurrected");
+    bool cannotReuse=false;try{_ = engine.ConnectAsync();}catch(InvalidOperationException){cannotReuse=true;}Need(cannotReuse,"disposed session reused");
+}
+using(var neverStarted=new UChatEngine(s)){neverStarted.Dispose();Need(!neverStarted.Connected&&!neverStarted.Busy,"dispose before connect");}
+Console.WriteLine("UChat repeated session lifecycle PASS");
 
 sealed class FakeSocket:WebSocket
 {

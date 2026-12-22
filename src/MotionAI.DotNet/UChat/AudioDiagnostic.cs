@@ -15,7 +15,7 @@ public sealed class AudioDiagnostic
     float[] sound=Array.Empty<float>();
     int queued, count, elapsed, clipped, missing, captureBreaks;
     double quietEnergy, voiceEnergy, peak, rms, livePeak, nativeLeft, nativeRight, nativeCross;
-    int quietCount, voiceCount, nativeCount, sourceRate, channels;
+    int quietCount, voiceCount, nativeCount, channels;
     long started, lastCapture=long.MinValue;
     string phase="Idle", kind="", result="", analysis="", format="", device="";
     bool ready;
@@ -38,7 +38,7 @@ public sealed class AudioDiagnostic
     static double Db(double p)=>10*Math.Log10(Math.Max(1e-12,p));
     public void SetDevice(string name,string description){lock(gate){device=name;format=description;}}
     // Unity supplies the actual interleaved data before downmix. StereoKit exposes mono only.
-    public void ObserveNative(float[] data,int rate,int ch){lock(gate){sourceRate=rate;channels=ch;format=$"{rate} Hz / {ch} ch -> 24000 Hz mono";if(ch<2||(phase!="Quiet"&&phase!="Speak"&&phase!="Speaker"))return;for(int i=0;i+ch<=data.Length;i+=ch){double a=data[i],b=data[i+1];if(double.IsNaN(a)||double.IsInfinity(a)||double.IsNaN(b)||double.IsInfinity(b))continue;nativeLeft+=a*a;nativeRight+=b*b;nativeCross+=a*b;nativeCount++;}}}
+    public void ObserveNative(float[] data,int rate,int ch){lock(gate){channels=ch;format=$"{rate} Hz / {ch} ch -> 24000 Hz mono";if(ch<2||(phase!="Quiet"&&phase!="Speak"&&phase!="Speaker"))return;for(int i=0;i+ch<=data.Length;i+=ch){double a=data[i],b=data[i+1];if(double.IsNaN(a)||double.IsInfinity(a)||double.IsNaN(b)||double.IsInfinity(b))continue;nativeLeft+=a*a;nativeRight+=b*b;nativeCross+=a*b;nativeCount++;}}}
     void Enter(string p){phase=p;elapsed=0;started=Stopwatch.GetTimestamp();}
     public bool Start(string test){lock(gate){if(Setup!=null||Busy)return false;if(test!="Mic"&&test!="Noise"&&test!="Sweep"&&test!="Speech-like")throw new ArgumentException("Unknown diagnostic test");kind=test;count=clipped=missing=captureBreaks=quietCount=voiceCount=nativeCount=0;quietEnergy=voiceEnergy=peak=nativeLeft=nativeRight=nativeCross=0;queued=0;ready=false;result=analysis="";lastCapture=long.MinValue;sound=test=="Mic"?Array.Empty<float>():MakeSignal(test);Enter("Prepare");return true;}}
     public static float[] MakeSignal(string kind){var x=new float[6*Rate];var rng=new Random(761);double low=0,ph=0,form=0;for(int i=0;i<x.Length;i++){double t=i/(double)Rate,v=2*rng.NextDouble()-1;low=.65*low+.35*v;double a=.45*v+.55*low;if(kind=="Sweep"){double local=t%2;double hz=180*Math.Pow(6500.0/180,local/2);ph+=2*Math.PI*hz/Rate;a=.75*Math.Sin(ph)*Math.Min(1,Math.Min(local,2-local)/.04);}else if(kind=="Speech-like"){double hz=115+35*Math.Sin(2*Math.PI*.7*t)+20*Math.Sin(2*Math.PI*1.4*t);ph+=2*Math.PI*hz/Rate;form=.93*form+.07*v;double envelope=.2+.8*Math.Pow(Math.Max(0,Math.Sin(2*Math.PI*2.3*t)),2);a=envelope*(.38*Math.Sin(ph)+.20*Math.Sin(2*ph)+.11*Math.Sin(5*ph)+.18*v+.13*form);}double env=Math.Min(1,Math.Min(i,x.Length-1-i)/(Rate*.15));x[i]=(float)(.18*env*Math.Max(-1,Math.Min(1,a)));}return x;}
@@ -76,41 +76,11 @@ public sealed class AudioDiagnostic
     }
     static string Spectrum(float[] x,int start){const int n=4096;var energy=new double[5];var limits=new[]{0,300,1000,3000,6000,12001};int windows=0;
         for(int off=start;off+n<=x.Length&&windows<24;off+=n,windows++){
-            var a=new Complex[n];for(int i=0;i<n;i++)a[i]=x[off+i]*(.5-.5*Math.Cos(2*Math.PI*i/(n-1)));Fft(a,false);
+            var a=new Complex[n];for(int i=0;i<n;i++)a[i]=x[off+i]*(.5-.5*Math.Cos(2*Math.PI*i/(n-1)));EchoPathEstimator.Fft(a,false);
             for(int i=1;i<=n/2;i++){double hz=i*(double)Rate/n;for(int j=0;j<energy.Length;j++)if(hz>=limits[j]&&hz<limits[j+1]){energy[j]+=a[i].Real*a[i].Real+a[i].Imaginary*a[i].Imaginary;break;}}
         }
         double total=0;foreach(double e in energy)total+=e;var b=new StringBuilder();for(int j=0;j<energy.Length;j++){if(j>0)b.Append(" | ");b.Append($"{limits[j]}-{limits[j+1]}Hz {Db(energy[j]/Math.Max(1e-20,total)):F1} dB");}return b.ToString();
     }
-    // Offline GCC-PHAT. Signed lag diagnoses reference clock errors; not used to change the live AEC filter.
-    public static (int lag,double corr,double phat) Estimate(float[] m,float[] r,int start,int length){int n=1;while(n<2*length)n*=2;var a=new Complex[n];var b=new Complex[n];for(int i=0;i<length;i++){double w=.5-.5*Math.Cos(2*Math.PI*i/(length-1));a[i]=m[start+i]*w;b[i]=r[start+i]*w;}Fft(a,false);Fft(b,false);for(int i=0;i<n;i++){var z=a[i]*Complex.Conjugate(b[i]);a[i]=z.Magnitude>1e-10?z/z.Magnitude:Complex.Zero;}Fft(a,true);int lag=0;double best=0;int max=Math.Min(Rate/2,length/2);for(int l=-max;l<=max;l++){double v=Math.Abs(a[(l+n)%n].Real);if(v>best){best=v;lag=l;}}double xy=0,xx=0,yy=0;for(int i=Math.Max(0,lag);i<Math.Min(length,length+lag);i++){double x=m[start+i],y=r[start+i-lag];xy+=x*y;xx+=x*x;yy+=y*y;}return(lag,Math.Abs(xy)/Math.Sqrt(Math.Max(1e-20,xx*yy)),best);}
-    // A PHAT peak locates the impulse response, not necessarily the peak of
-    // the raw waveform correlation. Check the neighborhood without moving the PHAT lag.
-    internal static double SetupLocalCorrelation(float[] m,float[] r,int start,int length,int lag){
-        double best=0;
-        for(int l=lag-32;l<=lag+32;l++){
-            int from=Math.Max(0,l),to=Math.Min(length,length+l);double sx=0,sy=0,xx=0,yy=0,xy=0;int count=0;
-            for(int i=from;i<to;i+=2){double x=m[start+i],y=r[start+i-l];sx+=x;sy+=y;xx+=x*x;yy+=y*y;xy+=x*y;count++;}
-            if(count<1)continue;xx-=sx*sx/count;yy-=sy*sy/count;xy-=sx*sy/count;
-            if(xx>1e-12&&yy>1e-12)best=Math.Max(best,Math.Min(1,Math.Abs(xy)/Math.Sqrt(xx*yy)));
-        }return best;
-    }
-    // Regularized Welch cross-spectrum estimate: H=Sxy/(Sxx+lambda).
-    // Align the reference first, retain only the causal FIR span and reverse
-    // coefficients for AcousticEchoCanceller.Dot (oldest reference sample first).
-    internal static float[] FitSetupWeights(float[] mic,float[] reference,int count,int delay,int taps,System.Threading.CancellationToken ct){
-        const int n=8192,hop=n/2;var a=new Complex[n];var b=new Complex[n];var cross=new Complex[n];var power=new double[n];var window=new double[n];
-        for(int i=0;i<n;i++)window[i]=.5-.5*Math.Cos(2*Math.PI*i/(n-1));
-        int blocks=0;for(int start=delay;start+n<=count;start+=hop){ct.ThrowIfCancellationRequested();
-            for(int i=0;i<n;i++){a[i]=reference[start+i-delay]*window[i];b[i]=mic[start+i]*window[i];}
-            Fft(a,false);Fft(b,false);for(int i=0;i<n;i++){power[i]+=a[i].Real*a[i].Real+a[i].Imaginary*a[i].Imaginary;cross[i]+=Complex.Conjugate(a[i])*b[i];}blocks++;
-        }
-        double peak=0;for(int i=0;i<n;i++)peak=Math.Max(peak,power[i]);
-        if(blocks<4||peak<1e-8)throw new InvalidOperationException("エコー学習に必要な試験音声が不足しています．");
-        double lambda=peak*1e-4;for(int i=0;i<n;i++)a[i]=cross[i]/(power[i]+lambda);Fft(a,true);
-        var weights=new float[taps];for(int i=0;i<taps;i++)weights[taps-1-i]=(float)a[i].Real;
-        return weights;
-    }
-    static void Fft(Complex[] a,bool inverse){int n=a.Length;for(int i=1,j=0;i<n;i++){int bit=n>>1;for(; (j&bit)!=0;bit>>=1)j^=bit;j^=bit;if(i<j){var t=a[i];a[i]=a[j];a[j]=t;}}for(int len=2;len<=n;len*=2){double ang=(inverse?2:-2)*Math.PI/len;var step=new Complex(Math.Cos(ang),Math.Sin(ang));for(int i=0;i<n;i+=len){var w=Complex.One;for(int j=0;j<len/2;j++){var u=a[i+j];var v=a[i+j+len/2]*w;a[i+j]=u+v;a[i+j+len/2]=u-v;w*=step;}}}if(inverse)for(int i=0;i<n;i++)a[i]/=n;}
-    public string Save(string directory){lock(gate){if(Busy||!HasRecording)return "完了した録音がありません．";Directory.CreateDirectory(directory);string stem=Path.Combine(directory,"diagnostic-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")+"-"+kind.Replace(" ","-"));Write(stem+"-mic.wav",mic);Write(stem+"-ref.wav",reference);File.WriteAllText(stem+".txt",Status);return stem;}}
-    void Write(string path,float[] x){using var w=new BinaryWriter(File.Create(path));w.Write(Encoding.ASCII.GetBytes("RIFF"));w.Write(36+2*count);w.Write(Encoding.ASCII.GetBytes("WAVEfmt "));w.Write(16);w.Write((short)1);w.Write((short)1);w.Write(Rate);w.Write(Rate*2);w.Write((short)2);w.Write((short)16);w.Write(Encoding.ASCII.GetBytes("data"));w.Write(2*count);for(int i=0;i<count;i++)w.Write((short)Math.Round(Math.Max(-1,Math.Min(32767f/32768,x[i]))*32768));}
+    public static (int lag,double corr,double phat) Estimate(float[] m,float[] r,int start,int length)=>EchoPathEstimator.Estimate(m,r,start,length);
+    public string Save(string directory){lock(gate){if(Busy||!HasRecording)return "完了した録音がありません．";Directory.CreateDirectory(directory);string stem=Path.Combine(directory,"diagnostic-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")+"-"+kind.Replace(" ","-"));PcmWaveFile.Write(stem+"-mic.wav",Rate,mic,0,count);PcmWaveFile.Write(stem+"-ref.wav",Rate,reference,0,count);File.WriteAllText(stem+".txt",Status);return stem;}}
 }

@@ -1,5 +1,14 @@
 > Migrated reference from the former StereoKit repository. Use the root README and Makefile for current build instructions.
 
+## v0.9.12 (development prerelease)
+
+- Refactor Pure C# audio processing: capture timing, render reference, AEC/DSP, near-end/send policy, gain and lookahead, profile loading, and session lifecycle.
+- Use the same live PCM processing path for audio setup evaluation; show saved profiles and opt-in rolling 60-second diagnostics. Audio setup is never automatically started on Connect.
+- Remove the retired three-stage calibration implementation, public APIs and obsolete settings (breaking SDK change). Current v0.9.11 audio setup profiles remain supported; retired profiles require fresh setup.
+- Add deterministic PCM/resampler parity, audio setup, send queue, lifecycle, diagnostics and regression tests. Keep the existing default audio parameters.
+- Maintainer confirmed desktop voice conversation and the new audio setup results in Unity and StereoKit. Double-talk/full-duplex interruption, speech retention and onset recovery remain experimental. Quest hardware, IL2CPP and long-session stability are unverified.
+- GitHub release packages: Core and StereoKit NuGet archives and Unity UPM package. No APK or nuget.org publication.
+
 ## v0.9.11 (development prerelease)
 
 - Separate, explicitly initiated audio setup with Japanese visual/voice instructions, OpenAI-compatible TTS and direct microphone selection. Reuse saved profiles without automatically playing test audio on connection.
