@@ -152,6 +152,7 @@ public sealed class VoiceAvatar : MonoBehaviour
         ApplyGrid();
         if (manageView) LoadDisplay();
     }
+    void Start(){if(avatar.InteractionView!=null){avatar.InteractionView.userCamera=viewCamera;avatar.InteractionView.BlockMouse=p=>p.x<392||(showView&&p.x>Screen.width-312);}}
     void ApplyView()
     {
         if (!manageView) return;
@@ -245,6 +246,7 @@ public sealed class VoiceAvatar : MonoBehaviour
         if(GUILayout.Button("Interrupt response"))avatar.Interrupt();
         if(GUILayout.Button(avatar.TextTestActive?"Hide test emotion text":"Test emotion text"))avatar.TestEmotionText();
         if(!string.IsNullOrEmpty(avatar.TextTestStatus))GUILayout.Label(avatar.TextTestStatus);
+        if(avatar.InteractionView!=null){var i=avatar.InteractionView;i.interactionEnabled=GUILayout.Toggle(i.interactionEnabled,"Natural interaction");i.Interaction.Speech.Enabled=GUILayout.Toggle(i.Interaction.Speech.Enabled,"Touch speech");i.debugDisplay=GUILayout.Toggle(i.debugDisplay,"Interaction debug");if(i.debugDisplay)GUILayout.Label("Touch: "+i.Interaction.LastTouch+" / "+i.Interaction.LastDirection+" / visible="+i.Interaction.UserVisible);}
         showView=GUILayout.Toggle(showView,"View settings");
         text=GUILayout.TextField(text);if(GUILayout.Button("Send")&&avatar.SendText(text))text="";
         GUILayout.Label("You: "+avatar.UserText);GUILayout.Label("Avatar: "+avatar.AssistantText);GUILayout.EndArea();

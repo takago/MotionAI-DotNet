@@ -9,6 +9,27 @@ namespace MotionAI.Tests
 {
     public sealed class MotionTests
     {
+        [Test] public void VisualLayerRestoresBeforeMotionBaselineAndDoesNotLeakToCapture()
+        {
+            var root=new GameObject("visual layer test");
+            try{
+                var rig=root.AddComponent<HumanoidRig>();
+                var hip=new GameObject("hips").transform;hip.SetParent(root.transform,false);hip.localPosition=Vector3.up*.9f;
+                var head=new GameObject("head").transform;head.SetParent(hip,false);head.localPosition=Vector3.up*.7f;
+                var bindings=new List<BoneBinding>{new BoneBinding{name="hips",bone=hip,restLocal=Quaternion.identity,restGlobal=Quaternion.identity,restPosition=hip.localPosition},new BoneBinding{name="head",bone=head,restLocal=Quaternion.identity,restGlobal=Quaternion.identity,restPosition=head.localPosition}};
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                typeof(HumanoidRig).GetField("bindings",flags).SetValue(rig,bindings);typeof(HumanoidRig).GetField("hipsHeight",flags).SetValue(rig,.9f);
+                var original=Quaternion.AngleAxis(10,Vector3.right);var motion=Quaternion.AngleAxis(20,Vector3.up);var visual=Quaternion.AngleAxis(8,Vector3.forward);
+                for(int frame=0;frame<100;frame++){
+                    head.localRotation=original;rig.CaptureBaseline();head.localRotation=motion;
+                    rig.ApplyVisualRotation("head",visual);
+                    Assert.Less(Quaternion.Angle(visual*motion,head.localRotation),.01f);
+                    Assert.Less(Quaternion.Angle(motion,rig.CapturePose().Rotations["head"]),.01f);
+                    rig.RestoreBaseline();Assert.Less(Quaternion.Angle(original,head.localRotation),.01f);
+                }
+                rig.ApplyVisualRotation("head",visual);rig.RestoreVisualLayer();Assert.Less(Quaternion.Angle(original,head.localRotation),.01f);
+            }finally{UnityEngine.Object.DestroyImmediate(root);}
+        }
         [Test] public void PoseCadenceDoesNotDriftOrBackfill()
         {
             var method=typeof(SharedPoseSession).GetMethod("NextSampleDeadline",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
