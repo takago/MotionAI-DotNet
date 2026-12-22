@@ -11,6 +11,7 @@
   "precompiledReferences": [
     "Newtonsoft.Json.dll",
     "MotionAI.DotNet.dll",
-    "System.Text.Json.dll"
+    "System.Text.Json.dll",
+    "VoiceEngine.Core.dll"
   ]
 }

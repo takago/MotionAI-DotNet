@@ -11,11 +11,14 @@
   <Project Path="tests/RecoverySmoke/RecoverySmoke.csproj" />
   <Project Path="tests/SettingsSmoke/SettingsSmoke.csproj" />
   <Project Path="tests/UnityBridgeSmoke/UnityBridgeSmoke.csproj" />
-  <Project Path="tests/VoiceSmoke/VoiceSmoke.csproj" />
+  <Project Path="external/VoiceEngine-DotNet/tests/VoiceSmoke/VoiceSmoke.csproj" />
   <Project Path="samples/StereoKit/LLMChat/LLMChat.csproj" />
-  <Project Path="tests/UChatSmoke/UChatSmoke.csproj" />
+  <Project Path="external/VoiceEngine-DotNet/tests/UChatSmoke/UChatSmoke.csproj" />
+  <Project Path="tests/AvatarViewSmoke/AvatarViewSmoke.csproj" />
   <Project Path="tests/PerformanceSmoke/PerformanceSmoke.csproj" />
-  <Project Path="tests/AecSmoke/AecSmoke.csproj" />
-  <Project Path="tests/AudioParity/AudioParity.csproj" />
+  <Project Path="external/VoiceEngine-DotNet/tests/AecSmoke/AecSmoke.csproj" />
+  <Project Path="external/VoiceEngine-DotNet/tests/AudioParity/AudioParity.csproj" />
   <Project Path="tests/InteractionSmoke/InteractionSmoke.csproj" />
+  <Project Path="external/VoiceEngine-DotNet/src/VoiceEngine.Core/VoiceEngine.Core.csproj" />
+  <Project Path="external/VoiceEngine-DotNet/adapters/StereoKit/VoiceEngine.StereoKit.csproj" />
 </Solution>

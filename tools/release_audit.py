@@ -1,21 +1,30 @@
 #!/usr/bin/env python3
 """Static release checks. Not a substitute for Unity or Android runtime testing."""
-import json, re, struct, xml.etree.ElementTree as ET
+import json, re, struct, subprocess, xml.etree.ElementTree as ET
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 def need(ok, msg):
     if not ok: raise SystemExit('AUDIT FAILED: '+msg)
 def files(folder, pattern): return sorted(p for p in (root/folder).rglob(pattern) if not {'bin','obj','__pycache__'}.intersection(p.relative_to(root).parts))
 core=root/'src/MotionAI.DotNet'
+voice=root/'external/VoiceEngine-DotNet'
+voice_core=voice/'src/VoiceEngine.Core'
+voice_sk=voice/'adapters/StereoKit'
+need((voice_core/'VoiceEngine.Core.csproj').is_file(),'VoiceEngine submodule not initialized')
 version=ET.parse(core/'MotionAI.DotNet.csproj').findtext('.//Version')
 need(bool(version and re.fullmatch(r'\d+\.\d+\.\d+',version)), 'Core version must be a stable x.y.z version')
 for p in files('src','*.cs'):
     need(not re.search(r'\bUnityEngine\b|\busing\s+StereoKit\b|\bunityFreshness\b|\bstrictWait\b',p.read_text()),str(p)+' contains platform-specific code')
 for p in files('src','*.csproj'):
     tree=ET.parse(p)
-    need(not list(tree.iter('ProjectReference')),str(p)+' depends on another project')
+    refs={(p.parent/x.get('Include')).resolve() for x in tree.iter('ProjectReference')}
+    need(refs=={(voice_core/'VoiceEngine.Core.csproj').resolve()} if p==core/'MotionAI.DotNet.csproj' else not refs,str(p)+' has unexpected project dependencies')
     need(all(x.get('Include')=='System.Text.Json' for x in tree.iter('PackageReference')),str(p)+' has an unexpected dependency')
-need(not (root/'.gitmodules').exists(),'Unexpected .gitmodules')
+need((root/'.gitmodules').is_file(),'Missing VoiceEngine submodule')
+need(subprocess.check_output(['git','-C',str(root),'config','-f','.gitmodules','--get','submodule.external/VoiceEngine-DotNet.path'],text=True).strip()=='external/VoiceEngine-DotNet','Unexpected VoiceEngine submodule path')
+need(subprocess.check_output(['git','-C',str(root),'config','-f','.gitmodules','--get','submodule.external/VoiceEngine-DotNet.url'],text=True).strip()=='https://github.com/takago/VoiceEngine-DotNet.git','Unexpected VoiceEngine submodule URL')
+subprocess.run(['python3',str(voice/'tools/audit.py')],check=True)
+need(not (core/'Audio').exists() and not (core/'UChat').exists(),'Duplicated voice implementation')
 # make test builds this solution once, then runs each smoke program with --no-build.
 solution=ET.parse(root/'MotionAI-DotNet.slnx')
 solution_projects=[(root/x.get('Path').replace('\\','/')).resolve() for x in solution.iter('Project')]
@@ -29,7 +38,7 @@ for p in files('.','*.csproj'):
     for item in tree.iter('ProjectReference'):
         target=(p.parent/item.get('Include').replace('\\','/')).resolve()
         need(target.is_relative_to(root) and target.is_file(),str(p)+' has an invalid ProjectReference: '+str(target))
-        if p.is_relative_to(root/'adapters'): need(target.is_relative_to(core),'Adapter depends on non-Core project')
+        if p.is_relative_to(root/'adapters'): need(target.is_relative_to(core) or target.is_relative_to(voice_sk),'Adapter depends on unexpected project')
     if p in (core/'MotionAI.DotNet.csproj',root/'adapters/StereoKit/MotionAI.StereoKit.csproj'):
         need(tree.findtext('.//Version')==version,str(p)+' has unexpected release version')
 need((root/'adapters/Unity/package.json.meta').is_file(),'Missing UPM package.json.meta')
@@ -41,7 +50,7 @@ need((android.findtext('.//ApplicationVersion') or '').isdigit() and int(android
 need(set(package['dependencies'])=={'com.unity.nuget.newtonsoft-json','com.unity.ugui'},'Unexpected Unity package dependencies')
 need(not package.get('samples'),'Built-in examples must not require Samples import')
 guids={}
-for d in ('adapters/Unity','samples/Unity','demos/Unity','tools/Unity'):
+for d in ('adapters/Unity','samples/Unity','demos/Unity','tools/Unity','external/VoiceEngine-DotNet/adapters/Unity'):
     for p in files(d,'*.meta'):
         m=re.search(r'^guid:\s*([0-9a-f]{32})\s*$',p.read_text(),re.M)
         if not m:continue

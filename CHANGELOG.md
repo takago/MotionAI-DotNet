@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.9.13 (development prerelease)
+
+- Extract the managed audio/Realtime engine to VoiceEngine-DotNet 0.1.0 (Git submodule). No DSP or audio default changes intended. Phase 2 automated verification and Linux Unity/StereoKit runtime checks passed; standalone VoiceEngine UPM and Quest remain unverified.
+
+
 ## v0.9.12 (development prerelease)
 
 - Refactor Pure C# audio processing: capture timing, render reference, AEC/DSP, near-end/send policy, gain and lookahead, profile loading, and session lifecycle.

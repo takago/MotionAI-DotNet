@@ -1,0 +1,3 @@
+[submodule "external/VoiceEngine-DotNet"]
+	path = external/VoiceEngine-DotNet
+	url = https://github.com/takago/VoiceEngine-DotNet.git

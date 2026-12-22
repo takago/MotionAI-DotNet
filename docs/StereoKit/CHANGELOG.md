@@ -1,5 +1,10 @@
 > Migrated reference from the former StereoKit repository. Use the root README and Makefile for current build instructions.
 
+## v0.9.13 (local integration candidate)
+
+- Extract the managed audio/Realtime engine to VoiceEngine-DotNet 0.1.0 (Git submodule). No DSP or audio default changes intended. Build and device verification required before publication.
+
+
 ## v0.9.12 (development prerelease)
 
 - Refactor Pure C# audio processing: capture timing, render reference, AEC/DSP, near-end/send policy, gain and lookahead, profile loading, and session lifecycle.

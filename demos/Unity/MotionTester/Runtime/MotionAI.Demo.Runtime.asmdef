@@ -5,6 +5,7 @@
   ],
   "overrideReferences": true,
   "precompiledReferences": [
-    "Newtonsoft.Json.dll"
+    "Newtonsoft.Json.dll",
+    "VoiceEngine.Core.dll"
   ]
 }

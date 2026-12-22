@@ -15,7 +15,8 @@
     "nunit.framework.dll",
     "Newtonsoft.Json.dll",
     "MotionAI.DotNet.dll",
-    "System.Text.Json.dll"
+    "System.Text.Json.dll",
+    "VoiceEngine.Core.dll"
   ],
   "defineConstraints": [
     "UNITY_INCLUDE_TESTS"

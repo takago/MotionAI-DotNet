@@ -17,9 +17,13 @@ APK_PROJECT := demos/StereoKit/MotionTester.Android/MotionTester.Android.csproj
 APK := demos/StereoKit/MotionTester.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk
 export VRM VRMA ANDROID_HOME JAVA_HOME
 .PHONY: audit build test unity unity-audit stereokit demo run xr sample pack release clean help setup-android android-check android-deps apk doctor-android
-build: sdk-check
+.PHONY: voiceengine-check
+voiceengine-check:
+	@test -f "external/VoiceEngine-DotNet/src/VoiceEngine.Core/VoiceEngine.Core.csproj" || { echo "Initialize VoiceEngine: git submodule update --init --recursive" >&2; exit 1; }
+
+build: sdk-check voiceengine-check
 	"$(DOTNET)" build "$(CORE)" -c "$(CONFIGURATION)"
-stereokit: sdk-check
+stereokit: sdk-check voiceengine-check
 	"$(DOTNET)" build "$(STEREO)" -c "$(CONFIGURATION)"
 demo: sdk-check
 	"$(DOTNET)" build "$(DEMO)" -c "$(CONFIGURATION)"
@@ -36,20 +40,21 @@ voice-motion: sdk-check
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project "$(VOICE_SAMPLE)" -- "$$VRM" "$$SETTINGS_CONFIG" "$$MIC" --$(if $(filter 1,$(XR)),xr,simulator)
 # Standalone AEC test before loading any audio device or renderer.
 .PHONY: test-aec test-audio-parity
-test-aec: sdk-check
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/AecSmoke
-test-audio-parity: sdk-check
-	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/AudioParity
+test-aec: sdk-check voiceengine-check
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/AecSmoke
+test-audio-parity: sdk-check voiceengine-check
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/AudioParity
 .PHONY: test-interaction
 test-interaction: sdk-check
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/InteractionSmoke
-test: sdk-check
+test: sdk-check voiceengine-check
 	"$(DOTNET)" build MotionAI-DotNet.slnx -c "$(CONFIGURATION)"
-	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/AecSmoke
-	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/AudioParity
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/AecSmoke
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/AudioParity
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/InteractionSmoke
-	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/VoiceSmoke
-	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/UChatSmoke
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/VoiceSmoke
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/UChatSmoke
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/AvatarViewSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/PerformanceSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/SettingsSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/RecoverySmoke -- "$$VRMA"
@@ -58,11 +63,13 @@ test: sdk-check
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.Smoke -- "$$VRM" "$$VRMA"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.ApiSmoke -- "$$VRMA"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.PoseSmoke -- "$$VRMA"
-unity: sdk-check
+unity: sdk-check voiceengine-check
 	python3 tools/unity_package.py build
 unity-audit:
 	UNITY_PROJECT="$(UNITY_PROJECT)" python3 tools/unity_package.py audit
-pack: sdk-check
+pack: sdk-check voiceengine-check
+	"$(DOTNET)" pack "external/VoiceEngine-DotNet/src/VoiceEngine.Core/VoiceEngine.Core.csproj" -c Release -o dist/nuget
+	"$(DOTNET)" pack "external/VoiceEngine-DotNet/adapters/StereoKit/VoiceEngine.StereoKit.csproj" -c Release -o dist/nuget
 	"$(DOTNET)" pack "$(CORE)" -c Release -o dist/nuget
 	"$(DOTNET)" pack "$(STEREO)" -c Release -o dist/nuget
 audit:
