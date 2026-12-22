@@ -69,7 +69,9 @@ namespace MotionAI.Editor
                 return group;
             }
             Move(apiName,new[]{"url","model","apiKey","voice","instructions","vadThreshold","prefixPaddingMs","silenceDurationMs","gatewayExtensions","speechStartMs","transcriptionLanguage","transcriptionModel"});
-            var client=Move(clientName,new[]{"aecAutoCalibration","aecRecordWav","aecHoldAdaptationOnDoubleTalk","aecNearEndVadEnabled","aecNearEndVadSensitivity","aecLogEvents","aecOnsetLookaheadMs","playbackBufferSeconds","aecTaps","aecMaxDelayMs","allowInsecureRemoteWs","skipTlsVerification","responseTimeoutSeconds","audioMode"});
+            var client=Move(clientName,new[]{"aecAutoTune","aecRecordWav","aecHoldAdaptationOnDoubleTalk","aecNearEndVadEnabled","aecNearEndVadSensitivity","aecLogEvents","aecOnsetLookaheadMs","playbackBufferSeconds","aecTaps","aecMaxDelayMs","allowInsecureRemoteWs","skipTlsVerification","responseTimeoutSeconds","audioMode"});
+            foreach(var old in client.Properties().Where(x=>string.Equals(x.Name,"aecAutoCalibration",StringComparison.OrdinalIgnoreCase)).ToArray())old.Remove();
+            foreach(var old in chat.Properties().Where(x=>string.Equals(x.Name,"aecAutoCalibration",StringComparison.OrdinalIgnoreCase)).ToArray())old.Remove();
             if(client.GetValue("audioMode",StringComparison.OrdinalIgnoreCase)==null)
             {
                 bool half=(bool?)chat.GetValue("halfDuplex",StringComparison.OrdinalIgnoreCase)??false;

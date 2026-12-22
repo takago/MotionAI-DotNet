@@ -20,7 +20,7 @@ namespace MotionAI
         UnityPerformanceView performance;
         UnityExpressionView localExpressions;
         public UnityAvatarInteraction InteractionView {get;private set;}
-        void Awake(){InteractionView=GetComponent<UnityAvatarInteraction>();if(InteractionView==null)InteractionView=gameObject.AddComponent<UnityAvatarInteraction>();InteractionView.Interaction.Speech.Request=line=>chat?.TrySpeakTouch(line)==true;InteractionView.SuspendInteraction=()=>chat?.AudioProcessing.CalibrationActive==true||Diagnostic!=null;InteractionView.BlockTouchSpeech=()=>!connectionReady||chat==null||chat.AudioProcessing.CalibrationActive||chat.Busy||chat.PlaybackActive;}
+        void Awake(){InteractionView=GetComponent<UnityAvatarInteraction>();if(InteractionView==null)InteractionView=gameObject.AddComponent<UnityAvatarInteraction>();InteractionView.Interaction.Speech.Request=line=>chat?.TrySpeakTouch(line)==true;InteractionView.SuspendInteraction=()=>Diagnostic!=null;InteractionView.BlockTouchSpeech=()=>!connectionReady||chat==null||chat.Busy||chat.PlaybackActive;}
         System.Collections.Generic.IReadOnlyDictionary<string,float> InteractionWeights(System.Collections.Generic.IReadOnlyDictionary<string,float> weights)=>InteractionView!=null?InteractionView.Interaction.MixExpressions(weights):weights??emptyTextTestWeights;
         // Local rendering probe: independent of the chat connection and LLM policy.
         static readonly EmotionTextFrame testFrame = PerformancePresentation.TestFrame;
@@ -61,6 +61,9 @@ namespace MotionAI
         public bool Running=>life!=null;
         public string MicrophoneDevice {get;set;}
         public bool HasAudioSetupFile=>UnityUChatAudio.HasSetupFile(MicrophoneDevice);
+        public string DescribeAudioSetup()=>UnityUChatAudio.DescribeSetup(MicrophoneDevice);
+        public bool AudioTraceEnabled=>chat?.AudioProcessing.TraceEnabled==true;
+        public void SaveAudioTrace()=>chat?.AudioProcessing.SaveConversationTrace();
         public string TtsSetupPath=>Path.Combine(Path.GetDirectoryName(UnifiedConnection.ChatPath(settingsPath))??".",AudioSetup.ConfigName);
         public bool HasTtsSetupFile=>File.Exists(TtsSetupPath);
         public AudioDiagnostic Diagnostic=>chat?.AudioProcessing.Diagnostic;
@@ -77,11 +80,7 @@ namespace MotionAI
         }
         public void SaveDiagnostic(){try{DiagnosticNotice=Diagnostic?.Save(Path.Combine(Application.persistentDataPath,"audio-diagnostics"))??"No recording";}catch(Exception e){DiagnosticNotice="Save failed: "+e.GetType().Name;}}
         public UChatAudioMode? AudioModeOverride {get;set;}
-        public bool CanRecalibrateAudio=>false;
-        public bool RecalibrateAudio(bool restart=false)=>audio?.Recalibrate(restart)==true;
         public string AudioDiagnostics=>chat?.AudioProcessing.Status??"";
-        public bool CalibrationCaptureBlocked=>chat?.AudioProcessing.CalibrationCaptureBlocked==true;
-    public AecCalibrationSnapshot CalibrationSnapshot=>chat?.AudioProcessing.CalibrationSnapshot??default;
         public bool Muted {get=>chat?.MicMuted??false;set{if(chat!=null)chat.MicMuted=value;}}
         public bool SendText(string text)=>chat?.SendText(text)==true;
         public void Interrupt()=>chat?.Interrupt();
@@ -98,12 +97,10 @@ namespace MotionAI
                 performance=new UnityPerformanceView(gameObject,mouthMesh,mouthBlendShape,true,true);
                 chat=new UChatEngine(settings.Chat,(uri,key,skip,ct)=>EngineWebSocket.ConnectAsync(uri,key,!skip,ct));avatar=new AvatarSession(chat,new UnityAvatarMotion(player,pose),settings,performance.Expressions,performance.SupportsText&&settings.Llm.Enabled&&policy.EmotionText!="off");
                 audio=new UnityUChatAudio(chat,GetComponent<AudioSource>());await audio.StartAsync(token,MicrophoneDevice);token.ThrowIfCancellationRequested();
-                Status="Audio calibration";
-                while(chat.AudioProcessing.CalibrationActive){await Task.Delay(30,token);token.ThrowIfCancellationRequested();}
                 Status="Connecting";await avatar.ConnectAsync();token.ThrowIfCancellationRequested();connectionReady=true;Status="Ready";
             }catch(Exception e){if(ReferenceEquals(life,c)){StopChat();Status=e.GetType().Name;Debug.LogWarning("VoiceAvatar: "+Status);}}
         }
-        void Update(){if(!Running)return;try{audio?.Tick();if(connectionReady)avatar?.Tick();if(connectionReady&&audio!=null&&chat!=null){Status=chat.AudioProcessing.CalibrationActive?"Audio calibration":chat.Status;if(!chat.Connected){StopChat();Status="Disconnected; start again";return;}}}catch(Exception e){StopChat();Status=e.GetType().Name;}}
+        void Update(){if(!Running)return;try{audio?.Tick();if(connectionReady)avatar?.Tick();if(connectionReady&&audio!=null&&chat!=null){Status=chat.Status;if(!chat.Connected){StopChat();Status="Disconnected; start again";return;}}}catch(Exception e){StopChat();Status=e.GetType().Name;}}
         void LateUpdate()
         {
             var frame = TextTestActive ? testFrame : null;
