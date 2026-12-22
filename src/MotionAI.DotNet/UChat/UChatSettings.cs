@@ -23,6 +23,7 @@ public sealed class RealtimeApiParameters
 public sealed class ClientInternalParameters
 {
     public bool AecAutoCalibration { get; set; } = true;
+    public bool AecAutoTune { get; set; } = true;
     public bool AecRecordWav { get; set; }
     public bool AecHoldAdaptationOnDoubleTalk { get; set; } = true;
     public bool AecNearEndVadEnabled { get; set; } = true;
@@ -64,6 +65,7 @@ public sealed class UChatSettings
     public bool HalfDuplex { get => ClientInternal.HalfDuplex; set => ClientInternal.HalfDuplex = value; }
     public bool AecEnabled { get => ClientInternal.AecEnabled; set => ClientInternal.AecEnabled = value; }
     public bool AecAutoCalibration { get => ClientInternal.AecAutoCalibration; set => ClientInternal.AecAutoCalibration = value; }
+    public bool AecAutoTune { get => ClientInternal.AecAutoTune; set => ClientInternal.AecAutoTune = value; }
     public bool AecRecordWav { get => ClientInternal.AecRecordWav; set => ClientInternal.AecRecordWav = value; }
     public bool AecHoldAdaptationOnDoubleTalk { get => ClientInternal.AecHoldAdaptationOnDoubleTalk; set => ClientInternal.AecHoldAdaptationOnDoubleTalk = value; }
     public bool AecNearEndVadEnabled { get => ClientInternal.AecNearEndVadEnabled; set => ClientInternal.AecNearEndVadEnabled = value; }

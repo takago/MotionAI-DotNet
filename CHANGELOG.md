@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.11 (development prerelease)
+
+- Separate, explicitly initiated audio setup with Japanese visual/voice instructions, OpenAI-compatible TTS and direct microphone selection. Reuse saved profiles without automatically playing test audio on connection.
+- Local echo-path estimation using GCC-PHAT and regularized frequency-domain fitting; evaluate on held-out audio. Save successful setup profiles, with experimental VAD sensitivity and onset lookahead tuning.
+- Protect learned AEC coefficients, track timing, limit noise amplification, and add experimental near-end send protection and speech-onset recovery during playback.
+- Double-talk detection, full-duplex interruption and echo rejection are **experimental**. False interruptions, missed interruptions and long-session instability remain possible. The setup score is not an end-to-end validation of live conversation.
+- Maintainer confirmed successful audio setup and restored interruption on Linux StereoKit during development. Unity final-snapshot runtime, Quest hardware, IL2CPP and long-duration stability are not verified. Audio processing refactoring is planned for a later version.
+- No APK distribution or nuget.org publication. The Unity UPM and NuGet archives are built from the release source.
+
 ## v0.9.10 (development release)
 
 - Add renderer-independent avatar interaction (sphere/capsule, mouse ray, fingertip entry, local touch reaction, rear turn, gaze, sway and breathing).

@@ -1,5 +1,9 @@
 # MotionAI-DotNet
 
+> **v0.9.11 development prerelease:** Audio setup is explicitly initiated. Double-talk detection, full-duplex interruption and residual echo suppression are experimental; false or missed interruptions remain possible. Use half duplex for a conservative fallback. Audio processing refactoring is planned.
+
+To use audio setup, copy `audio-setup-tts.example.json` to `audio-setup-tts.json` next to your active `settings.json`. Configure an OpenAI-compatible `/v1/audio/speech` endpoint supporting PCM16 WAV, model, voice and API key. Select your microphone and explicitly start audio setup before connecting. Microphone recordings are not uploaded during setup. Keep the TTS configuration private. Quest TTS configuration transfer is not implemented.
+
 [日本語](README.ja.md) · [MotionAI](https://github.com/takago/MotionAI)
 
 Open-source .NET SDK for naturally moving 3D avatars using [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). A shared Core supports Unity and StereoKit.
@@ -17,7 +21,7 @@ Open-source .NET SDK for naturally moving 3D avatars using [VRM-Motion-Engine](h
 
 [Interaction design and verification (Japanese)](docs/INTERACTION.ja.md)
 
-**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.10` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
+**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.11` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
 
 **StereoKit:** from this source tree:
 

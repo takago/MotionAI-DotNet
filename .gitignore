@@ -41,6 +41,9 @@ avatar.view.json.*.tmp
 avatar.display.json.*.tmp
 avatar.settings.enc
 
+# Audio setup private TTS configuration
+audio-setup-tts.json
+
 # Unified private settings
 settings.json
 settings.local.json

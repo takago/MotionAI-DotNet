@@ -49,7 +49,7 @@ public sealed class UChatEngine : IDisposable
     public void Register(UChatTool tool){lock(gate){if(started)throw new InvalidOperationException("Register before connecting");tools.Add(tool.Name,tool);}}
     public Task ConnectAsync(string? extraInstructions=null)
     {
-        lock(gate){if(disposed||started)throw new InvalidOperationException("Create a new UChatEngine for a new session");var uri=settings.Endpoint();started=true;status="Connecting";Completion=Task.Run(()=>Run(uri,extraInstructions??""));return ready.Task;}
+        lock(gate){if(AudioProcessing.Diagnostic!=null)throw new InvalidOperationException("Offline audio diagnostic cannot connect");if(disposed||started)throw new InvalidOperationException("Create a new UChatEngine for a new session");var uri=settings.Endpoint();started=true;status="Connecting";Completion=Task.Run(()=>Run(uri,extraInstructions??""));return ready.Task;}
     }
     void Signal(){if(wake.CurrentCount==0)wake.Release();}
     void QueueEvent(object e,bool audio=false)
@@ -63,34 +63,36 @@ public sealed class UChatEngine : IDisposable
     // Device adapters supply timestamps and call this; SendPcm remains the raw transport API.
     public void StartAudioCalibration(string directory,string deviceKey,bool force=false)
     {AudioProcessing.StartCalibration(directory,deviceKey,settings.AecAutoCalibration||force,force,settings.AecRecordWav);}
-    public bool TryRecalibrateAudio(string directory,string deviceKey)
+    public void LoadAudioSetup(string directory,string deviceKey){AudioProcessing.StartCalibration(directory,deviceKey,true,false,settings.AecRecordWav,true,settings.AecAutoTune);}
+    public bool TryRecalibrateAudio(string directory,string deviceKey,bool restart=false)
     {
         lock(gate){if(!Connected||AudioProcessing.Mode!=UChatAudioMode.AecFullDuplex||AudioProcessing.CalibrationActive||busy||awaitingResponse||toolRunning||inputActive||PlaybackActive)return false;
-            DropMic();QueueEvent(new {type="input_audio_buffer.clear"});StartAudioCalibration(directory,deviceKey,true);return true;}
+            DropMic();QueueEvent(new {type="input_audio_buffer.clear"});if(restart||!AudioProcessing.RetryFailedCalibration())StartAudioCalibration(directory,deviceKey,true);return true;}
     }
     public void SendCapturedPcm(byte[] pcm){
+        if(AudioProcessing.Diagnostic!=null){AudioProcessing.ProcessCapture(pcm);return;}
         long renderStart=Interlocked.Exchange(ref pendingRenderStart,0);if(renderStart!=0)AudioProcessing.LogEvent("TTS render start",renderStart);
-        bool calibrating=AudioProcessing.CalibrationActive,canSend;int epoch;
+        bool calibrating=AudioProcessing.CalibrationCaptureBlocked,canSend;int epoch;
         lock(gate){epoch=captureEpoch;canSend=Connected&&!micMuted&&!calibrating;}
         if(!canSend)AudioProcessing.RequestCaptureReset();
-        AudioProcessing.ProcessCapture(pcm);
-        lock(gate){if(canSend&&epoch==captureEpoch&&!AudioProcessing.CalibrationActive)SendPcm(pcm);else AudioProcessing.RequestCaptureReset();}
+        AudioProcessing.ProcessCapture(pcm,PlaybackActive);
+        lock(gate){if(canSend&&epoch==captureEpoch&&!AudioProcessing.CalibrationCaptureBlocked)SendPcm(pcm);else AudioProcessing.RequestCaptureReset();}
     }
     public void SendPcm(byte[] pcm)
     {
         if(pcm.Length==0||pcm.Length%2!=0||pcm.Length>48000)throw new ArgumentException("Invalid 24 kHz PCM chunk");
-        lock(gate){if(!Connected||micMuted||AudioProcessing.CalibrationActive||((settings.HalfDuplex||AudioProcessing.CalibrationFailed)&&(busy||awaitingResponse||toolRunning||PlaybackActive)))return;QueueEvent(new {type="input_audio_buffer.append",audio=Convert.ToBase64String(pcm)},true);}
+        lock(gate){if(!Connected||micMuted||AudioProcessing.CalibrationCaptureBlocked||((settings.HalfDuplex||AudioProcessing.CalibrationFailed)&&(busy||awaitingResponse||toolRunning||PlaybackActive)))return;QueueEvent(new {type="input_audio_buffer.append",audio=Convert.ToBase64String(pcm)},true);}
     }
     public bool SendText(string text,bool audio=true)
     {
-        if(string.IsNullOrWhiteSpace(text)||text.Length>16000)return false;
+        if(string.IsNullOrWhiteSpace(text)||text.Length>16000||AudioProcessing.CalibrationCaptureBlocked)return false;
         lock(gate){if(!Connected||AudioProcessing.CalibrationActive||busy||awaitingResponse||toolRunning||inputActive||PlaybackActive)return false;DropMic();QueueEvent(new {type="input_audio_buffer.clear"});transcript=text;assistant="";rounds=0;turn++;observation.Boundary();responseAudio=audio;awaitingResponse=true;deadline=clock.Elapsed.TotalSeconds+settings.ResponseTimeoutSeconds;QueueEvent(new {type="conversation.item.create",item=new {type="message",role="user",content=new[]{new {type="input_text",text}}}});QueueEvent(new {type="response.create",response=new {output_modalities=new[]{audio?"audio":"text"}}});return true;}
     }
     /// <summary>Submit a short isolated speech reaction through the existing Realtime voice.
     /// No conversation item, tools, or performance-analysis observation. Never queue behind a busy turn.</summary>
     public bool TrySpeakTouch(string line)
     {
-        if(string.IsNullOrWhiteSpace(line)||line.Length>100)return false;
+        if(string.IsNullOrWhiteSpace(line)||line.Length>100||AudioProcessing.CalibrationCaptureBlocked)return false;
         lock(gate){
             if(!Connected||AudioProcessing.CalibrationActive||busy||awaitingResponse||toolRunning||inputActive||PlaybackActive)return false;
             touchRequest="touch_"+Guid.NewGuid().ToString("N");

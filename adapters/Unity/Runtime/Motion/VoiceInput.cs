@@ -80,6 +80,7 @@ namespace MotionAI
         readonly string device; readonly int requestedRate,targetRate;
         AudioClip clip; VoicePcmEncoder encoder; int position,writePosition,safetySamples; bool started;
         double lastPoll,lastAdvance; readonly System.Diagnostics.Stopwatch clock=System.Diagnostics.Stopwatch.StartNew();
+        public Action<float[],int,int> NativeObserver;
         public float Level {get;private set;}
         float peakEver,rms;long capturedSamples;
         public VoiceCaptureStats Snapshot(VoiceFrameBuffer buffer=null)=>new VoiceCaptureStats{Device=device??"System default",SampleRate=clip.frequency,Channels=clip.channels,CapturedSamples=capturedSamples,Level=Level,Peak=peakEver,Rms=rms,WritePosition=writePosition,BufferSamples=clip.samples,NetworkActive=buffer!=null,SentFrames=buffer?.Sent??0,QueuedFrames=buffer?.Count??0};
@@ -124,7 +125,7 @@ namespace MotionAI
             // Capture timestamps include the 40 ms safety margin and the encoder carry.
             beginCapture?.Invoke(captureTime-(long)(count+safetySamples)*targetRate/clip.frequency-encoder.PendingSamples);
             capturedSamples+=count;float peak=0;double energy=0;int valid=0;
-            while(count>0){int n=Math.Min(count,Math.Min(2048,clip.samples-position));var block=new float[n*clip.channels];if(!clip.GetData(block,position))throw new IOException("Could not read microphone samples");foreach(float v in block)if(!float.IsNaN(v)&&!float.IsInfinity(v)){peak=Math.Max(peak,Math.Abs(v));energy+=(double)v*v;valid++;}encoder.Feed(block,emit);position=(position+n)%clip.samples;count-=n;}
+            while(count>0){int n=Math.Min(count,Math.Min(2048,clip.samples-position));var block=new float[n*clip.channels];if(!clip.GetData(block,position))throw new IOException("Could not read microphone samples");foreach(float v in block)if(!float.IsNaN(v)&&!float.IsInfinity(v)){peak=Math.Max(peak,Math.Abs(v));energy+=(double)v*v;valid++;}NativeObserver?.Invoke(block,clip.frequency,clip.channels);encoder.Feed(block,emit);position=(position+n)%clip.samples;count-=n;}
             rms=valid>0?(float)Math.Sqrt(energy/valid):0;peakEver=Math.Max(peakEver,peak);Level=Math.Max(peak,Level);
         }
         public void Dispose(){if(started){started=false;Microphone.End(device);}if(clip!=null){UnityEngine.Object.Destroy(clip);clip=null;}}

@@ -231,17 +231,106 @@ public sealed class VoiceAvatar : MonoBehaviour
         GUILayout.Label(label+": "+value.ToString("F2"));
         return GUILayout.HorizontalSlider(value,min,max);
     }
+    bool setupConfirm;
+    bool micMenuOpen;
+    Vector2 micMenuScroll;
+    string[] micMenuDevices = Array.Empty<string>();
     void OnGUI()
     {
         GUILayout.BeginArea(new Rect(12,12,380,Screen.height-24),GUI.skin.box);
         GUILayout.Label("LLMChat / uChatEngine");GUILayout.Label(avatar.Status+" / "+avatar.MotionStatus);
+        if(avatar.Diagnostic is { } diagnostic){
+            if(diagnostic.Setup is { } setup){
+                GUILayout.Label(setup.Heading,new GUIStyle(GUI.skin.label){fontSize=22,wordWrap=true});
+                GUILayout.Label(setup.Instruction,new GUIStyle(GUI.skin.label){fontSize=19,wordWrap=true});
+                string readingText=setup.ReadingText;
+                if(!string.IsNullOrEmpty(readingText)){
+                    GUILayout.Space(8);
+                    var readingStyle=new GUIStyle(GUI.skin.label){fontSize=26,fontStyle=FontStyle.Bold,wordWrap=true,alignment=TextAnchor.MiddleLeft};
+                    readingStyle.normal.textColor=new Color(1f,.25f,.25f,1f);
+                    GUILayout.BeginVertical(GUI.skin.box);
+                    GUILayout.Label("読み上げる文章");
+                    GUILayout.Label("「"+readingText+"」",readingStyle,GUILayout.ExpandWidth(true));
+                    GUILayout.EndVertical();
+                    GUILayout.Space(8);
+                }
+                GUILayout.Label(setup.Timer,new GUIStyle(GUI.skin.label){fontSize=36,alignment=TextAnchor.MiddleCenter});
+                GUILayout.Label("進捗 ["+setup.Progress+"]");GUILayout.Label("マイク ["+setup.Meter+"]");
+                GUILayout.Label(setup.Report,new GUIStyle(GUI.skin.label){wordWrap=true});
+                if(setup.CanSaveEchoDiagnostic&&GUILayout.Button("エコー診断データを保存"))setup.SaveEchoDiagnostic();
+                if(setup.CanRetryStage&&GUILayout.Button("この段階を再測定する"))setup.RetryStage();
+                if(GUILayout.Button(setup.Busy?"中止":"閉じる"))avatar.StopChat();
+                GUILayout.EndArea();return;
+            }
+            GUILayout.Label("Offline audio diagnostic (AEC and network off)");
+            GUILayout.Label(diagnostic.Instruction);GUILayout.Label(diagnostic.Timer,new GUIStyle(GUI.skin.label){fontSize=32,alignment=TextAnchor.MiddleCenter});
+            GUILayout.Label("Mic ["+diagnostic.Meter+"]");GUILayout.Label(diagnostic.Waveform);GUILayout.Label(diagnostic.Status);
+            bool enabled=GUI.enabled;GUI.enabled=enabled&&!diagnostic.Busy;
+            if(GUILayout.Button("マイクテスト"))diagnostic.Start("Mic");
+            if(GUILayout.Button("スピーカー：雑音"))diagnostic.Start("Noise");
+            if(GUILayout.Button("スピーカー：スイープ"))diagnostic.Start("Sweep");
+            if(GUILayout.Button("スピーカー：疑似音声"))diagnostic.Start("Speech-like");
+            GUI.enabled=enabled&&!diagnostic.Busy&&diagnostic.HasRecording;
+            if(GUILayout.Button("録音を再生"))diagnostic.Play();
+            if(GUILayout.Button("遅延・相関を分析"))diagnostic.Analyze();
+            if(GUILayout.Button("WAV・レポートを保存"))avatar.SaveDiagnostic();
+            GUI.enabled=enabled;
+            GUILayout.Label(avatar.DiagnosticNotice);
+            if(GUILayout.Button("診断を閉じる"))avatar.StopChat();
+            GUILayout.EndArea();return;
+        }
+        if(!avatar.Running){
+            if(GUILayout.Button((micMenuOpen ? "[-] Mic: " : "[+] Mic: ")+(avatar.MicrophoneDevice??"システム既定"))){
+                micMenuOpen=!micMenuOpen;
+                if(micMenuOpen){micMenuDevices=Microphone.devices??Array.Empty<string>();micMenuScroll=Vector2.zero;}
+            }
+            if(micMenuOpen){
+                GUILayout.BeginVertical(GUI.skin.box);
+                GUILayout.Label("マイクを選択");
+                if(GUILayout.Button((avatar.MicrophoneDevice==null?"(*) ":"( ) ")+"システム既定")){
+                    avatar.MicrophoneDevice=null;micMenuOpen=false;
+                }
+                micMenuScroll=GUILayout.BeginScrollView(micMenuScroll,GUILayout.Height(Mathf.Clamp(micMenuDevices.Length*28f,36f,180f)));
+                for(int m=0;m<micMenuDevices.Length;m++){
+                    string device=micMenuDevices[m];
+                    if(GUILayout.Button((avatar.MicrophoneDevice==device?"(*) ":"( ) ")+device)){
+                        avatar.MicrophoneDevice=device;micMenuOpen=false;
+                    }
+                }
+                if(micMenuDevices.Length==0)GUILayout.Label("マイクが見つかりません．");
+                GUILayout.EndScrollView();
+                if(GUILayout.Button("マイク一覧を更新"))micMenuDevices=Microphone.devices??Array.Empty<string>();
+                if(GUILayout.Button("閉じる"))micMenuOpen=false;
+                GUILayout.EndVertical();
+                GUILayout.EndArea();return;
+            }
+            if(setupConfirm){GUILayout.Label("試験音声が再生されます．TTSに接続しますが，マイク音声は外部に送信しません．",new GUIStyle(GUI.skin.label){wordWrap=true});
+                if(GUILayout.Button("自動調整を開始する")){setupConfirm=false;_=avatar.StartDiagnosticAsync(true);}
+                if(GUILayout.Button("キャンセル"))setupConfirm=false;
+                GUILayout.EndArea();return;}
+            GUILayout.Label(avatar.HasAudioSetupFile?"調整結果ファイルあり：接続時に確認します．":"未調整：まず音声自動調整をおすすめします．",new GUIStyle(GUI.skin.label){wordWrap=true});
+            if(!avatar.HasTtsSetupFile)GUILayout.Label("TTS設定がありません．settings.json と同じ場所に audio-setup-tts.json を設定してください．",new GUIStyle(GUI.skin.label){wordWrap=true});
+            if(GUILayout.Button("音声自動調整"))setupConfirm=true;
+            if(GUILayout.Button("詳細な音声診断"))_=avatar.StartDiagnosticAsync();
+            GUILayout.Label("調整済み設定は接続時に読み込みます．未調整の場合はAECモードで半二重保護を使用します．",new GUIStyle(GUI.skin.label){wordWrap=true});
+            if(!string.IsNullOrEmpty(avatar.DiagnosticNotice))GUILayout.Label(avatar.DiagnosticNotice);
+        }
         bool audioGui=GUI.enabled;GUI.enabled=audioGui&&!avatar.Running;
         int selectedMode=GUILayout.SelectionGrid(avatar.AudioModeOverride.HasValue?(int)avatar.AudioModeOverride.Value+1:0,AudioModes,2);
         avatar.AudioModeOverride=selectedMode==0?(UChatAudioMode?)null:(UChatAudioMode)(selectedMode-1);
         GUI.enabled=audioGui;
+        var cal=avatar.CalibrationSnapshot;
+        if(cal.Active){
+            GUILayout.Label($"Step {cal.Stage}/3 | {cal.Instruction}");
+            var timerStyle=new GUIStyle(GUI.skin.label){fontSize=36,alignment=TextAnchor.MiddleCenter};
+            GUILayout.Label(cal.Timer,timerStyle);
+            void Bar(double value,string label){var rect=GUILayoutUtility.GetRect(10,18,GUILayout.ExpandWidth(true));GUI.Box(rect,"");if(Event.current.type==EventType.Repaint){var before=GUI.color;GUI.color=new Color(.1f,.7f,.55f);GUI.DrawTexture(new Rect(rect.x,rect.y,rect.width*(float)Math.Max(0,Math.Min(1,value)),rect.height),Texture2D.whiteTexture);GUI.color=before;}GUI.Label(rect,label);}
+            Bar(cal.Progress,"Progress");Bar(cal.MicMeter,$"Mic {cal.MicDbfs:F1} dBFS");
+        }
         if(!string.IsNullOrEmpty(avatar.AudioDiagnostics))GUILayout.Label(avatar.AudioDiagnostics);
-        if(avatar.CanRecalibrateAudio&&GUILayout.Button("Recalibrate audio")){if(!avatar.RecalibrateAudio())Debug.Log("Wait until the conversation is idle");}
-        if(GUILayout.Button(avatar.Running?"Disconnect":"Connect")){if(avatar.Running)avatar.StopChat();else _=avatar.StartChatAsync();}
+
+
+        if(GUILayout.Button(avatar.Running?"切断":"接続")){if(avatar.Running)avatar.StopChat();else _=avatar.StartChatAsync();}
         avatar.Muted=GUILayout.Toggle(avatar.Muted,"Mute microphone");
         if(GUILayout.Button("Interrupt response"))avatar.Interrupt();
         if(GUILayout.Button(avatar.TextTestActive?"Hide test emotion text":"Test emotion text"))avatar.TestEmotionText();

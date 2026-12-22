@@ -2,7 +2,7 @@
 API_SECTION = "OpenAI_RealtimeAPI_Param"
 CLIENT_SECTION = "Client_Internal_Param"
 API_FIELDS = ['url', 'model', 'apiKey', 'voice', 'instructions', 'vadThreshold', 'prefixPaddingMs', 'silenceDurationMs', 'gatewayExtensions', 'speechStartMs', 'transcriptionLanguage', 'transcriptionModel']
-CLIENT_FIELDS = ['aecAutoCalibration', 'aecRecordWav', 'aecHoldAdaptationOnDoubleTalk', 'aecNearEndVadEnabled', 'aecNearEndVadSensitivity', 'aecLogEvents', 'aecOnsetLookaheadMs', 'playbackBufferSeconds', 'aecTaps', 'aecMaxDelayMs', 'allowInsecureRemoteWs', 'skipTlsVerification', 'responseTimeoutSeconds', 'audioMode']
+CLIENT_FIELDS = ['aecAutoCalibration', 'aecAutoTune', 'aecRecordWav', 'aecHoldAdaptationOnDoubleTalk', 'aecNearEndVadEnabled', 'aecNearEndVadSensitivity', 'aecLogEvents', 'aecOnsetLookaheadMs', 'playbackBufferSeconds', 'aecTaps', 'aecMaxDelayMs', 'allowInsecureRemoteWs', 'skipTlsVerification', 'responseTimeoutSeconds', 'audioMode']
 
 def unique(obj):
     if not isinstance(obj, dict): raise ValueError('Expected settings object')

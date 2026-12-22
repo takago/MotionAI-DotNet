@@ -1,5 +1,9 @@
 # MotionAI-DotNet
 
+> **v0.9.11 開発版**：音声自動調整は明示的に開始します．ダブルトーク検出・全二重割り込み・残留エコー抑制は試験的な機能です．誤割り込みや発話の欠落が生じる場合があります．安定性を優先する場合は半二重を利用してください．音声処理のリファクタリングは今後行います．
+
+音声自動調整を使用するには，`audio-setup-tts.example.json` を `audio-setup-tts.json` にコピーし，利用する `settings.json` と同じディレクトリに置いて URL・モデル・音声・API キーを設定してください．TTS は PCM16 WAV 対応の OpenAI 互換 `/v1/audio/speech` が必要です．接続前にマイクを選択して「音声自動調整」を押してください．録音したマイク音声は調整中に外部へ送信しません．調整用の秘密設定は公開しないでください．Quest への調整用 TTS 設定の転送は未対応です．
+
 [English](README.md) · [MotionAI](https://github.com/takago/MotionAI)
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用し，自然に動く3Dキャラクターを実現するためのオープンソース.NET SDKです．UnityとStereoKitで共通Coreを利用します．
@@ -17,7 +21,7 @@
 
 [自然なインタラクションの設計・試験手順](docs/INTERACTION.ja.md)
 
-**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.10` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
+**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.11` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
 
 **StereoKit：** ソースディレクトリで以下を実行します．
 

@@ -29,7 +29,7 @@ internal static class SettingsJson
             }
             finally { Array.Clear(data, 0, data.Length); }
         }
-        catch (JsonException) { throw new FormatException("Invalid settings JSON or field type."); }
+        catch (JsonException e) { throw new FormatException($"Invalid settings JSON or field type (line {e.LineNumber}, byte {e.BytePositionInLine})."); }
         finally
         {
             Array.Clear(buffer, 0, buffer.Length);

@@ -115,6 +115,7 @@ public sealed class StereoKitAvatarMotion : ISpeechAvatarMotion,IDisposable
     public bool NaturalInteraction {get;set;} // opt-in for existing callers; LLMChat enables by default
     public bool SimulatorMouse {get;set;}
     public bool TouchSpeechBlocked {get;set;}
+    public bool InteractionSuspended {get;set;}
     static readonly Handed[] Hands={Handed.Left,Handed.Right};
     static readonly IReadOnlyDictionary<string,System.Numerics.Vector3> EmptyPoints=new Dictionary<string,System.Numerics.Vector3>();
     static System.Numerics.Vector3 ToN(Vec3 v)=>new(v.x,v.y,v.z);
@@ -122,9 +123,9 @@ public sealed class StereoKitAvatarMotion : ISpeechAvatarMotion,IDisposable
     void Interact(float dt,Vec3 origin)
     {
         var points=avatar.UpdateInteractionGeometry(Interaction,origin,player.Travel);
-        Interaction.Enabled=NaturalInteraction;
+        Interaction.Enabled=NaturalInteraction&&!InteractionSuspended;
         Interaction.Speech.Tick(dt);
-        if(NaturalInteraction){
+        if(Interaction.Enabled){
             bool blocked=TouchSpeechBlocked||IsBusy||localMotionReserved;
             if(SimulatorMouse){bool valid=Input.Mouse.available&&!UI.IsInteracting(Handed.Right)&&!UI.IsInteracting(Handed.Left);var ray=valid?Input.Mouse.Ray:default;
                 Interaction.ObserveRay("mouse",valid?ToN(ray.position):(System.Numerics.Vector3?)null,ToN(ray.direction),dt,valid&&Input.Key(Key.MouseLeft).IsJustActive(),blocked);}

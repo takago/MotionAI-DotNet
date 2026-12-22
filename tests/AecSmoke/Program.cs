@@ -10,7 +10,7 @@ static byte[] Encode(float[] x,int offset,int count){var pcm=new byte[count*2];f
 static float Decode(byte[] pcm,int i)=>unchecked((short)(pcm[2*i]|pcm[2*i+1]<<8))/32768f;
 const int frame=AcousticEchoCanceller.FrameSamples, rate=AcousticEchoCanceller.SampleRate;
 // Replay a trace captured by the adapters, without a microphone, speaker or Gateway.
-if(args.Length==2&&args[0]=="--replay"){
+if((args.Length==2&&args[0]=="--replay")||(args.Length==3&&args[0]=="--replay-setup")){
     static byte[] ReadTrace(string path){using var r=new BinaryReader(File.OpenRead(path));
         string Tag()=>new string(r.ReadChars(4));
         Need(Tag()=="RIFF","not RIFF");r.ReadInt32();Need(Tag()=="WAVE"&&Tag()=="fmt ","not trace WAV");
@@ -18,11 +18,22 @@ if(args.Length==2&&args[0]=="--replay"){
         Need(r.ReadInt32()==48000&&r.ReadInt16()==2&&r.ReadInt16()==16&&Tag()=="data","invalid WAV format");
         int n=r.ReadInt32();Need(n>0&&n<=24000*30*2&&n%2==0,"invalid trace length");var bytes=r.ReadBytes(n);Need(bytes.Length==n,"truncated WAV");return bytes;}
     var referencePcm=ReadTrace(args[1]+"-ref.wav");var micPcm=ReadTrace(args[1]+"-mic.wav");Need(referencePcm.Length==micPcm.Length,"trace length mismatch");
-    var replay=new UChatAudioProcessor(UChatAudioMode.AecFullDuplex);var renderFrame=new float[frame];var pcmFrame=new byte[frame*2];double a=0,b=0;int valid=0;
+    UChatAudioProcessor replay;
+    if(args[0]=="--replay-setup"){
+        var saved=JsonSerializer.Deserialize<AecProfile>(File.ReadAllText(args[2]))??throw new Exception("Invalid setup profile");
+        Need(saved.SetupVersion==1,"setup3 profile required");
+        var replayDir=Path.Combine(Path.GetTempPath(),"motionai-replay-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(replayDir);
+        try{File.Copy(args[2],UChatAudioProcessor.SetupProfilePath(replayDir,"replay"));replay=new UChatAudioProcessor(UChatAudioMode.AecFullDuplex,saved.Taps,saved.MaxDelaySamples/24);replay.StartCalibration(replayDir,"replay",true,false,false,true);Need(!replay.CalibrationFailed&&!replay.CalibrationActive,"profile failed to load");}finally{Directory.Delete(replayDir,true);}
+    }else replay=new UChatAudioProcessor(UChatAudioMode.AecFullDuplex);
+    double totalIn=0,totalOut=0;int playbackTail=0;var renderFrame=new float[frame];var pcmFrame=new byte[frame*2];double a=0,b=0;int valid=0;
     for(int offset=0;offset+frame*2<=micPcm.Length;offset+=frame*2){for(int j=0;j<frame;j++)renderFrame[j]=Decode(referencePcm,offset/2+j);Array.Copy(micPcm,offset,pcmFrame,0,pcmFrame.Length);
-        replay.WriteRender(renderFrame,frame,offset/2,offset==0);replay.BeginCapture(offset/2);replay.ProcessCapture(pcmFrame);
+        replay.WriteRender(renderFrame,frame,offset/2,offset==0);replay.BeginCapture(offset/2);
+        // Only an approximation of queued playback: trace has no DAC queue metadata.
+        if(renderFrame.Any(x=>Math.Abs(x)>.001f))playbackTail=30;else playbackTail=Math.Max(0,playbackTail-1);
+        replay.ProcessCapture(pcmFrame,playbackTail>0);
+        for(int j=0;j<frame;j++){float x=Decode(micPcm,offset/2+j),y=Decode(pcmFrame,j);totalIn+=x*x;totalOut+=y*y;}
         if(replay.Diagnostics.ErleValid){valid++;for(int j=0;j<frame;j++){float x=Decode(micPcm,offset/2+j),y=Decode(pcmFrame,j);a+=x*x;b+=y*y;}}}
-    Console.WriteLine(replay.Status);Console.WriteLine($"Replay: {valid} estimated far-only frames; {(valid>0?Db(a,b).ToString("F1")+" dB":"ERLE unavailable")}");return;
+    Console.WriteLine(replay.Status);Console.WriteLine($"Whole trace in/out {Db(totalIn,totalOut):F1} dB (includes gain and silence; not ERLE)");Console.WriteLine($"Replay: {valid} estimated far-only frames; {(valid>0?Db(a,b).ToString("F1")+" dB":"ERLE unavailable")}");return;
 }
 var rng=new Random(13579);
 // Test an unknown 73.5 ms bulk delay, three acoustic paths and unrelated near speech.
@@ -139,21 +150,29 @@ Console.WriteLine($"Active average {timer.Elapsed.TotalMilliseconds/100:F3} ms/f
 // and aligned WAV trace output. Simulate the acoustic device at the PCM bridge.
 string dir=Path.Combine(Path.GetTempPath(),"motionai-aec-"+Guid.NewGuid().ToString("N"));
 try{
-    UChatAudioProcessor Calibrate(bool force,bool echo,bool record,bool weak=false,bool retry=false){
+    UChatAudioProcessor Calibrate(bool force,bool echo,bool record,bool weak=false,bool retry=false,bool noSpeech=false){
         var p=new UChatAudioProcessor(UChatAudioMode.AecFullDuplex,onsetLookaheadMs:60);p.StartCalibration(dir,weak?"weak-device":retry?"retry-device":"test-device",true,force,record);
-        var r=new float[frame];var x=new float[3200*frame];var m=new float[frame];var random=new Random(146);
-        for(int f=0;f<3200&&p.CalibrationActive;f++){
+        var r=new float[frame];var x=new float[10000*frame];var m=new float[frame];var random=new Random(146);
+        int waiting=0;bool speechMeasured=false;
+        for(int f=0;f<10000&&p.CalibrationActive;f++){
+            var cal=p.CalibrationSnapshot;
+            if(cal.Phase=="SpeechWait")waiting++;
+            if(cal.Stage==2&&cal.Phase=="Measure"){speechMeasured=true;Need(waiting>=100,"speech measurement started before delayed onset");}
+            bool speak=force&&!noSpeech&&cal.Stage==2&&((cal.Phase=="SpeechWait"&&waiting>=100)||cal.Phase=="Measure");
             int t=f*frame;Array.Clear(r);if(p.CalibrationNeedsRender)p.ReadCalibrationRender(r);Array.Copy(r,0,x,t,frame);
             p.WriteRender(r,frame,origin+t,f==0);
-            for(int i=0;i<frame;i++){int j=t+i;float ambient=Noise(random)*(weak ? .00002f : .0002f);float speech=force&&f>=200&&f<600?Noise(random)*(weak ? .006f : .15f):0;
+            for(int i=0;i<frame;i++){int j=t+i;float ambient=Noise(random)*(weak ? .00002f : .0002f);float speech=speak?Noise(random)*(weak ? .006f : .15f):0;
                 // A quiet path below the old -70 dBFS threshold; retry case
                 // deliberately withholds the acoustic path during attempt one.
-                bool audible=echo&&(!retry||f>=1350);float scale=weak ? .006f : 1f;
+                bool audible=echo&&(!retry||cal.Attempt>=2);float scale=weak ? .006f : 1f;
                 m[i]=ambient+speech+scale*((audible&&j>=1600 ? .65f*x[j-1600] : 0)+(audible&&j>=1813 ? .13f*x[j-1813] : 0));}
             p.BeginCapture(origin+t);p.ProcessCapture(Encode(m,0,frame));
         }
-        Need(!p.CalibrationActive,"calibration did not finish");p.FlushTrace();Console.WriteLine(p.Status);return p;
+        Need(!p.CalibrationActive,"calibration did not finish");if(force&&!noSpeech)Need(speechMeasured,"speech onset stage not exercised");p.FlushTrace();Console.WriteLine(p.Status);return p;
     }
+    var noSpeech=Calibrate(true,true,false,noSpeech:true);
+    Need(noSpeech.CalibrationFailed&&noSpeech.CalibrationSnapshot.Stage==2&&noSpeech.Status.Contains("Speech onset not detected"),"missing speech must fail stage two");
+    Need(noSpeech.RetryFailedCalibration()&&noSpeech.CalibrationActive&&noSpeech.CalibrationSnapshot.Stage==2,"retry must preserve quiet-stage result");
     var calibrated=Calibrate(true,true,true);Need(!calibrated.CalibrationFailed,"calibration failed with synthetic echo");
     Need(Directory.GetFiles(dir,"profile-*.json").Length==1,"profile not saved");
     var wav=Directory.GetFiles(Path.Combine(dir,"traces"),"*.wav");Need(wav.Length==3&&wav.Select(f=>new FileInfo(f).Length).Distinct().Count()==1,"trace not aligned");
@@ -221,4 +240,63 @@ try{
     calibrated.FlushTrace();Need(Directory.GetFiles(Path.Combine(dir,"traces"),"aec-conversation-*.wav").Length==3,"separate conversation trace missing");
     var retried=Calibrate(true,true,false,retry:true);Need(!retried.CalibrationFailed&&retried.Status.Contains("Trial 2/3"),"automatic retry with restored echo");
 }finally{if(Directory.Exists(dir))Directory.Delete(dir,true);}
+// Offline diagnostic checks: known delay, diagnosticRaw PCM capture, no cue contamination.
+{
+    var diagnosticDr=new Random(452);var diagnosticRr=new float[48000];var diagnosticMm=new float[48000];
+    for(int i=0;i<diagnosticRr.Length;i++)diagnosticRr[i]=(float)(diagnosticDr.NextDouble()-.5)*.2f;
+    for(int i=1234;i<diagnosticMm.Length;i++)diagnosticMm[i]=diagnosticRr[i-1234]*.4f;
+    var diagnosticEstimate=AudioDiagnostic.Estimate(diagnosticMm,diagnosticRr,0,diagnosticRr.Length);
+    Need(Math.Abs(diagnosticEstimate.lag-1234)<=1&&diagnosticEstimate.corr>.99,"diagnostic GCC-PHAT known delay");
+    var diagnosticDiag=new AudioDiagnostic();Need(diagnosticDiag.Start("Mic"),"start mic diagnostic");
+    var diagnosticRaw=new float[240];var diagnosticRf=new float[240];
+    for(int f=0;f<1400&&diagnosticDiag.Busy;f++){Array.Fill(diagnosticRaw,diagnosticDiag.Phase=="Speak"?.05f:.001f);diagnosticDiag.Observe(diagnosticRaw,diagnosticRf,0,f*240L);}
+    Need(diagnosticDiag.HasRecording&&diagnosticDiag.Phase=="Done"&&diagnosticDiag.Status.Contains("S/N estimate"),"mic diagnostic completion");
+    Need(diagnosticDiag.Play()&&diagnosticDiag.NeedsRender,"diagnostic playback");
+    var diagnosticPlayed=new float[240];Need(diagnosticDiag.Read(diagnosticPlayed)>0,"recording playback data");
+    Console.WriteLine("AudioDiagnostic PASS");
+}
+{
+    var setupDir=Path.Combine(Path.GetTempPath(),"motionai-setup-test-"+Guid.NewGuid().ToString("N"));
+    var setupProcessor=new UChatAudioProcessor(UChatAudioMode.AecFullDuplex);
+    setupProcessor.StartCalibration(setupDir,"new-device",true,false,false,true);
+    Need(!setupProcessor.CalibrationActive&&!setupProcessor.CalibrationNeedsRender&&setupProcessor.CalibrationFailed,"missing setup must never play or start calibration");
+    var setupWav=VoicePcmEncoder.Wav(Encode(Enumerable.Repeat(.1f,16000).ToArray(),0,16000));
+    var setupDecoded=AudioSetup.DecodeWav(setupWav);Need(setupDecoded.Length==24000&&Math.Abs(setupDecoded[12000]-.1f)<.001f,"setup PCM WAV conversion");
+}
+{
+    var guard=new AecSendGuard();
+    for(int i=0;i<100;i++){guard.Step(true,false,false,true,1e-3,1e-6,1e-3,4);Need(guard.Protected&&!guard.Allow&&!guard.Candidate&&guard.Gain<=1,"echo-only must not leak to Gateway");}
+    // DTD alone must not open the gate, including prolonged decorrelation.
+    for(int i=0;i<700;i++){
+        guard.Step(true,true,true,false,1e-3,1e-6,1e-3,4,independentVoice:false);
+        Need(!guard.Allow&&!guard.Candidate&&!guard.Confirmed&&guard.Gain<=1,"DTD alone must never open the send gate");
+    }
+    guard.Step(true,true,true,false,1e-3,1e-6,1e-3,4,independentVoice:true);
+    Need(guard.Candidate&&!guard.Allow,"first independent hit pending");
+    guard.Step(true,false,false,false,1e-3,1e-6,1e-3,4);
+    Need(!guard.Allow,"single hit cannot open gate");
+    guard.Step(true,true,true,false,1e-3,1e-6,1e-3,4,independentVoice:true);
+    Need(guard.Allow&&guard.Confirmed&&guard.Gain==AecSendGuard.ProtectedGainLimit,"intermittent independent speech opens gate");
+    guard.Step(true,false,false,false,1e-3,1e-6,1e-3,4);
+    Need(guard.Allow&&!guard.Confirmed,"short detector gap preserves speech");
+    for(int i=0;i<20;i++)guard.Step(true,false,false,false,1e-3,1e-6,1e-3,4);
+    Need(!guard.Allow,"hangover expires");
+    guard.Reset();
+    for(int i=0;i<2;i++){guard.Step(true,false,false,false,1e-3,1e-6,1e-3,4,strongVoice:true);Need(!guard.Allow,"strong onset pending");}
+    guard.Step(true,false,false,false,1e-3,1e-6,1e-3,4,strongVoice:true);
+    Need(guard.Allow&&guard.Confirmed,"qualified strong voice opens gate");
+    guard.Step(true,false,false,true,1e-3,1e-6,1e-3,4);Need(!guard.Allow,"echo dominant closes gate immediately");
+    for(int i=0;i<20;i++)guard.Step(false,false,false,false,1e-6,1e-6,1e-3,4);
+    Need(!guard.Protected&&guard.Allow&&guard.Gain<=1,"quiet microphone not amplified");
+    guard.Step(false,false,false,false,1e-3,1e-6,1e-3,4);Need(guard.Allow&&guard.Gain==4,"near-only speech gain");
+    var protectedFilter=new AcousticEchoCanceller(1024,500);
+    var w=new float[1024];w[1023-120]=.5f;
+    var saved=new AecProfile{Taps=1024,MaxDelaySamples=12000,Delay=2880,PeakLag=3000,Weights=w,NoisePower=1e-7,VoicePower=1e-3,SetupVersion=1};
+    Need(protectedFilter.TryLoadProfile(saved)&&protectedFilter.SetupProfileProtected,"setup profile protection");
+    var hh=new float[protectedFilter.ReferenceHistorySamples];var mm=new float[frame];var oo=new float[frame];var random=new Random(9311);
+    var rr=new float[hh.Length+100*frame];for(int i=0;i<rr.Length;i++)rr[i]=Noise(random)*.3f;
+    for(int i=0;i<100;i++){int at=hh.Length+i*frame;Array.Copy(rr,at-(hh.Length-frame),hh,0,hh.Length);for(int j=0;j<frame;j++)mm[j]=.5f*rr[at+j-3000]+.003f*Noise(random);protectedFilter.Process(hh,mm,oo,false,true);}
+    Need(protectedFilter.ExportProfile().Weights.SequenceEqual(w),"setup weights must remain unchanged during chat");
+    Console.WriteLine("Runtime echo guard / protected setup profile PASS");
+}
 Console.WriteLine("AecSmoke PASS");

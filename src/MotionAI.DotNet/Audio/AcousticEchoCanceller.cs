@@ -34,6 +34,10 @@ public sealed class AecProfile
     public double NoisePower {get;set;}
     public double VoicePower {get;set;}
     public float[] Weights {get;set;}=Array.Empty<float>();
+    public int SetupVersion {get;set;}
+    public float SetupVadSensitivity {get;set;}=.5f;
+    public int SetupLookaheadMs {get;set;}=800;
+    public string? SetupReport {get;set;}
 }
 
 public sealed class AcousticEchoCanceller
@@ -45,6 +49,15 @@ public sealed class AcousticEchoCanceller
     readonly float[] searchMic=new float[SearchSamples], searchReference;
     int searchCount, farRun, nearRun;
     readonly NearEndVoiceDetector nearVad=new NearEndVoiceDetector();
+    // Offline evaluator only: runtime still tracks delay and adapts normally.
+    internal bool OfflineSetupFixed {get;set;}
+    internal bool OfflineSetupFrozen {get;set;}
+    // Saved setup coefficients are the trusted model. Runtime may align the
+    // model, but must not learn near speech or destroy it on a timing jump.
+    public bool SetupProfileProtected {get;private set;}
+    int setupAnchorDelay,setupAnchorPeak;
+    readonly float[] setupTemplate=new float[SearchSamples/4];
+    internal void SeedSetupDelay(int lag){if(lag<0||lag>maxDelay)throw new ArgumentOutOfRangeException(nameof(lag));Reset();peakLag=lag;delay=Math.Max(0,lag-preRoll);locked=true;OfflineSetupFixed=true;}
     public bool NearEndVadEnabled {get;set;}=true;
     public float NearEndVadSensitivity {get;set;}=.70f;
     public float LastVadConfidence {get;private set;}
@@ -93,6 +106,7 @@ public sealed class AcousticEchoCanceller
     }
     public void Reset()
     {
+        SetupProfileProtected=false;setupAnchorDelay=setupAnchorPeak=0;
         nearVad.Reset(true);LastVadConfidence=0;LastVadCandidate=false;
         Array.Clear(weights,0,weights.Length); delay=peakLag=confirmations=hold=learnedFrames=0;
         pendingLag=-1; searchCount=farRun=nearRun=0;LastCorrelation=LastCoherence=LastDirectCorrelation=0;LastSuppressionGain=1;LastPredictedPower=0;LastEchoDominant=LastNearEvidence=LastNearCandidate=false;LastMicPower=LastReferencePower=0; noisePower=voicePower=0; locked=haveErle=recheck=false; gain=1; frames=0; meanMs=peakMs=smoothErle=smoothLinear=0; Diagnostics=default;
@@ -102,7 +116,7 @@ public sealed class AcousticEchoCanceller
     {
         if(p.Version!=1||p.Taps!=taps||p.MaxDelaySamples!=maxDelay||p.Delay<0||p.Delay>maxDelay||p.PeakLag<p.Delay||p.PeakLag>maxDelay||p.PeakLag-p.Delay>=taps||p.Weights==null||p.Weights.Length!=taps)return false;
         double norm=0;foreach(float v in p.Weights){if(float.IsNaN(v)||float.IsInfinity(v)||Math.Abs(v)>4)return false;norm+=v*v;}if(norm<1e-10||norm>16)return false;
-        Reset();SetNoisePower(p.NoisePower);Array.Copy(p.Weights,weights,taps);delay=p.Delay;peakLag=p.PeakLag;locked=true;learnedFrames=20;SetVoicePower(p.VoicePower);Diagnostics=new AecDiagnostics(0,true,false,false,false,peakLag*1000.0/SampleRate,0,0,0,0,0);return true;
+        Reset();SetNoisePower(p.NoisePower);Array.Copy(p.Weights,weights,taps);delay=p.Delay;peakLag=p.PeakLag;SetupProfileProtected=p.SetupVersion==1;setupAnchorDelay=delay;setupAnchorPeak=peakLag;locked=true;learnedFrames=20;SetVoicePower(p.VoicePower);Diagnostics=new AecDiagnostics(0,true,false,false,false,peakLag*1000.0/SampleRate,0,0,0,0,0);return true;
     }
     public void RecheckTiming(){nearVad.Reset();LastVadConfidence=0;LastVadCandidate=false;searchCount=farRun=nearRun=0;pendingLag=-1;confirmations=hold=0;gain=1;haveErle=false;recheck=true;}
     static float Dot(float[] a,int offset,float[] b,int count)
@@ -212,6 +226,43 @@ public sealed class AcousticEchoCanceller
         if(shifted>=0&&shifted<=maxDelay&&chosen-shifted<taps){delay=shifted;peakLag=chosen;hold=nearRun=0;haveErle=false;}
         pendingLag=-1;confirmations=0;return true;
     }
+    // Compare against the *predicted acoustic echo*, not the raw reference.
+    // The fitted impulse response can move the raw correlation peak and invert
+    // phase. Shifting the whole saved FIR preserves its learned response.
+    bool TrackSetupDelay()
+    {
+        const int stride=4, radius=480, trim=radius/stride;
+        int baseIndex=maxDelay-delay;
+        int lo=Math.Max(-radius,Math.Max(-delay,Math.Max(-peakLag,setupAnchorDelay-delay-960)));
+        int hi=Math.Min(radius,Math.Min(maxDelay-delay,Math.Min(maxDelay-peakLag,setupAnchorDelay-delay+960)));
+        if(lo>0||hi<0)return false;
+        for(int j=0;j<setupTemplate.Length;j++)setupTemplate[j]=Dot(searchReference,baseIndex+j*stride,weights,taps);
+        double sy=0,yy=0;int n=setupTemplate.Length-2*trim;
+        for(int j=trim;j<setupTemplate.Length-trim;j++){double y=searchMic[j*stride];sy+=y;yy+=y*y;}
+        yy-=sy*sy/n;if(yy<n*MicThreshold){pendingLag=-1;confirmations=0;return false;}
+        float Score(int delta,bool coarse){
+            double sx=0,xx=0,xy=0;
+            for(int j=trim;j<setupTemplate.Length-trim;j++){
+                double x=coarse?setupTemplate[j-delta/stride]:Dot(searchReference,baseIndex+j*stride-delta,weights,taps),y=searchMic[j*stride];
+                sx+=x;xx+=x*x;xy+=x*y;
+            }
+            xx-=sx*sx/n;xy-=sx*sy/n;
+            return xx>n*MicFloor?(float)Math.Max(0,Math.Min(1,xy/Math.Sqrt(xx*yy))):0;
+        }
+        float current=Score(0,true),best=current;int chosen=0;
+        for(int delta=-radius;delta<=radius;delta+=stride){if(delta<lo||delta>hi)continue;float score=Score(delta,true);if(score>best){best=score;chosen=delta;}}
+        if(chosen!=0&&best>.45f){int coarse=chosen;for(int delta=Math.Max(lo,coarse-3);delta<=Math.Min(hi,coarse+3);delta++){if(delta%stride==0)continue;float score=Score(delta,false);if(score>best){best=score;chosen=delta;}}}
+        LastCorrelation=best;
+        // Require a meaningful improvement twice in disjoint 100 ms windows.
+        // Never shift beyond 40 ms from the calibration; report poor paths instead.
+        float threshold=nearRun>0||hold>0?.75f:.60f,improvement=nearRun>0||hold>0?.20f:.12f;
+        if(best<threshold||best<current+improvement||Math.Abs(chosen)<2){pendingLag=-1;confirmations=0;return current>=.45f;}
+        int proposed=peakLag+chosen;
+        if(Math.Abs(proposed-setupAnchorPeak)>960){pendingLag=-1;confirmations=0;return false;}
+        if(pendingLag<0||Math.Abs(pendingLag-proposed)>8){pendingLag=proposed;confirmations=1;return true;}
+        if(++confirmations<2)return true;
+        delay+=chosen;peakLag=proposed;pendingLag=-1;confirmations=hold=nearRun=0;haveErle=false;nearVad.Reset();return true;
+    }
     static float Power(float[] a,int start,int length)
     {float sum=0;for(int i=start;i<start+length;i++)sum+=a[i]*a[i];return sum/length;}
     static float Clamp(float v,float lo,float hi)=>Math.Max(lo,Math.Min(hi,v));
@@ -229,15 +280,17 @@ public sealed class AcousticEchoCanceller
         if(calibration||verifiedProfile)CollectSearch(referenceHistory,microphone);else searchCount=0;
         LastVadConfidence=0;LastVadCandidate=false;
         LastCoherence=LastDirectCorrelation=0;LastPredictedPower=0;LastEchoDominant=LastNearEvidence=LastNearCandidate=false;LastSuppressionGain=1;
-        if(referencePresent&&micPower>MicThreshold){
+        if(!OfflineSetupFixed&&referencePresent&&micPower>MicThreshold){
             if(calibration&&!locked){
                 if(searchCount==SearchFrames&&frames%10==0){recheck=false;Estimate(referenceHistory,microphone,true);}
             }else if(verifiedProfile&&locked){
                 // Preserve the calibration delay through silence and speech onset.
                 // Local search is inexpensive; wider reacquisition is occasional.
-                if(searchCount==SearchFrames&&(recheck||frames%10==0)){
-                    bool needWide=!TrackLocalDelay();recheck=false;
-                    if(needWide&&frames%30==0)Estimate(referenceHistory,microphone,true);
+                // Do not move the echo path during confirmed/candidate near talk.
+                // The previous frame's classification is retained in nearRun/hold.
+                if(searchCount==SearchFrames&&(SetupProfileProtected?frames%10==0:nearRun==0&&hold==0&&(recheck||frames%10==0))){
+                    if(SetupProfileProtected){TrackSetupDelay();recheck=false;}
+                    else {bool needWide=!TrackLocalDelay();recheck=false;if(needWide&&frames%30==0)Estimate(referenceHistory,microphone,true);}
                 }
             }else if(recheck||(!locked?(frames==1||frames%5==0):frames%15==0)){
                 recheck=false;Estimate(referenceHistory,microphone);
@@ -299,6 +352,7 @@ public sealed class AcousticEchoCanceller
                 float mu=(doubleTalk||LastNearCandidate)&&HoldAdaptationOnDoubleTalk ? 0 : calibration ? .50f : trained ? (verifiedProfile&&!LastEchoDominant ? .10f : .35f) : direct>=.25f ? .45f : 0;
                 // Reuse the frozen probe when adaptation is held; no second FIR pass.
                 float linearPower=err;
+                if(OfflineSetupFrozen||(SetupProfileProtected&&verifiedProfile&&!calibration))mu=0;
                 if(mu>0){
                     float norm=0;for(int j=0;j<taps;j++){float v=referenceHistory[start+j];norm+=v*v;}
                     linearPower=0;
