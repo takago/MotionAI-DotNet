@@ -1,14 +1,15 @@
 {
-  "core_commit": "80f47c531bf47955de3239cfd6aea97605c64df9",
-  "core_source_sha256": "dd7c7123f20f3b2544692ccf5d03b956c73f5eb2e73f8b99802710b2be318382",
+  "core_commit": "2b6ec858ad3a7d9578ece290adde2f833bc8928d",
+  "core_source_sha256": "1a1323f0448bcd56281771394d4f50f6db9052f9b90721f99cb460d3605e33a9",
   "target": "netstandard2.1",
   "dlls": {
     "Microsoft.Bcl.AsyncInterfaces.dll": "6e94e2df42383aa440637d74cbe76dd607178f3663ffc1ea22a1a2e7d2171a75",
-    "MotionAI.DotNet.dll": "6752182b6a2b1d3ffc1005de6d1907819ba782ff38b1bf81ed733963a9ea9441",
+    "MotionAI.DotNet.dll": "46e629bbb08f8f273ca71bdf25529327c2d3554d6d38b5ac1eca80819fffed03",
     "System.IO.Pipelines.dll": "103598b3f0fc92a78ae6cf7a876ff9ce00b787222d2312f4c25ad1324796736c",
     "System.Runtime.CompilerServices.Unsafe.dll": "fd67abc4c4af10affbcd42fd68a2a7bc361b26714afe6965d4d0d139459d8297",
     "System.Text.Encodings.Web.dll": "91d9cafceded3c65d998819105a6b46ca6696ad665cfa54ce7db901950687568",
-    "System.Text.Json.dll": "0d3a72bdda8b205b8d304607f893f610ee38e283930a05139ed2c3d5a799407b"
+    "System.Text.Json.dll": "0d3a72bdda8b205b8d304607f893f610ee38e283930a05139ed2c3d5a799407b",
+    "VoiceEngine.Core.dll": "7bf7a9d1d46b1b90dbc61825d1af44a0737dfd22be9eea328d0d980a9f90866a"
   },
   "sources": {
     "MotionAI.DotNet.dll": "project",
@@ -16,7 +17,10 @@
     "System.IO.Pipelines.dll": "System.IO.Pipelines/10.0.16",
     "System.Runtime.CompilerServices.Unsafe.dll": "System.Runtime.CompilerServices.Unsafe/6.1.2",
     "System.Text.Encodings.Web.dll": "System.Text.Encodings.Web/10.0.16",
-    "System.Text.Json.dll": "System.Text.Json/10.0.16"
+    "System.Text.Json.dll": "System.Text.Json/10.0.16",
+    "VoiceEngine.Core.dll": "project"
   },
-  "status": "Development; Unity dependency/AOT audit required"
+  "status": "Development; Unity dependency/AOT audit required",
+  "voiceengine_commit": "084dc81d6877b784dd3a072b10eeb29af77bbadb",
+  "voiceengine_source_sha256": "716d357300699ee32ff45f2ced6c0ed290317c6faff32ec172b3428a38f73f74"
 }
