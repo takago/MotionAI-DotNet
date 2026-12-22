@@ -18,6 +18,7 @@ namespace MotionAI
         public bool reverseForward;
         public Func<Vector2,bool> BlockMouse;
         public Func<bool> BlockTouchSpeech;
+        public Func<bool> SuspendInteraction;
         public AvatarInteraction Interaction {get;}=new AvatarInteraction();
         readonly Dictionary<string,N.Vector3> points=new Dictionary<string,N.Vector3>();
         readonly List<Bone> fingerBones=new List<Bone>(5);
@@ -61,10 +62,10 @@ namespace MotionAI
         void LateUpdate()
         {
             if(rig==null||!rig.Calibrated||player==null||!player.isActiveAndEnabled)return;
-            rig.RestoreVisualLayer();Interaction.Enabled=interactionEnabled;Interaction.Debug=debugDisplay;Geometry();
+            rig.RestoreVisualLayer();Interaction.Enabled=interactionEnabled&&SuspendInteraction?.Invoke()!=true;Interaction.Debug=debugDisplay;Geometry();
             var cam=userCamera!=null?userCamera:Camera.main;
             Interaction.Speech.Tick(Time.deltaTime);
-            if(interactionEnabled){bool blocked=player.IsBusy||BlockTouchSpeech?.Invoke()==true;Mouse(cam,Time.deltaTime,blocked);Interaction.ObservePoint("left",Finger(XRNode.LeftHand,leftIndexTip),Time.deltaTime,blocked);Interaction.ObservePoint("right",Finger(XRNode.RightHand,rightIndexTip),Time.deltaTime,blocked);}
+            if(Interaction.Enabled){bool blocked=player.IsBusy||BlockTouchSpeech?.Invoke()==true;Mouse(cam,Time.deltaTime,blocked);Interaction.ObservePoint("left",Finger(XRNode.LeftHand,leftIndexTip),Time.deltaTime,blocked);Interaction.ObservePoint("right",Finger(XRNode.RightHand,rightIndexTip),Time.deltaTime,blocked);}
             Interaction.Step(Time.deltaTime,cam!=null?ToN(cam.transform.position):(N.Vector3?)null,player.IsBusy,points);
             foreach(var o in Interaction.Offsets){var q=o.WorldDelta;rig.ApplyVisualRotation(o.Bone,new Quaternion(q.X,q.Y,q.Z,q.W));}
             // Debug volumes follow the final visual bones, not the rest pose.
