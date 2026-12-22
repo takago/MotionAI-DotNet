@@ -38,9 +38,13 @@ voice-motion: sdk-check
 .PHONY: test-aec
 test-aec: sdk-check
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/AecSmoke
+.PHONY: test-interaction
+test-interaction: sdk-check
+	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/InteractionSmoke
 test: sdk-check
 	"$(DOTNET)" build MotionAI-DotNet.slnx -c "$(CONFIGURATION)"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/AecSmoke
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/InteractionSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/VoiceSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/UChatSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/PerformanceSmoke
@@ -81,6 +85,6 @@ doctor-android: doctor
 	"$$JAVA_HOME/bin/java" -version
 	@test -d "$$ANDROID_HOME"
 help:
-	@printf '%s\n' 'make setup | build | test | test-aec | unity | stereokit | sample | demo | run | xr | simple-motion | continuous-motion | voice-motion' 'make audit | pack | release (local packages only) | apk | llmchat-apk' 'make unity-audit UNITY_PROJECT=/path/to/project' 'make setup-android; make android-deps ACCEPT_ANDROID_LICENSES=yes (after license review)' 'make llmchat-stereokit | llmchat-xr | llmchat-unity | llmchat-install | llmchat-config | doctor | doctor-android | clean'
+	@printf '%s\n' 'make setup | build | test | test-aec | test-interaction | unity | stereokit | sample | demo | run | xr | simple-motion | continuous-motion | voice-motion' 'make audit | pack | release (local packages only) | apk | llmchat-apk' 'make unity-audit UNITY_PROJECT=/path/to/project' 'make setup-android; make android-deps ACCEPT_ANDROID_LICENSES=yes (after license review)' 'make llmchat-stereokit | llmchat-xr | llmchat-unity | llmchat-install | llmchat-config | doctor | doctor-android | clean'
 
 include mk/llmchat.mk

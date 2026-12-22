@@ -19,8 +19,8 @@ public static int Run(string vrmPath,string configPath,string microphone,bool xr
 try{
     var uiFont=new StereoKitUiFont();
     var model=new VrmAvatar(vrmPath);
-    var performanceView=new StereoKitPerformanceView(model,uiFont,vrmPath,settings.Llm.Enabled&&settings.Performance.Resolve().Expression!="off");
-    using var motion=new StereoKitAvatarMotion(model,settings.Motion);
+    var performanceView=new StereoKitPerformanceView(model,uiFont,vrmPath,true);
+    using var motion=new StereoKitAvatarMotion(model,settings.Motion){NaturalInteraction=true,SimulatorMouse=!xr};
     // Use the same frame timeline and world-space renderer as analyzed emotion text.
     var testFrame = PerformancePresentation.TestFrame;
     bool textTestActive = false;
@@ -57,9 +57,10 @@ try{
     void Slider(string name,ref float value,float min,float max,float step){UI.Label($"{name}: {value:F2}");UI.HSlider(name,ref value,min,max,step);}
     ApplyView();
     UChatEngine? chat=null;AvatarSession? avatar=null;StereoKitUChatAudio? audio=null;Task? connection=null;bool connectionStarted=false;
+    motion.Interaction.Speech.Request=line=>chat?.TrySpeakTouch(line)==true;
     UChatAudioMode? audioModeOverride=null;var configuredMode=settings.Chat.AudioMode;
     string text="",error="";var origin=new Vec3(0,(androidFloor?1.4f:0)-view.Height,-view.Distance);var panel=new global::StereoKit.Pose(new Vec3(.45f,androidFloor?1.52f:.12f,-.9f),Quat.Identity);
-    void Stop(){textTestActive=false;textTestStatus="";audio?.Dispose();audio=null;avatar?.Dispose();avatar=null;chat?.Dispose();chat=null;if(connection!=null)_=connection.ContinueWith(t=>{_=t.Exception;},TaskScheduler.Default);connection=null;connectionStarted=false;motion.Stop();}
+    void Stop(){motion.Interaction.Speech.Reset();textTestActive=false;textTestStatus="";audio?.Dispose();audio=null;avatar?.Dispose();avatar=null;chat?.Dispose();chat=null;if(connection!=null)_=connection.ContinueWith(t=>{_=t.Exception;},TaskScheduler.Default);connection=null;connectionStarted=false;motion.Stop();}
     void Start(){Stop();error="";if(canRecord?.Invoke()==false){error="Microphone permission required; restart after granting permission";return;}var sessionSettings=new AvatarSettings{Motion=settings.Motion,Llm=settings.Llm,Performance=settings.Performance,Chat=settings.Chat.WithAudioMode(audioModeOverride??configuredMode)};chat=new UChatEngine(sessionSettings.Chat);avatar=new AvatarSession(chat,motion,sessionSettings,performanceView.Expressions,performanceView.SupportsText);try{audio=new StereoKitUChatAudio(chat);audio.Start(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null);}catch(Exception e){Stop();error=e.GetType().Name;}}
     int seenPause=pauseRevision?.Invoke()??0;
     var clock=Stopwatch.StartNew();double last=clock.Elapsed.TotalSeconds;
@@ -71,9 +72,6 @@ try{
         double now=clock.Elapsed.TotalSeconds;float dt=(float)Math.Clamp(now-last,0,.1);last=now;
         try{audio?.Tick(origin+new Vec3(0,1.5f,0));if(chat!=null&&audio!=null&&!connectionStarted&&!chat.AudioProcessing.CalibrationActive){connectionStarted=true;connection=avatar!.ConnectAsync();}if(connection?.IsCompleted==true){connection.GetAwaiter().GetResult();connection=null;}if(chat?.Connected==true)avatar?.Tick();if(audio!=null&&connectionStarted&&connection==null&&chat?.Connected!=true){Stop();error="Disconnected; connect again";}}catch(Exception e){Stop();error=e.GetType().Name;}
         DrawGrid(origin);
-        motion.Tick(dt,origin,()=>performanceView.ApplyExpressions(avatar?.ExpressionWeights,chat?.Audio.Level??0));
-        performanceView.Draw(textTestActive ? testFrame : avatar?.EmotionText,origin,motion.Travel,textTestActive);
-        if(textTestActive)textTestStatus=performanceView.TextDrawStatus;
         UI.WindowBegin("LLMChat",ref panel,new Vec2(.4f,0));UI.Label(uiFont.Available?"音声対話 / Voice chat":"Voice chat (Japanese font unavailable)");UI.Label(chat?.AudioProcessing.CalibrationActive==true?"Audio calibration":chat?.Status??"Disconnected");UI.Label(avatar?.MotionStatus??motion.Status);
         if(chat==null){
             string modeLabel=audioModeOverride?.ToString()??("Settings: "+configuredMode);
@@ -87,6 +85,11 @@ try{
             Console.WriteLine("[MotionAI] emotion text test "+(textTestActive?"ON":"OFF"));
         }
         if(textTestStatus.Length>0)UI.Label(textTestStatus);
+        bool natural=motion.NaturalInteraction,debugInteraction=motion.Interaction.Debug;
+        if(UI.Toggle("Natural interaction",ref natural))motion.NaturalInteraction=natural;
+        bool touchSpeech=motion.Interaction.Speech.Enabled;if(UI.Toggle("Touch speech",ref touchSpeech))motion.Interaction.Speech.Enabled=touchSpeech;
+        if(UI.Toggle("Interaction debug",ref debugInteraction))motion.Interaction.Debug=debugInteraction;
+        if(debugInteraction)UI.Label($"Touch: {motion.Interaction.LastTouch} / {motion.Interaction.LastDirection} / visible={motion.Interaction.UserVisible}");
         if(UI.Button(showView?"Hide view settings":"View settings"))showView=!showView;
         if(error.Length>0)UI.Label(error);if(UI.Button("Quit"))SK.Quit();UI.WindowEnd();
         if(showView){
@@ -102,6 +105,10 @@ try{
             if(UI.Button("Reset view")){view=AvatarViewSettings.Defaults(true);ApplyView();viewStatus="Defaults (not saved)";}
             if(viewStatus.Length>0)UI.Label(viewStatus);UI.WindowEnd();
         }
+        motion.TouchSpeechBlocked=chat?.Connected!=true||chat.AudioProcessing.CalibrationActive||chat.Busy||chat.PlaybackActive;
+        motion.Tick(dt,origin,()=>performanceView.ApplyExpressions(motion.Interaction.MixExpressions(avatar?.ExpressionWeights),chat?.Audio.Level??0));
+        performanceView.Draw(textTestActive ? testFrame : avatar?.EmotionText ?? motion.Interaction.Speech.Text,origin,motion.Travel,textTestActive);
+        if(textTestActive)textTestStatus=performanceView.TextDrawStatus;
     });}finally{Stop();}
     return 0;
 }finally{SK.Shutdown();}

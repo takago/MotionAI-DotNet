@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.10 (development release)
+
+- Add renderer-independent avatar interaction (sphere/capsule, mouse ray, fingertip entry, local touch reaction, rear turn, gaze, sway and breathing).
+- Enable the visual layer in LLMChat for Unity and StereoKit; debug toggle and independent local facial reaction.
+- Preserve base motion and shared pose; AEC, VAD, calibration and audio settings unchanged.
+- FusionVRM-inspired contact speech (ten regions, click or 0.8-second dwell, three-second interval, shared contact latch, no cache). Use isolated Realtime response and the existing playback/lip-sync path; verify Gateway support and interruption on hardware.
+- Add InteractionSmoke. Maintainer reported working touch/idle sway and audible touch speech on the development build; renderer-specific coverage, Quest and IL2CPP remain unverified. Automatic audio calibration failure was reported and remains unresolved.
+
 ## v0.9.9 (development release)
 
 - Shared dependency-free Pure C# 24 kHz AEC with 10 ms NLMS, SIMD, delay tracking, double-talk handling and residual echo suppression for Unity and StereoKit.

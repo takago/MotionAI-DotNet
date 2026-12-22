@@ -111,6 +111,29 @@ public sealed class StereoKitAvatarMotion : ISpeechAvatarMotion,IDisposable
             // endpoint. A short generation gap is preferable to jumping to frame zero.
         }catch(Exception e){if(g.Progressive.Started)player.Pause();job=null;FinishAbandoned(g,e);}
     }
+    public AvatarInteraction Interaction {get;}=new AvatarInteraction();
+    public bool NaturalInteraction {get;set;} // opt-in for existing callers; LLMChat enables by default
+    public bool SimulatorMouse {get;set;}
+    public bool TouchSpeechBlocked {get;set;}
+    static readonly Handed[] Hands={Handed.Left,Handed.Right};
+    static readonly IReadOnlyDictionary<string,System.Numerics.Vector3> EmptyPoints=new Dictionary<string,System.Numerics.Vector3>();
+    static System.Numerics.Vector3 ToN(Vec3 v)=>new(v.x,v.y,v.z);
+    static Vec3 ToSk(System.Numerics.Vector3 v)=>new(v.X,v.Y,v.Z);
+    void Interact(float dt,Vec3 origin)
+    {
+        var points=avatar.UpdateInteractionGeometry(Interaction,origin,player.Travel);
+        Interaction.Enabled=NaturalInteraction;
+        Interaction.Speech.Tick(dt);
+        if(NaturalInteraction){
+            bool blocked=TouchSpeechBlocked||IsBusy||localMotionReserved;
+            if(SimulatorMouse){bool valid=Input.Mouse.available&&!UI.IsInteracting(Handed.Right)&&!UI.IsInteracting(Handed.Left);var ray=valid?Input.Mouse.Ray:default;
+                Interaction.ObserveRay("mouse",valid?ToN(ray.position):(System.Numerics.Vector3?)null,ToN(ray.direction),dt,valid&&Input.Key(Key.MouseLeft).IsJustActive(),blocked);}
+            else foreach(var side in Hands){var hand=Input.Hand(side);Interaction.ObservePoint(side.ToString(),hand.IsTracked&&!UI.IsInteracting(side)?ToN(hand[FingerId.Index,JointId.Tip].position):(System.Numerics.Vector3?)null,dt,blocked);}
+        }
+        Interaction.Step(dt,ToN(Input.Head.position),IsBusy||localMotionReserved,points);
+        avatar.ApplyInteraction(Interaction,origin,player.Travel);
+        if(Interaction.Debug){avatar.UpdateInteractionGeometry(Interaction,origin,player.Travel);foreach(var l in Interaction.DebugLines())Lines.Add(ToSk(l.A),ToSk(l.B),new Color32(40,255,140,255),.002f);}
+    }
     public void Tick(float dt,Vec3 origin)=>Tick(dt,origin,null);
     public void Tick(float dt,Vec3 origin,Action? beforeDraw)
     {
@@ -118,9 +141,11 @@ public sealed class StereoKitAvatarMotion : ISpeechAvatarMotion,IDisposable
         if(pose.Active is { } active&&(!ReferenceEquals(player.Clip,active.Clip)||!player.Playing)){if(ReferenceEquals(player.Clip,active.Clip)&&player.CompletedNaturally)pose.ConfirmFinished(active);else pose.StopActive(active);}
         var next=pose.Poll(localMotionReserved||job!=null||player.Playing);if(pose.TakePlaybackInterrupted())player.Pause();
         if(next!=null){player.Loop=false;player.Play(next.Clip);if(!pose.ConfirmStarted(next))player.Pause();}
-        player.Update(dt);avatar.Apply(player.Current);beforeDraw?.Invoke();avatar.Draw(origin,player.Travel);
+        player.Update(dt);avatar.Apply(player.Current);
         if(pose.Active is { } completed&&ReferenceEquals(player.Clip,completed.Clip)&&player.CompletedNaturally)pose.ConfirmFinished(completed);
         pose.Publish((seq,t)=>avatar.CaptureFrame(seq,t,player.Travel),localMotionReserved||job!=null||player.Playing);
+        if(NaturalInteraction||Interaction.Debug)Interact(dt,origin);else{Interaction.Enabled=false;Interaction.Step(dt,null,IsBusy,EmptyPoints);}
+        beforeDraw?.Invoke();avatar.Draw(origin,player.Travel);
     }
     public void Dispose(){Abandon();pose.Dispose();client.Dispose();}
 }

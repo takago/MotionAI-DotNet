@@ -1,6 +1,6 @@
 # MotionAI SDK for Unity
 
-Install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.9` in Unity 6 Package Manager and install UniVRM 1.0 / UniGLTF. All examples and tools are installed automatically.
+Install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.10` in Unity 6 Package Manager and install UniVRM 1.0 / UniGLTF. All examples and tools are installed automatically.
 
 Open **Window > MotionAI > Settings** and choose or create a private `settings.json` outside the Unity project. The Motion Engine tab edits `motion`; Realtime Chat edits `chat`; Avatar Performance configures one analysis LLM and independent gesture, expression and emotion text frequencies. API keys are masked, saved only in the private file, not in Assets or EditorPrefs. The Realtime profile specifies LLM/STT/TTS on the Gateway. Motion Engine offers a `/v1/models` test; Chat validation is local only.
 

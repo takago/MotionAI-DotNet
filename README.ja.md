@@ -4,7 +4,7 @@
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用し，自然に動く3Dキャラクターを実現するためのオープンソース.NET SDKです．UnityとStereoKitで共通Coreを利用します．
 
-**v0.9.9 — 開発版リリース（behavior-v2専用）．実験的なPure C# AEC・簡易VADを搭載．QuestとIL2CPPは未検証です．**
+**v0.9.10 — 開発版リリース（behavior-v2専用）．自然なタッチ反応・Realtime接触発声・視線追従・待機動作を追加．AEC・VADはv0.9.9から変更なし．自動音声キャリブレーションの失敗が報告されており未解決です．QuestとIL2CPPは未検証です．**
 
 ## 特徴
 
@@ -15,7 +15,9 @@
 
 ## 利用方法
 
-**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.9` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
+[自然なインタラクションの設計・試験手順](docs/INTERACTION.ja.md)
+
+**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.10` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
 
 **StereoKit：** ソースディレクトリで以下を実行します．
 

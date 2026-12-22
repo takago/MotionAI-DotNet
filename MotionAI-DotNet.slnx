@@ -16,4 +16,5 @@
   <Project Path="tests/UChatSmoke/UChatSmoke.csproj" />
   <Project Path="tests/PerformanceSmoke/PerformanceSmoke.csproj" />
   <Project Path="tests/AecSmoke/AecSmoke.csproj" />
+  <Project Path="tests/InteractionSmoke/InteractionSmoke.csproj" />
 </Solution>

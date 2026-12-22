@@ -160,6 +160,32 @@ try {
 } finally { Directory.Delete(viewDir,true); }
 Console.WriteLine("AvatarViewSettings PASS");
 
+// Touch speech uses an isolated response, with no tool or chat-history injection.
+var touchSocket=new FakeSocket();
+using(var touchChat=new UChatEngine(s,(_,_,_,_)=>Task.FromResult<WebSocket>(touchSocket))){
+    var opening=touchChat.ConnectAsync();await touchSocket.Expect("session.update");touchSocket.Push("{\"type\":\"session.updated\"}");await opening.WaitAsync(TimeSpan.FromSeconds(5));
+    var before=touchChat.ResponseSnapshot;
+    Need(touchChat.TrySpeakTouch("えへへ"),"touch response accepted");
+    var evt=await touchSocket.ReadEvent("response.create");var req=evt.GetProperty("response");
+    Need(req.GetProperty("conversation").GetString()=="none"&&req.GetProperty("tool_choice").GetString()=="none"&&req.GetProperty("tools").GetArrayLength()==0&&req.GetProperty("input").GetArrayLength()==0,"isolated request");
+    Need(req.GetProperty("instructions").GetString()!.Contains("えへへ")&&req.GetProperty("output_modalities")[0].GetString()=="audio","voice request");
+    Need(!touchChat.TrySpeakTouch("わっ")&&!touchChat.SendText("busy"),"busy admission");
+    touchSocket.Push("""{"type":"response.created","response":{"id":"reaction"}}""");
+    touchSocket.Push("""{"type":"response.output_audio.delta","response_id":"reaction","delta":"AAAAQA=="}""");
+    touchSocket.Push("""{"type":"response.output_audio_transcript.delta","response_id":"reaction","delta":"えへへ"}""");
+    touchSocket.Push("""{"type":"response.done","response":{"id":"reaction","status":"completed","output":[]}}""");
+    Need(SpinWait.SpinUntil(()=>!touchChat.Busy&&touchChat.Audio.Count==2,TimeSpan.FromSeconds(5)),"touch audio / completion");
+    Need(touchChat.ResponseSnapshot==before&&touchChat.AssistantText==""&&touchChat.UserText=="","touch contaminated conversation or analyzer");
+    Need(!touchChat.TrySpeakTouch("わっ"),"playback guard");touchChat.Audio.Clear();
+    Need(touchChat.TrySpeakTouch("ん？"),"second touch accepted");evt=await touchSocket.ReadEvent("response.create");
+    touchSocket.Push(JsonSerializer.Serialize(new {type="error",error=new {event_id=evt.GetProperty("event_id").GetString(),message="unsupported"}}));
+    Need(SpinWait.SpinUntil(()=>!touchChat.Busy,TimeSpan.FromSeconds(5))&&touchChat.Connected,"touch rejection must not disconnect");
+    Need(touchChat.SendText("normal"),"normal conversation after rejected touch");
+    await touchSocket.Expect("input_audio_buffer.clear");await touchSocket.Expect("conversation.item.create");await touchSocket.Expect("response.create");
+    touchChat.Dispose();await touchChat.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+}
+Console.WriteLine("UChat isolated touch speech PASS");
+
 sealed class FakeSocket:WebSocket
 {
     readonly Channel<byte[]> rx=Channel.CreateUnbounded<byte[]>(),tx=Channel.CreateUnbounded<byte[]>();WebSocketState state=WebSocketState.Open;

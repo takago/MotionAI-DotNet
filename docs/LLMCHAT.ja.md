@@ -2,7 +2,7 @@
 
 [English](LLMCHAT.md) ｜ [Quest単体版の詳細手順](LLMCHAT-QUEST.ja.md)
 
-VoiceAvatarはMotionAI-DotNetのuChatEngineとモーション機能を組み合わせたサンプルです．Realtime GatewayとVRM-Motion-Engineの2つのサービスを使います．既存のフルデモとは別です．以下はv0.9.9開発版の手順です．
+VoiceAvatarはMotionAI-DotNetのuChatEngineとモーション機能を組み合わせたサンプルです．Realtime GatewayとVRM-Motion-Engineの2つのサービスを使います．既存のフルデモとは別です．以下はv0.9.10開発版の手順です．
 
 PC版の標準設定は `settings.json` です．motion/chat構造を使用します．`make llmchat-stereokit SETTINGS_CONFIG=/path/to/settings.json` で別ファイルを指定します．
 

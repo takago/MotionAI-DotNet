@@ -4,7 +4,7 @@
 
 Open-source .NET SDK for naturally moving 3D avatars using [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). A shared Core supports Unity and StereoKit.
 
-**v0.9.9 — development release; behavior-v2 only.** Experimental managed AEC and near-end VAD; Quest and IL2CPP remain unverified.
+**v0.9.10 — development release; behavior-v2 only.** Local touch reactions and Realtime touch speech, gaze and idle animation; AEC/VAD unchanged from v0.9.9. Automatic audio calibration failure has been reported; Quest and IL2CPP remain unverified.
 
 ## Features
 
@@ -15,7 +15,9 @@ Open-source .NET SDK for naturally moving 3D avatars using [VRM-Motion-Engine](h
 
 ## Quick start
 
-**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.9` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
+[Interaction design and verification (Japanese)](docs/INTERACTION.ja.md)
+
+**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.10` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
 
 **StereoKit:** from this source tree:
 
