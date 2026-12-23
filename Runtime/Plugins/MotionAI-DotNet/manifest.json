@@ -1,0 +1,26 @@
+{
+  "core_commit": "cd541d572f652954824e702e245a7527c391fb78",
+  "core_source_sha256": "1a1323f0448bcd56281771394d4f50f6db9052f9b90721f99cb460d3605e33a9",
+  "target": "netstandard2.1",
+  "dlls": {
+    "MotionAI.DotNet.dll": "e3a66f3cd63e52603359286470e35bb6daf90685ef7bf07483caab2adf25e240"
+  },
+  "sources": {
+    "MotionAI.DotNet.dll": "project"
+  },
+  "status": "Development; Unity dependency/AOT audit required",
+  "voiceengine_commit": "62cecaac53855f5de50800a2e919454e62b0c7d9",
+  "external_upm": {
+    "name": "jp.takago.voiceengine",
+    "version": "0.2.3",
+    "runtime": {
+      "VoiceEngine.Core.dll": "project",
+      "Microsoft.Bcl.AsyncInterfaces.dll": "Microsoft.Bcl.AsyncInterfaces/10.0.16",
+      "System.IO.Pipelines.dll": "System.IO.Pipelines/10.0.16",
+      "System.Runtime.CompilerServices.Unsafe.dll": "System.Runtime.CompilerServices.Unsafe/6.1.2",
+      "System.Text.Encodings.Web.dll": "System.Text.Encodings.Web/10.0.16",
+      "System.Text.Json.dll": "System.Text.Json/10.0.16"
+    }
+  },
+  "voiceengine_source_sha256": "e9438c18f9c01317eb2df09330b65ac5eb9eea2a15b9435659b288151feab57b"
+}

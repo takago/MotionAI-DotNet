@@ -1,0 +1,15 @@
+{
+  "name": "MotionAI.Examples.Runtime",
+  "references": [
+    "MotionAI.Runtime",
+    "VoiceEngine.Runtime"
+  ],
+  "autoReferenced": true,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "MotionAI.DotNet.dll",
+    "VoiceEngine.Core.dll",
+    "System.Text.Json.dll",
+    "Newtonsoft.Json.dll"
+  ]
+}

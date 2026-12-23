@@ -1,0 +1,3 @@
+<linker>
+  <assembly fullname="MotionAI.DotNet" preserve="all" />
+</linker>
