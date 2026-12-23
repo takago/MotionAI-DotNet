@@ -19,6 +19,9 @@ if a.action in ('prepare','build','run'):
         if old.exists():old.unlink()
     dest=assets/'Editor';dest.mkdir(exist_ok=True);shutil.copy2(ROOT/'tools/Unity/LLMChatStudio/cli/Editor/VoiceAvatarBuilder.cs',dest/'VoiceAvatarBuilder.cs')
     manifest=project/'Packages'/'manifest.json'; data=json.loads(manifest.read_text());deps=data.setdefault('dependencies',{})
+    voice_package=ROOT/'external/VoiceEngine-DotNet/dist/Unity'
+    if not (voice_package/'package.json').is_file():sys.exit('Run make unity first to generate both packages.')
+    deps['jp.takago.voiceengine']='file:'+str(voice_package.resolve())
     deps['jp.takago.motionai']='file:'+str(package.resolve());deps['com.vrmc.gltf']='https://github.com/vrm-c/UniVRM.git?path=/Packages/UniGLTF#'+a.univrm;deps['com.vrmc.vrm']='https://github.com/vrm-c/UniVRM.git?path=/Packages/VRM10#'+a.univrm
     # Test Framework is a Unity core package. Prefer the installed editor version.
     if 'com.unity.test-framework' not in deps:

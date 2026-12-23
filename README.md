@@ -2,7 +2,9 @@
 
 For source builds use `git clone --recurse-submodules https://github.com/takago/MotionAI-DotNet.git` or `git submodule update --init --recursive`. GitHub source ZIPs omit submodule contents. Local NuGet consumers also need the [VoiceEngine](https://github.com/takago/VoiceEngine-DotNet) release packages.
 
-> **v0.9.13 development prerelease:** VoiceEngine-DotNet v0.1.0 is a pinned Git submodule. The MotionAI UPM embeds VoiceEngine; do not install both UPM packages. Double talk and full-duplex interruption remain experimental. Quest and standalone VoiceEngine UPM are unverified.
+> **v0.9.14 development:** install the independent VoiceEngine v0.2.3 UPM first. Source builds use the same pinned submodule. Full duplex/double talk remain experimental; the new Unity, StereoKit and Quest integration requires runtime verification.
+
+During development run `make unity` and install `external/VoiceEngine-DotNet/dist/Unity/package.json` first, followed by `dist/Unity/package.json`. After both releases, install `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.2.3` and then the MotionAI Git tag. For local NuGet files run `make voiceengine-pack pack`.
 
 To use audio setup, copy `audio-setup-tts.example.json` to `audio-setup-tts.json` next to your active `settings.json`. Configure an OpenAI-compatible `/v1/audio/speech` endpoint supporting PCM16 WAV, model, voice and API key. Select your microphone and explicitly start audio setup before connecting. Microphone recordings are not uploaded during setup. Keep the TTS configuration private. Quest TTS configuration transfer is not implemented.
 
@@ -10,7 +12,7 @@ To use audio setup, copy `audio-setup-tts.example.json` to `audio-setup-tts.json
 
 Open-source .NET SDK for naturally moving 3D avatars using [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). A shared Core supports Unity and StereoKit.
 
-**v0.9.13 — VoiceEngine separation.** Desktop Unity and StereoKit voice conversation were confirmed by the maintainer; Quest, IL2CPP and long-session stability remain unverified.
+**v0.9.14 development — independent VoiceEngine UPM.** Runtime verification required.
 
 ## Features
 
@@ -23,7 +25,7 @@ Open-source .NET SDK for naturally moving 3D avatars using [VRM-Motion-Engine](h
 
 [Interaction design and verification (Japanese)](docs/INTERACTION.ja.md)
 
-**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.13` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
+**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.14` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
 
 **StereoKit:** from this source tree:
 

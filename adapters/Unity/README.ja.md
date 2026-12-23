@@ -1,8 +1,10 @@
 # MotionAI SDK for Unity
 
-> **v0.9.13 プレリリース**：VoiceEngine-DotNet v0.1.0をGitサブモジュールとして参照します．MotionAI UPMにはVoiceEngineを同梱するため，単体UPMと併用しないでください．ダブルトークと全二重割り込みは試験的です．Questと単体UPMは未検証です．
+> **v0.9.14 開発版**：VoiceEngine v0.2.3を独立UPMとして先に導入してください．ソースビルドは同じ版のサブモジュールを参照します．全二重・ダブルトークは試験的です．Unity・StereoKit・Questの新構成は要検証です．
 
-Unity 6のPackage Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.13` を追加し，UniVRM 1.0 / UniGLTFを導入します．全サンプルとツールは標準収録され，Importは不要です．
+開発中は `make unity` で生成した `external/VoiceEngine-DotNet/dist/Unity/package.json` を先に追加し，次に `dist/Unity/package.json` を追加してください．公開後はVoiceEngine `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.2.3` とMotionAIのGitタグを利用できます．ローカルNuGetが必要なら `make voiceengine-pack pack` を実行します．
+
+Unity 6のPackage Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.14` を追加し，UniVRM 1.0 / UniGLTFを導入します．全サンプルとツールは標準収録され，Importは不要です．
 
 **Window > MotionAI > Settings**でUnityプロジェクト外の非公開`settings.json`を選択または作成します．Motion Engine，Realtime Chat，Avatar Performanceの3タブで設定します．演技制御は共通の解析LLMと3機能の頻度を設定します．APIキーはマスク表示し，非公開ファイルだけに保存します．LLM・STT・TTSはGatewayのRealtimeプロファイルに任せます．Motion Engineは`/v1/models`による接続テスト，Realtime Chatは通信なしの設定確認ができます．
 

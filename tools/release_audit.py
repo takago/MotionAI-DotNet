@@ -47,7 +47,13 @@ need(package['name']=='jp.takago.motionai' and package['version']==version,'UPM 
 android=ET.parse(root/'demos/StereoKit/MotionTester.Android/MotionTester.Android.csproj')
 need(android.findtext('.//ApplicationDisplayVersion')==version,'Android display version mismatch')
 need((android.findtext('.//ApplicationVersion') or '').isdigit() and int(android.findtext('.//ApplicationVersion'))>0,'Invalid Android versionCode')
-need(set(package['dependencies'])=={'com.unity.nuget.newtonsoft-json','com.unity.ugui'},'Unexpected Unity package dependencies')
+need(set(package['dependencies'])=={'com.unity.nuget.newtonsoft-json','com.unity.ugui','jp.takago.voiceengine'},'Unexpected Unity package dependencies')
+need(package['dependencies']['jp.takago.voiceengine']=='0.2.3','Wrong VoiceEngine UPM version')
+need(subprocess.check_output(['git','-C',str(voice),'rev-parse','HEAD'],text=True).strip()=='62cecaac53855f5de50800a2e919454e62b0c7d9','Wrong VoiceEngine source commit')
+need(not (root/'adapters/Unity/Runtime/UChat').exists(),'Duplicated Unity audio adapter')
+for folder in ('adapters/Unity','demos/Unity','samples/Unity','tools/Unity'):
+    for asm in files(folder,'*.asmdef'):
+        need('VoiceEngine.Runtime' in json.loads(asm.read_text())['references'],'Missing external VoiceEngine assembly reference: '+str(asm))
 need(not package.get('samples'),'Built-in examples must not require Samples import')
 guids={}
 for d in ('adapters/Unity','samples/Unity','demos/Unity','tools/Unity','external/VoiceEngine-DotNet/adapters/Unity'):

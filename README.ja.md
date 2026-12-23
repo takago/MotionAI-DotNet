@@ -2,7 +2,9 @@
 
 ソースからビルドする場合は `git clone --recurse-submodules https://github.com/takago/MotionAI-DotNet.git` または `git submodule update --init --recursive` を実行してください．GitHubの自動生成ソースZIPにはサブモジュールの中身は含まれません．NuGetをローカルで利用する場合は[VoiceEngine](https://github.com/takago/VoiceEngine-DotNet)の配布物も必要です．
 
-> **v0.9.13 プレリリース**：VoiceEngine-DotNet v0.1.0をGitサブモジュールとして参照します．MotionAI UPMにはVoiceEngineを同梱するため，単体UPMと併用しないでください．ダブルトークと全二重割り込みは試験的です．Questと単体UPMは未検証です．
+> **v0.9.14 開発版**：VoiceEngine v0.2.3を独立UPMとして先に導入してください．ソースビルドは同じ版のサブモジュールを参照します．全二重・ダブルトークは試験的です．Unity・StereoKit・Questの新構成は要検証です．
+
+開発中は `make unity` で生成した `external/VoiceEngine-DotNet/dist/Unity/package.json` を先に追加し，次に `dist/Unity/package.json` を追加してください．公開後はVoiceEngine `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.2.3` とMotionAIのGitタグを利用できます．ローカルNuGetが必要なら `make voiceengine-pack pack` を実行します．
 
 音声自動調整を使用するには，`audio-setup-tts.example.json` を `audio-setup-tts.json` にコピーし，利用する `settings.json` と同じディレクトリに置いて URL・モデル・音声・API キーを設定してください．TTS は PCM16 WAV 対応の OpenAI 互換 `/v1/audio/speech` が必要です．接続前にマイクを選択して「音声自動調整」を押してください．録音したマイク音声は調整中に外部へ送信しません．調整用の秘密設定は公開しないでください．Quest への調整用 TTS 設定の転送は未対応です．
 
@@ -10,7 +12,7 @@
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用し，自然に動く3Dキャラクターを実現するためのオープンソース.NET SDKです．UnityとStereoKitで共通Coreを利用します．
 
-**v0.9.13 — VoiceEngine分離版．** Unity・StereoKitのデスクトップ音声対話を開発者が確認しました．Quest・IL2CPP・長時間安定性は未検証です．
+**v0.9.14 開発版 — VoiceEngine UPM独立化．** 実機検証が必要です．
 
 ## 特徴
 
@@ -23,7 +25,7 @@
 
 [自然なインタラクションの設計・試験手順](docs/INTERACTION.ja.md)
 
-**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.13` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
+**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.14` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
 
 **StereoKit：** ソースディレクトリで以下を実行します．
 

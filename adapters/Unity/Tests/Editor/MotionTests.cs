@@ -79,8 +79,8 @@ namespace MotionAI.Tests
         // The buffer is internal to the transport; exercise it without Unity microphone hardware.
         [Test] public async System.Threading.Tasks.Task VoiceFrameBufferPreservesOrderAndBoundsBackpressure()
         {
-            var type=typeof(VoiceInput).Assembly.GetType("MotionAI.VoiceFrameBuffer",true);
-            const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+            var type=typeof(VoiceFrameBuffer);
+            const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Public;
             var enqueue=type.GetMethod("Enqueue",flags);var take=type.GetMethod("TakeAsync",flags);var count=type.GetProperty("Count",flags);
             using(var queue=(IDisposable)Activator.CreateInstance(type,true)){
                 for(int i=0;i<128;i++){var frame=new byte[1024];frame[0]=(byte)i;enqueue.Invoke(queue,new object[]{frame});}
@@ -97,7 +97,7 @@ namespace MotionAI.Tests
         }
         [TestCase(16000)][TestCase(44100)][TestCase(48000)] public void VoicePcmResamplesAcrossBlocks(int rate){var encoder=new VoicePcmEncoder(rate,2);var frames=new List<byte[]>();var samples=new float[rate*2];for(int i=0;i<samples.Length;i++)samples[i]=.5f;int cut=222;var a=new float[cut];var b=new float[samples.Length-cut];Array.Copy(samples,a,cut);Array.Copy(samples,cut,b,0,b.Length);encoder.Feed(a,frames.Add);encoder.Feed(b,frames.Add);Assert.AreEqual(31,frames.Count);foreach(var f in frames){Assert.AreEqual(1024,f.Length);Assert.AreEqual(0,f[0]);Assert.AreEqual(64,f[1]);}}
         static int MicHelper(string name,params object[] args)
-        {var t=typeof(VoiceInput).Assembly.GetType("MotionAI.MicrophoneCapture",true);return (int)t.GetMethod(name,System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,args);}
+        {var t=typeof(MicrophoneCapture);return (int)t.GetMethod(name,System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,args);}
         [Test] public void MicrophoneAutoUsesUnityAudioRate(){Assert.AreEqual(44100,MicHelper("SelectRate",0,44100,0,0));Assert.AreEqual(48000,MicHelper("SelectRate",0,0,0,0));Assert.AreEqual(16000,MicHelper("SelectRate",16000,48000,0,0));Assert.AreEqual(44100,MicHelper("SelectRate",48000,48000,16000,44100));}
         [Test] public void MicrophoneReadHeadKeepsSafetyDistance(){Assert.AreEqual(0,MicHelper("AvailableSamples",0,40,1000,40));Assert.AreEqual(60,MicHelper("AvailableSamples",0,100,1000,40));Assert.AreEqual(60,MicHelper("AvailableSamples",950,50,1000,40));}
         [Test] public void StudioConnectionDoesNotMutateStandaloneFields(){var go=new GameObject("connection test");try{var p=go.AddComponent<MotionPlayer>();p.useStandaloneConnectionOverride=true;p.baseUrl="http://127.0.0.1:28003";p.SetStudioConnection("https://example.org:38003","test",false,false);Assert.AreEqual("https://example.org:38003",p.CreateClient().BaseUrl);Assert.IsFalse(p.CreateClient().VerifyTlsCertificate);Assert.AreEqual("http://127.0.0.1:28003",p.baseUrl);Assert.IsTrue(p.verifyTlsCertificate);p.ClearStudioConnection();Assert.AreEqual("http://127.0.0.1:28003",p.CreateClient().BaseUrl);}finally{UnityEngine.Object.DestroyImmediate(go);}}

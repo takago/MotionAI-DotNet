@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.14 (development)
+
+- Depend on VoiceEngine v0.2.3 as an independent Unity UPM; remove the embedded audio adapter and shared runtime DLLs from the MotionAI UPM.
+- Pin the source build submodule and StereoKit project references to the matching VoiceEngine release.
+- Update generated Unity projects and packaging audits. Runtime verification pending.
+
 ## v0.9.13 (development prerelease)
 
 - Extract the managed audio/Realtime engine to VoiceEngine-DotNet 0.1.0 (Git submodule). No DSP or audio default changes intended. Phase 2 automated verification and Linux Unity/StereoKit runtime checks passed; standalone VoiceEngine UPM and Quest remain unverified.

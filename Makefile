@@ -63,18 +63,23 @@ test: sdk-check voiceengine-check
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.Smoke -- "$$VRM" "$$VRMA"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.ApiSmoke -- "$$VRMA"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.PoseSmoke -- "$$VRMA"
-unity: sdk-check voiceengine-check
+.PHONY: voiceengine-unity
+voiceengine-unity: sdk-check voiceengine-check
+	$(MAKE) -C external/VoiceEngine-DotNet unity
+unity: sdk-check voiceengine-check voiceengine-unity
 	python3 tools/unity_package.py build
 unity-audit:
 	UNITY_PROJECT="$(UNITY_PROJECT)" python3 tools/unity_package.py audit
-pack: sdk-check voiceengine-check
+.PHONY: voiceengine-pack
+voiceengine-pack: sdk-check voiceengine-check
 	"$(DOTNET)" pack "external/VoiceEngine-DotNet/src/VoiceEngine.Core/VoiceEngine.Core.csproj" -c Release -o dist/nuget
 	"$(DOTNET)" pack "external/VoiceEngine-DotNet/adapters/StereoKit/VoiceEngine.StereoKit.csproj" -c Release -o dist/nuget
+pack: sdk-check voiceengine-check
 	"$(DOTNET)" pack "$(CORE)" -c Release -o dist/nuget
 	"$(DOTNET)" pack "$(STEREO)" -c Release -o dist/nuget
 audit:
 	python3 tools/release_audit.py
-release: audit pack
+release: audit pack voiceengine-unity
 	python3 tools/unity_package.py pack
 clean: sdk-check
 	"$(DOTNET)" clean MotionAI-DotNet.slnx -c "$(CONFIGURATION)"

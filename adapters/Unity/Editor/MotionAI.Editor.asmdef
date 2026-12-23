@@ -2,7 +2,8 @@
   "name": "MotionAI.Editor",
   "rootNamespace": "MotionAI.Editor",
   "references": [
-    "MotionAI.Runtime"
+    "MotionAI.Runtime",
+    "VoiceEngine.Runtime"
   ],
   "includePlatforms": [
     "Editor"
