@@ -41,7 +41,8 @@ void SaveSettings(EngineConnectionSettings value)
 }
 if(engine.SkipTlsVerification)
     Console.Error.WriteLine("WARNING: Engine TLS certificate verification disabled. Development use only.");
-var settings=new SKSettings { appName="MotionAI Motion Tester",mode=args.Contains("--xr")?AppMode.XR:AppMode.Simulator };
+var settings=new SKSettings { appName="MotionAI Motion Tester",mode=args.Contains("--xr")?AppMode.XR:AppMode.Simulator,
+    depthMode=AndroidXrRenderDefaults.Depth(OperatingSystem.IsAndroid()) };
 if(!SK.Initialize(settings)){Console.Error.WriteLine("StereoKit initialization failed");Environment.ExitCode=1;return;}
 CancellationTokenSource? cancellation=null;
 Task<JobResult>? job=null;
@@ -49,6 +50,7 @@ DemoMicrophone? microphone=null;
 RecoveringSession? session=null; LiveCapture? capture=null;
 try
 {
+    AndroidXrRenderDefaults.ApplyClip(OperatingSystem.IsAndroid());
     var uiFont=new StereoKitUiFont();
     var avatar=new VrmAvatar(avatarPath);
     if(Option("--yaw") is string yawArg)avatar.YawDegrees=float.Parse(yawArg,System.Globalization.CultureInfo.InvariantCulture);

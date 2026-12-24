@@ -3,7 +3,7 @@
     <TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>
     <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion><RuntimeIdentifier>android-arm64</RuntimeIdentifier>
     <ApplicationId>jp.takagolab.motionstudio</ApplicationId><ApplicationTitle>MotionAI Motion Tester</ApplicationTitle>
-    <ApplicationVersion>35</ApplicationVersion><ApplicationDisplayVersion>0.9.15</ApplicationDisplayVersion>
+    <ApplicationVersion>36</ApplicationVersion><ApplicationDisplayVersion>0.9.16</ApplicationDisplayVersion>
     <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
     <AndroidPackageFormats>apk</AndroidPackageFormats><PublishTrimmed>false</PublishTrimmed><RunAOTCompilation>false</RunAOTCompilation>
     <SKOpenXRLoader>Standard</SKOpenXRLoader>

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.16 (development release)
+
+- Share Android XR D16 depth and 0.2–20 m clipping defaults between StereoKit LLMChat and Motion Tester; desktop settings remain unchanged.
+- Maintainer observed improved VRM rendering in both Quest 2 apps on development builds. Z-fighting is suspected; individual parameter contributions were not isolated.
+- Build and verify both ARM64 Android APKs with Milo; retain StereoKit 0.3.11 and VoiceEngine 0.2.3. Voice, hand tracking, complete motion/API verification and Unity IL2CPP remain unverified.
+
 ## v0.9.15 (development release)
 
 - Package the standard OpenXR loader for both Android apps and disable .NET Android marshal methods to work around an observed JNI startup failure in LLMChat.

@@ -1,6 +1,6 @@
 {
   "name": "jp.takago.motionai",
-  "version": "0.9.15",
+  "version": "0.9.16",
   "displayName": "MotionAI SDK for Unity",
   "description": "MotionAI SDK with built-in motion and realtime chat examples, testing and authoring tools.",
   "unity": "6000.0",
