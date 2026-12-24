@@ -2,7 +2,7 @@
 
 ソースからビルドする場合は `git clone --recurse-submodules https://github.com/takago/MotionAI-DotNet.git` または `git submodule update --init --recursive` を実行してください．GitHubの自動生成ソースZIPにはサブモジュールの中身は含まれません．NuGetをローカルで利用する場合は[VoiceEngine](https://github.com/takago/VoiceEngine-DotNet)の配布物も必要です．
 
-> **v0.9.14 開発版**：VoiceEngine v0.2.3を独立UPMとして先に導入してください．ソースビルドは同じ版のサブモジュールを参照します．全二重・ダブルトークは試験的です．Unity・StereoKit・Questの新構成は要検証です．
+> **v0.9.15 開発版**：VoiceEngine v0.2.3を独立UPMとして先に導入してください．ソースビルドは同じ版のサブモジュールを参照します．全二重・ダブルトークは試験的です．Quest 2でVRM表示を確認しました（開発ビルド）．音声対話・ハンドトラッキング等は要検証です．
 
 開発中は `make unity` で生成した `external/VoiceEngine-DotNet/dist/Unity/package.json` を先に追加し，次に `dist/Unity/package.json` を追加してください．公開後はVoiceEngine `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.2.3` とMotionAIのGitタグを利用できます．ローカルNuGetが必要なら `make voiceengine-pack pack` を実行します．
 
@@ -12,7 +12,7 @@
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用し，自然に動く3Dキャラクターを実現するためのオープンソース.NET SDKです．UnityとStereoKitで共通Coreを利用します．
 
-**v0.9.14 開発版 — VoiceEngine UPM独立化．** 実機検証が必要です．
+**v0.9.15 開発版 — Quest 2描画・起動修正．** 音声対話等は要検証です．
 
 ## 特徴
 
@@ -25,7 +25,7 @@
 
 [自然なインタラクションの設計・試験手順](docs/INTERACTION.ja.md)
 
-**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.14` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
+**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.15` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
 
 **StereoKit：** ソースディレクトリで以下を実行します．
 
@@ -52,4 +52,4 @@ make simple-motion
 
 [接続・統合](docs/INTEGRATION.md) · [LLMChat](docs/LLMCHAT.ja.md) · [Avatar Performance](docs/AVATAR-PERFORMANCE-dev.ja.md) · [Android](docs/StereoKit/ANDROID.md) · [Quest](docs/LLMCHAT-QUEST.ja.md) · [開発](docs/DEVELOPMENT.md) · [公開手順](docs/RELEASE.md) · [改修内容](docs/REFACTORING-v0.9.8.md)
 
-コードはMITです．配布前に[素材の利用条件](samples/Shared/assets/README.md)と第三者ライセンスを確認してください．Quest実機とIL2CPPは未検証です．LLMChatでは実験的なPure C# AECを利用できます．[AECの設定・検証](docs/AEC.ja.md)を参照してください．問題がある場合はヘッドホンまたは半二重を利用してください．
+コードはMITです．配布前に[素材の利用条件](samples/Shared/assets/README.md)と第三者ライセンスを確認してください．Quest 2のVRM表示は開発ビルドで確認済みです．音声対話・ハンドトラッキング・IL2CPPは未検証です．LLMChatでは実験的なPure C# AECを利用できます．[AECの設定・検証](docs/AEC.ja.md)を参照してください．問題がある場合はヘッドホンまたは半二重を利用してください．

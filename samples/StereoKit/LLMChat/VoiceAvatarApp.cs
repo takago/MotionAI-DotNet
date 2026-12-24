@@ -15,8 +15,10 @@ public static int Run(string vrmPath,string configPath,string microphone,bool xr
     var settings=providedSettings;
     if(settings==null){using var file=File.OpenRead(configPath);settings=AvatarSettings.Read(file);}
     if(!SK.Initialize(new SKSettings{appName="MotionAI LLMChat",mode=xr?AppMode.XR:AppMode.Simulator,
-        origin=androidFloor?OriginMode.Floor:OriginMode.Local,noFlatscreenFallback=androidFloor}))return 1;
+        origin=androidFloor?OriginMode.Floor:OriginMode.Local,noFlatscreenFallback=androidFloor,
+        depthMode=androidFloor?DepthMode.D16:DepthMode.Balanced}))return 1;
 try{
+    if(androidFloor) Renderer.SetClip(0.2f, 20.0f);
     var uiFont=new StereoKitUiFont();
     var model=new VrmAvatar(vrmPath);
     var performanceView=new StereoKitPerformanceView(model,uiFont,vrmPath,true);

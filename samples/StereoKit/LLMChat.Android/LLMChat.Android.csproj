@@ -3,12 +3,15 @@
     <TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>
     <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion><RuntimeIdentifier>android-arm64</RuntimeIdentifier>
     <ApplicationId>jp.takagolab.voiceavatar</ApplicationId><ApplicationTitle>MotionAI LLMChat</ApplicationTitle>
-    <ApplicationVersion>15</ApplicationVersion><ApplicationDisplayVersion>0.9.14</ApplicationDisplayVersion>
+    <ApplicationVersion>16</ApplicationVersion><ApplicationDisplayVersion>0.9.15</ApplicationDisplayVersion>
     <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
     <AndroidPackageFormats>apk</AndroidPackageFormats><PublishTrimmed>false</PublishTrimmed><RunAOTCompilation>false</RunAOTCompilation>
     <VoiceAvatarVrm Condition="'$(VoiceAvatarVrm)' == ''">../../../samples/Shared/assets/milo.vrm</VoiceAvatarVrm>
+    <SKOpenXRLoader>Standard</SKOpenXRLoader>
+    <AndroidEnableMarshalMethods>false</AndroidEnableMarshalMethods>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="StereoKit" Version="0.3.11" />
     <ProjectReference Include="../../../adapters/StereoKit/MotionAI.StereoKit.csproj" />
     <Compile Include="../../../adapters/Android/EncryptedSettingsStore.cs" Link="EncryptedSettingsStore.cs" />
     <Compile Include="../LLMChat/VoiceAvatarApp.cs" Link="VoiceAvatarApp.cs" />

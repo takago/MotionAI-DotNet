@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.15 (development release)
+
+- Package the standard OpenXR loader for both Android apps and disable .NET Android marshal methods to work around an observed JNI startup failure in LLMChat.
+- Declare optional Meta hand tracking; runtime verification pending.
+- Use D16 depth and 0.2–20 m clip distances for Android LLMChat. VRM surface artifacts improved on a Quest 2 development build; the independent contribution of each setting was not measured.
+- Verify ARM64 native libraries in APKs and retain Milo as the default avatar. StereoKit 0.3.11 and VoiceEngine 0.2.3 remain pinned.
+- Quest 2 startup and VRM display were observed on the development build. Motion Tester, voice interaction, hand tracking, IL2CPP and full release runtime regression remain unverified. Duplicate libStereoKitC packaging warning remains under investigation.
+
 ## v0.9.14 (development)
 
 - Depend on VoiceEngine v0.2.3 as an independent Unity UPM; remove the embedded audio adapter and shared runtime DLLs from the MotionAI UPM.

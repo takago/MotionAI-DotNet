@@ -3,11 +3,14 @@
     <TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>
     <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion><RuntimeIdentifier>android-arm64</RuntimeIdentifier>
     <ApplicationId>jp.takagolab.motionstudio</ApplicationId><ApplicationTitle>MotionAI Motion Tester</ApplicationTitle>
-    <ApplicationVersion>34</ApplicationVersion><ApplicationDisplayVersion>0.9.14</ApplicationDisplayVersion>
+    <ApplicationVersion>35</ApplicationVersion><ApplicationDisplayVersion>0.9.15</ApplicationDisplayVersion>
     <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
     <AndroidPackageFormats>apk</AndroidPackageFormats><PublishTrimmed>false</PublishTrimmed><RunAOTCompilation>false</RunAOTCompilation>
+    <SKOpenXRLoader>Standard</SKOpenXRLoader>
+    <AndroidEnableMarshalMethods>false</AndroidEnableMarshalMethods>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="StereoKit" Version="0.3.11" />
     <ProjectReference Include="../../../adapters/StereoKit/MotionAI.StereoKit.csproj" />
     <Compile Include="../../../adapters/Android/EncryptedSettingsStore.cs" Link="EncryptedSettingsStore.cs" />
     <Compile Include="../MotionTester/*.cs" Exclude="../MotionTester/Program.cs" Link="Studio/%(Filename)%(Extension)" />

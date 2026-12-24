@@ -1,5 +1,7 @@
 # LLMChat on Meta Quest (experimental)
 
+> v0.9.15 update: [Quest 2 startup/rendering verification and remaining limitations](StereoKit/QUEST-v0.9.15.md). The earlier hardware status below describes the prior baseline.
+
 [日本語・詳細手順](LLMCHAT-QUEST.ja.md) | [Desktop and shared settings](LLMCHAT.md)
 
 Standalone Android ARM64 / OpenXR app sharing the desktop StereoKit VoiceAvatar code. Package ID `jp.takagolab.voiceavatar` is distinct from the existing `make apk` MotionAI Demo. The PC is not needed after installation, but the headset needs network access to the Realtime Gateway and Motion Engine. Desktop VoiceAvatar was exercised by the maintainer; Quest APK build and hardware operation are **not yet verified**.

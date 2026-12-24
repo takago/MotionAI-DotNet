@@ -1,5 +1,7 @@
 # LLMChat：Meta Quest単体版（実験的対応）
 
+> v0.9.15 update: [Quest 2 startup/rendering verification and remaining limitations](StereoKit/QUEST-v0.9.15.md). The earlier hardware status below describes the prior baseline.
+
 [English](LLMCHAT-QUEST.md) ｜ [PC版と共通設定](LLMCHAT.ja.md)
 
 StereoKit/OpenXRを利用するAndroid ARM64アプリです．PC版と同じ音声対話・モーション処理・表示設定を使います．PCからの映像ストリーミングは不要ですが，QuestからRealtime GatewayとVRM-Motion-Engineへのネットワーク接続が必要です．従来の `make apk` で生成するMotionAI StereoKit Demoとは別アプリ（`jp.takagolab.voiceavatar`）です．
