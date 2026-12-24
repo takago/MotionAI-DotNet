@@ -1,7 +1,8 @@
 {
   "name": "MotionAI.Demo.Runtime",
   "references": [
-    "MotionAI.Runtime"
+    "MotionAI.Runtime",
+    "VoiceEngine.Runtime"
   ],
   "overrideReferences": true,
   "precompiledReferences": [

@@ -3,7 +3,8 @@
   "references": [
     "MotionAI.Runtime",
     "MotionAI.Editor",
-    "MotionAI.Examples.Runtime"
+    "MotionAI.Examples.Runtime",
+    "VoiceEngine.Runtime"
   ],
   "autoReferenced": true,
   "overrideReferences": true,

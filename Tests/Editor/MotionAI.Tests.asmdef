@@ -4,7 +4,8 @@
     "MotionAI.Runtime",
     "MotionAI.Editor",
     "UnityEngine.TestRunner",
-    "UnityEditor.TestRunner"
+    "UnityEditor.TestRunner",
+    "VoiceEngine.Runtime"
   ],
   "includePlatforms": [
     "Editor"

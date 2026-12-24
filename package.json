@@ -1,13 +1,14 @@
 {
   "name": "jp.takago.motionai",
-  "version": "0.9.13",
+  "version": "0.9.15",
   "displayName": "MotionAI SDK for Unity",
   "description": "MotionAI SDK with built-in motion and realtime chat examples, testing and authoring tools.",
   "unity": "6000.0",
   "license": "MIT",
   "dependencies": {
     "com.unity.nuget.newtonsoft-json": "3.2.1",
-    "com.unity.ugui": "2.0.0"
+    "com.unity.ugui": "2.0.0",
+    "jp.takago.voiceengine": "0.2.3"
   },
   "author": {
     "name": "TAKAGO LAB",
