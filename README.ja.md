@@ -27,7 +27,7 @@
 
 **Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.16` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
 
-**StereoKit：** ソースディレクトリで以下を実行します．
+**StereoKit（デスクトップ）：** ソースディレクトリで以下を実行します．
 
 ```sh
 make setup
@@ -37,6 +37,32 @@ make simple-motion
 ```
 
 別の設定ファイルは`SETTINGS_CONFIG=/path/to/settings.json`，OpenXRは`XR=1`で指定します．LLMChatでは`chat`，演技制御では`llm`と`performance`も設定します．秘密情報はGitや配布物に含めないでください．
+
+### Android / Meta Quest
+
+StereoKit / OpenXRを利用したAndroid ARM64向けアプリを[v0.9.16のリリース](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.16)で配布しています．ソースからのビルドやUnityの導入は不要です．
+
+| アプリ | 用途 | ダウンロード |
+| --- | --- | --- |
+| LLMChat | VRMキャラクターとの音声対話・インタラクション | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.16/MotionAI-LLMChat-v0.9.16-arm64.apk) |
+| Motion Tester | VRMAのオフライン再生・モーション生成・検証 | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.16/MotionAI-MotionTester-v0.9.16-arm64.apk) |
+
+Questの開発者モードを有効にし，USBでPCに接続してUSBデバッグを許可します．PCにAndroid SDK Platform-Toolsを導入し，ダウンロード先のディレクトリで必要なAPKのインストールコマンドを実行してください．
+
+```sh
+adb devices
+adb install -r MotionAI-LLMChat-v0.9.16-arm64.apk
+adb install -r MotionAI-MotionTester-v0.9.16-arm64.apk
+```
+
+Questのアプリライブラリ（提供元不明のアプリ），または以下の対応するADBコマンドから起動できます．
+
+```sh
+adb shell am start -n jp.takagolab.voiceavatar/.MainActivity
+adb shell am start -n jp.takagolab.motionstudio/.MainActivity
+```
+
+両APKにはMiloを同梱しており，開発用署名を使用しています．Motion Testerにはオフライン再生用のモーションも同梱しています．Quest 2の開発ビルドで起動とVRM表示を確認済みですが，音声対話・ハンドトラッキング等は検証中です．オンライン機能にはQuestから接続可能なHTTPS/WSSサービスと非公開の接続設定が必要です．詳細は[LLMChatの設定手順](docs/LLMCHAT-QUEST.ja.md)，[Motion Testerの設定手順](docs/StereoKit/ANDROID.md)，[Quest実機検証記録](docs/StereoKit/QUEST-v0.9.16.md)を参照してください．
 
 ## サンプル
 

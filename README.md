@@ -27,7 +27,7 @@ Open-source .NET SDK for naturally moving 3D avatars using [VRM-Motion-Engine](h
 
 **Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.16` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
 
-**StereoKit:** from this source tree:
+**StereoKit (desktop):** from this source tree:
 
 ```sh
 make setup
@@ -37,6 +37,32 @@ make simple-motion
 ```
 
 Use `SETTINGS_CONFIG=/path/to/settings.json` to choose a different configuration, and `XR=1` for OpenXR. Configure the `chat` and optionally `llm` / `performance` sections for LLMChat. Keep credentials outside Git and distribution packages.
+
+### Android / Meta Quest
+
+Prebuilt StereoKit/OpenXR apps for Android ARM64 are available from the [v0.9.16 release](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.16). No source build or Unity installation is needed.
+
+| App | Purpose | Download |
+| --- | --- | --- |
+| LLMChat | Realtime conversation and avatar interaction | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.16/MotionAI-LLMChat-v0.9.16-arm64.apk) |
+| Motion Tester | Offline VRMA playback, motion generation and testing | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.16/MotionAI-MotionTester-v0.9.16-arm64.apk) |
+
+Enable developer mode on your Quest, connect via USB, and approve USB debugging. Install Android SDK Platform-Tools on your PC, download the desired APK, and run the corresponding install command in the download directory:
+
+```sh
+adb devices
+adb install -r MotionAI-LLMChat-v0.9.16-arm64.apk
+adb install -r MotionAI-MotionTester-v0.9.16-arm64.apk
+```
+
+Launch either app from the headset app library (Unknown Sources), or use the corresponding ADB command:
+
+```sh
+adb shell am start -n jp.takagolab.voiceavatar/.MainActivity
+adb shell am start -n jp.takagolab.motionstudio/.MainActivity
+```
+
+Both APKs bundle Milo and use development signing. Motion Tester also includes an offline wave animation. Startup and VRM rendering were verified on Quest 2 development builds; voice conversation, hand tracking and other runtime features remain experimental. Online features require reachable HTTPS/WSS services and private connection settings. See [LLMChat setup](docs/LLMCHAT-QUEST.md), [Motion Tester setup](docs/StereoKit/ANDROID.md) and [Quest verification notes](docs/StereoKit/QUEST-v0.9.16.md).
 
 ## Examples
 
