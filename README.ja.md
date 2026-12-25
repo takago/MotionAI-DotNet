@@ -1,87 +1,157 @@
 # MotionAI-DotNet
 
-> v0.9.18：NuGet `MotionAI.Core` とUPM `jp.takago.motionai.unity` に改名します．旧パッケージを外してから新パッケージを導入してください．Coreのusingを更新してください．v0.9.19はVoiceEngine v0.4.0に対応し，旧 `MotionAI.DotNet.UChat` は `VoiceEngine.Core.Realtime` に変更します．既存Unityシーンは再作成が必要な場合があります．
+[English](README.md) · [v0.9.19 ダウンロード](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.19) · [MIT License](LICENSE)
 
-Android XRアプリはLLMChatとMotionTesterの2種類です．v0.9.18からパッケージIDを変更し，設定を再転送する必要があります．`make llmchat-config` は通常設定と任意の音声自動調整用TTS設定を取り込みます．Questは試験端末であり，音声自動調整時のHTTPエラーは未解決です．
+**VRMキャラクターと会話し，AIの指示に応じて自然な動作をさせるためのC#/.NET SDKです．** UnityとStereoKitで共通のモーション処理を利用でき，Android/OpenXR向けアプリも用意しています．
 
-ソースからビルドする場合は `git clone --recurse-submodules https://github.com/takago/MotionAI-DotNet.git` または `git submodule update --init --recursive` を実行してください．GitHubの自動生成ソースZIPにはサブモジュールの中身は含まれません．NuGetをローカルで利用する場合は[VoiceEngine](https://github.com/takago/VoiceEngine-DotNet)の配布物も必要です．
+## 何ができるか
 
-> **v0.9.19 開発版**：VoiceEngine v0.4.0を独立UPMとして先に導入してください．ソースビルドは同じ版のサブモジュールを参照します．全二重・ダブルトークは試験的です．Quest 2でLLMChat・Motion TesterのVRM表示を確認しました（開発ビルド）．音声対話・ハンドトラッキング等は要検証です．
+- **モーション生成・再生**：テキストや音声の指示からモーションを生成し，VRMキャラクターに適用します．VRMAの読み込み・再生，ストリーミング生成にも対応します．
+- **対話するアバター**：音声・テキスト対話と身振り・表情・リップシンク・頭上の感情テキストを組み合わせます．[Avatar Performance](docs/AVATAR-PERFORMANCE-dev.ja.md)で演技の頻度を調整できます．
+- **認識・自律動作**：現在の姿勢をサーバーに送信し，モーション認識や自律動作，姿勢復帰に利用できます．
+- **音声処理**：[VoiceEngine-DotNet](https://github.com/takago/VoiceEngine-DotNet)によるAEC，VAD，割り込み，音声自動調整を利用します．全二重・同時発話は試験的です．
+- **共通SDK**：Unity 6，StereoKitのデスクトップ/OpenXR環境，Android ARM64のXRアプリでモーション処理を共有します．
 
-開発中は `make unity` で生成した `external/VoiceEngine-DotNet/dist/Unity/package.json` を先に追加し，次に `dist/Unity/package.json` を追加してください．公開後はVoiceEngine `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.4.0` とMotionAIのGitタグを利用できます．ローカルNuGetが必要なら `make voiceengine-pack pack` を実行します．
+モーション生成・認識は [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)，Realtime音声対話は [OpenAI-Compat-Gateway](https://github.com/takago/OpenAI-Compat-Gateway) 等の対応サーバーが担当します．SDKにサーバーやAIモデルは含まれません．**VRMAのローカル再生はサーバーなしで試せます．**
 
-音声自動調整を使用するには，`audio-setup-tts.example.json` を `audio-setup-tts.json` にコピーし，利用する `settings.json` と同じディレクトリに置いて URL・モデル・音声・API キーを設定してください．TTS は PCM16 WAV 対応の OpenAI 互換 `/v1/audio/speech` が必要です．接続前にマイクを選択して「音声自動調整」を押してください．録音したマイク音声は調整中に外部へ送信しません．調整用の秘密設定は公開しないでください．Questでは `make llmchat-config` で音声対話設定と調整用TTS設定を転送できます．[Quest設定手順](docs/LLMCHAT-ANDROID.ja.md)を参照してください．
+## すぐに試す：アプリとサンプル
 
-[English](README.md) · [MotionAI](https://github.com/takago/MotionAI)
+| アプリ／サンプル | 用途 | Unity | StereoKit (PC) | Android XR |
+| --- | --- | --- | --- | --- |
+| LLMChat | VRMとの音声対話・インタラクション | ○ | ○ | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.19/MotionAI-LLMChat-v0.9.19-arm64.apk) |
+| MotionTester | VRMA再生・モーション生成・認識の試験 | ○ | ○ | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.19/MotionAI-MotionTester-v0.9.19-arm64.apk) |
+| SimpleMotion | テキストによる単発・連続モーション生成 | ○ | ○ | — |
+| VoiceMotion | 音声によるモーション指示 | ○ | ○ | — |
 
-[VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用し，自然に動く3Dキャラクターを実現するためのオープンソース.NET SDKです．UnityとStereoKitで共通Coreを利用します．
+### Android / Meta Quest：APKを使う
 
-**v0.9.19 開発版 — VoiceEngine v0.4.0 APIへの移行．** 音声対話等は要検証です．
+Unityや.NET SDKの導入は不要です．Questでは開発者モードとUSBデバッグを有効にし，PCにADB（Android SDK Platform-Tools）を用意します．上の表から使いたいAPKをダウンロードしてください．
 
-Quest実機の修正開発版でLLMChatの再起動が正常になったことを確認しました．Motion Testerの再起動は実機未確認です．[再起動対策と試験手順](docs/StereoKit/QUEST-XR-RELAUNCH.md)を参照してください．
+```bash
+adb devices
+# ダウンロードしたAPKを選んでインストール
+adb install -r MotionAI-LLMChat-v0.9.19-arm64.apk
+adb install -r MotionAI-MotionTester-v0.9.19-arm64.apk
+```
 
-## 特徴
+ヘッドセットのアプリライブラリ（提供元不明のアプリ）から起動します．MotionTesterは同梱VRM・VRMAでオフライン再生を試せます．オンライン機能を利用するには端末から到達できるHTTPS/WSSの接続先と設定が必要です．
 
-- モーション生成・認識・ストリーミング・再生・自律動作・姿勢復帰．
-- 音声・テキスト対話と，身振り・表情・頭上の感情テキストを統合する[Avatar Performance](docs/AVATAR-PERFORMANCE-dev.ja.md)．
-- 共通Pure C# [AEC・簡易VAD](docs/AEC.ja.md)と自動キャリブレーション・プロファイル保存．
-- Unity 6，StereoKit，OpenXR，実験的なAndroid／Quest対応．
+LLMChatの接続設定を転送する場合は，次のコマンドで設定ツールを取得します．ソースのビルドは不要です．`settings.json` は [設定例](settings.example.json) を参考に作成し，実際のURL・モデル・APIキーを設定してください．
 
-## 利用方法
+```bash
+git clone --branch v0.9.19 https://github.com/takago/MotionAI-DotNet.git
+cd MotionAI-DotNet
+make llmchat-config SETTINGS_CONFIG=/absolute/path/to/settings.json ADB=adb
+adb shell pm grant jp.takago.motionai.llmchat android.permission.RECORD_AUDIO
+```
 
-[自然なインタラクションの設計・試験手順](docs/INTERACTION.ja.md)
+アプリ上で接続を開始してください．任意の調整用TTS設定も転送できます．[LLMChat設定ガイド](docs/LLMCHAT-ANDROID.ja.md) ／ [MotionTester設定ガイド](docs/StereoKit/ANDROID.md)．v0.9.17以前のAPKから移行する場合は，新しいアプリIDへ設定を再転送します．
 
-**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.19` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/MotionAI.Unity/README.ja.md)を参照してください．
+### Unity：Package Managerから導入する
 
-**StereoKit（デスクトップ）：** ソースディレクトリで以下を実行します．
+Unity 6のPackage Managerで **Add package from git URL** を選択し，次の順に追加します．UniVRM 1.0 / UniGLTFも導入してください．
 
-```sh
+1. VoiceEngine v0.4.0：`https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.4.0`
+2. MotionAI v0.9.19：`https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.19`
+
+**Window > MotionAI > Settings** で非公開の設定ファイルを作成または指定し，**Window > MotionAI** の各サンプルからモデルを選んでシーンを作成します．LLMChatはPlay後に接続を開始します．まず同梱モデルを使い，動作を確認してから任意のVRMへ変更できます．詳細は [Unityガイド](adapters/MotionAI.Unity/README.ja.md)．
+
+### StereoKit：Linuxのデスクトップで試す
+
+.NET 10 SDKとStereoKitが動作するグラフィックス環境が必要です．`make setup` はユーザー領域に.NET SDKを導入します．
+
+```bash
+sudo apt install git make curl python3
+git clone --branch v0.9.19 --recurse-submodules https://github.com/takago/MotionAI-DotNet.git
+cd MotionAI-DotNet
 make setup
 (umask 077; cp -n settings.example.json settings.json)
-# motion.baseUrlとmotion.apiKeyを設定する
-make simple-motion
+make motion-tester
 ```
 
-別の設定ファイルは`SETTINGS_CONFIG=/path/to/settings.json`，OpenXRは`XR=1`で指定します．LLMChatでは`chat`，演技制御では`llm`と`performance`も設定します．秘密情報はGitや配布物に含めないでください．
+同梱VRM・VRMAを使ったMotionTesterが起動します．モーション生成を試す場合は `settings.json` の `motion` を，音声対話では `chat` も設定します．
 
-### Android / Meta Quest
-
-StereoKit / OpenXRを利用したAndroid ARM64向けアプリを[v0.9.17のリリース](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.17)で配布しています．ソースからのビルドやUnityの導入は不要です．
-
-| アプリ | 用途 | ダウンロード |
-| --- | --- | --- |
-| LLMChat | VRMキャラクターとの音声対話・インタラクション | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.17/MotionAI-LLMChat-v0.9.17-arm64.apk) |
-| Motion Tester | VRMAのオフライン再生・モーション生成・検証 | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.17/MotionAI-MotionTester-v0.9.17-arm64.apk) |
-
-Questの開発者モードを有効にし，USBでPCに接続してUSBデバッグを許可します．PCにAndroid SDK Platform-Toolsを導入し，ダウンロード先のディレクトリで必要なAPKのインストールコマンドを実行してください．
-
-```sh
-adb devices
-adb install -r MotionAI-LLMChat-v0.9.17-arm64.apk
-adb install -r MotionAI-MotionTester-v0.9.17-arm64.apk
+```bash
+make simple-motion       # テキストからモーション生成
+make continuous-motion   # 連続モーション生成
+make voice-motion        # 音声からモーション生成
+make llmchat-stereokit   # アバターとの対話
 ```
 
-Questのアプリライブラリ（提供元不明のアプリ），または以下の対応するADBコマンドから起動できます．
+任意のモデルは `VRM=/path/to/avatar.vrm`，MotionTesterのアニメーションは `VRMA=/path/to/motion.vrma` で指定します．OpenXRで対話する場合は `make llmchat-xr`，MotionTesterは `make xr` です．[LLMChatの設定・操作](docs/LLMCHAT.ja.md)．
 
-```sh
-adb shell am start -n jp.takago.motionai.llmchat/.MainActivity
-adb shell am start -n jp.takago.motionai.motiontester/.MainActivity
+## 接続設定と音声調整
+
+| 設定セクション | 用途 |
+| --- | --- |
+| `motion` | モーション生成・認識サーバーのURL・モデル・APIキー |
+| `chat.OpenAI_RealtimeAPI_Param` | Realtime音声対話のWSS URL・モデル・APIキー |
+| `chat.Client_Internal_Param` | 音声処理・AEC・接続オプション |
+| `llm` / `performance` | 任意の演技分析LLMと身振り・表情等の頻度 |
+
+[settings.example.json](settings.example.json) の接続先は例です．実環境に置き換え，初回の会話では `chat.Client_Internal_Param.audioMode` を `halfDuplex` にして接続・入出力を確認することを推奨します．音声自動調整を試す場合は [audio-setup-tts.example.json](audio-setup-tts.example.json) を `audio-setup-tts.json` として設定ファイルの隣に置き，PCM16 WAV対応のTTSエンドポイントを設定します．[AECの説明](docs/AEC.ja.md)．秘密設定をGitや配布物に含めないでください．
+
+## 自分の.NETアプリに組み込む
+
+| パッケージ | 役割 |
+| --- | --- |
+| `MotionAI.Core` | VRMA読み込み・補間・通信・モーション管理（.NET Standard 2.1 / .NET 10） |
+| `MotionAI.StereoKit` | StereoKit向けアダプター（.NET 10） |
+| `jp.takago.motionai.unity` | Unity向けアダプター・エディターツール・サンプル（UPM） |
+
+NuGetパッケージはGitHub Releasesで配布しています（NuGet.orgではありません）．.NET 10 SDKとGitHub CLI (`gh`) があれば，新しいコンソールアプリに次のように導入できます．
+
+```bash
+mkdir MotionDemo && cd MotionDemo
+dotnet new console -f net10.0
+mkdir packages
+gh release download v0.9.19 -R takago/MotionAI-DotNet --pattern '*.nupkg' --dir packages
+gh release download v0.4.0 -R takago/VoiceEngine-DotNet --pattern '*.nupkg' --dir packages
+dotnet add package MotionAI.Core --version 0.9.19 --no-restore
+dotnet restore --source "$PWD/packages" --source https://api.nuget.org/v3/index.json
 ```
 
-両APKにはMiloを同梱しており，開発用署名を使用しています．Motion Testerにはオフライン再生用のモーションも同梱しています．Quest 2の開発ビルドで起動とVRM表示を確認済みですが，音声対話・ハンドトラッキング等は検証中です．オンライン機能にはQuestから接続可能なHTTPS/WSSサービスと非公開の接続設定が必要です．詳細は[LLMChatの設定手順](docs/LLMCHAT-ANDROID.ja.md)，[Motion Testerの設定手順](docs/StereoKit/ANDROID.md)，[Quest実機検証記録](docs/StereoKit/QUEST-v0.9.16.md)を参照してください．
+`Program.cs` の最小例：VRMAファイルから姿勢を読み込みます（サーバー不要）．
 
-## サンプル
+```csharp
+using MotionAI.Core;
 
-| 用途 | Unity：Window > MotionAI | StereoKit |
-| --- | --- | --- |
-| SimpleMotion（単発） | SimpleMotion (Single) | `make simple-motion` |
-| SimpleMotion（連続） | SimpleMotion (Continuous) | `make continuous-motion` |
-| VoiceMotion | VoiceMotion | `make voice-motion` |
-| LLMChat | LLMChat | `make llmchat-stereokit` |
-| Motion Tester | Motion Tester | `make motion-tester` |
+var clip = MotionClip.Read(args[0]);
+var pose = clip.Sample(clip.Duration / 2);
+Console.WriteLine($"{clip.Duration:F2} s, {pose.Rotations.Count} bones");
+```
 
-## ドキュメント
+`dotnet run --no-restore -- /path/to/motion.vrma` で実行します．StereoKitで描画するアプリには同様に `MotionAI.StereoKit` を追加します．Unityは上記UPMを利用してください．SDKの役割はモーション処理・通信であり，実際の描画は各アダプターが担当します．[統合APIと設計](docs/INTEGRATION.md)．
 
-[接続・統合](docs/INTEGRATION.md) · [LLMChat](docs/LLMCHAT.ja.md) · [Avatar Performance](docs/AVATAR-PERFORMANCE-dev.ja.md) · [Android](docs/StereoKit/ANDROID.md) · [Quest](docs/LLMCHAT-ANDROID.ja.md) · [開発](docs/DEVELOPMENT.md) · [公開手順](docs/RELEASE.md) · [改修内容](docs/REFACTORING-v0.9.8.md)
+## 開発・リポジトリ構成
 
-コードはMITです．配布前に[素材の利用条件](samples/Shared/assets/README.md)と第三者ライセンスを確認してください．Quest 2のLLMChat・Motion TesterでVRM表示を確認済みです（開発ビルド）．音声対話・ハンドトラッキング・IL2CPPは未検証です．LLMChatでは実験的なPure C# AECを利用できます．[AECの設定・検証](docs/AEC.ja.md)を参照してください．問題がある場合はヘッドホンまたは半二重を利用してください．
+```text
+src/MotionAI.Core/         共通ライブラリ
+adapters/MotionAI.Unity/   Unityアダプター
+adapters/MotionAI.StereoKit/  StereoKitアダプター
+adapters/MotionAI.Android/ Android共通処理
+samples/                   アプリ・サンプル（アプリ名.環境名）
+external/VoiceEngine-DotNet/  音声ライブラリ（サブモジュール）
+tests/  tools/  docs/       テスト・ビルドツール・資料
+```
+
+```bash
+make audit && make test
+make voiceengine-pack && make pack  # NuGet
+make unity                         # ローカルUPM
+make llmchat-unity                 # Unity EditorでLLMChatを試す
+```
+
+Androidのソースビルドは別途Android SDK・JDK・.NET Android workloadが必要です．`make setup-android`，`make doctor-android` で環境を用意し，`make llmchat-apk` / `make motiontester-apk` を実行します．[開発環境](docs/DEVELOPMENT.md) ／ [リリース手順](docs/RELEASE.md)．GitHubの自動生成ソースZIPにはサブモジュールの本体が含まれないため，ソースビルドには再帰的cloneを推奨します．
+
+## 制限事項・移行
+
+- v0.9.19のUnity版とQuest向け開発ビルドは開発者による動作確認済みです．最終UIの全項目，すべてのXR端末，IL2CPP/AOT，ハンドトラッキングを網羅的に検証したものではありません．
+- Android XRは試験的対応です．音声自動調整用TTSの通信エラーが報告されており，解消は未確認です．全二重AECも環境に依存します．問題がある場合は半二重やヘッドホンを使用してください．
+- v0.9.18以降はNuGet `MotionAI.Core` とUPM `jp.takago.motionai.unity` を使用します．旧UPMを外してから新パッケージを導入し，既存コードの名前空間を変更してください．Unityシーンの再作成が必要な場合があります．v0.9.19は [VoiceEngine v0.4.0のAPI変更](https://github.com/takago/VoiceEngine-DotNet/blob/v0.4.0/docs/API-MIGRATION-v040.md)に対応しています．
+
+## 資料・ライセンス
+
+[Unity](adapters/MotionAI.Unity/README.ja.md) · [LLMChat](docs/LLMCHAT.ja.md) · [Android XR](docs/LLMCHAT-ANDROID.ja.md) · [インタラクション](docs/INTERACTION.ja.md) · [Avatar Performance](docs/AVATAR-PERFORMANCE-dev.ja.md) · [AEC](docs/AEC.ja.md) · [変更履歴](CHANGELOG.md)
+
+コードはMITライセンスです．VRM等の同梱素材は別途[素材の利用条件](samples/Shared/assets/README.md)と第三者ライセンスを確認してください．
