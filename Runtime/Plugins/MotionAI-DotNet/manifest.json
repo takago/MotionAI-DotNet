@@ -1,9 +1,9 @@
 {
-  "core_commit": "e953f5fd3dac910bbcb8021e448a77c2261f3379",
+  "core_commit": "c2e4cc9c0e0f4b8a57489d350037386e3a9dbdff",
   "core_source_sha256": "1a1323f0448bcd56281771394d4f50f6db9052f9b90721f99cb460d3605e33a9",
   "target": "netstandard2.1",
   "dlls": {
-    "MotionAI.DotNet.dll": "e7066cc64593173d0ea60dbb405f7d1b8c3d8d8bf0c8e2d55917b9b099a6dc12"
+    "MotionAI.DotNet.dll": "d85ee0f61f9a4212d594c04bb520e35772126d1905a2ea77530c097ea007840b"
   },
   "sources": {
     "MotionAI.DotNet.dll": "project"
