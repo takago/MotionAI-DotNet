@@ -1,15 +1,15 @@
 {
-  "name": "MotionAI.Examples.SimpleMotion.Editor",
+  "name": "LLMChat.Unity.Tools.Editor",
   "references": [
-    "MotionAI.Runtime",
-    "MotionAI.Editor",
-    "MotionAI.Examples.Runtime",
+    "MotionAI.Unity",
+    "MotionAI.Unity.Editor",
+    "LLMChat.Unity",
     "VoiceEngine.Runtime"
   ],
   "autoReferenced": true,
   "overrideReferences": true,
   "precompiledReferences": [
-    "MotionAI.DotNet.dll",
+    "MotionAI.Core.dll",
     "VoiceEngine.Core.dll",
     "System.Text.Json.dll",
     "Newtonsoft.Json.dll"

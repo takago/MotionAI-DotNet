@@ -6,12 +6,12 @@ using System.Text;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Core.Avatar;
 using MotionAI.DotNet.UChat;
 using MotionAI;
-using EngineSettings = MotionAI.DotNet.EngineConnectionSettings;
+using EngineSettings = MotionAI.Core.EngineConnectionSettings;
 
-namespace MotionAI.Editor
+namespace MotionAI.Unity.Editor
 {
     public sealed class MotionAISettings : EditorWindow
     {
@@ -186,7 +186,7 @@ namespace MotionAI.Editor
                     await analyzer.AnalyzeAsync(new PerformanceRequest("こんにちは！",new PerformancePolicy("normal","normal","low"),PerformanceAnalyzer.StandardExpressions),c.Token);
                     status=T("Analysis connection successful.","解析LLMの接続成功．");}
             }catch(OperationCanceledException){status=T("Canceled or timed out.","中止またはタイムアウト．");}
-            catch(Exception e){status=T("Analysis failed: ","解析失敗：")+MotionAI.DotNet.LLM.LlmError.Describe(e);}
+            catch(Exception e){status=T("Analysis failed: ","解析失敗：")+MotionAI.Core.LLM.LlmError.Describe(e);}
             finally{if(bytes!=null)Array.Clear(bytes,0,bytes.Length);if(test==c)test=null;c.Dispose();if(this!=null)Repaint();}
         }
         void Frequency(JObject parent,string key,string label,string fallback)

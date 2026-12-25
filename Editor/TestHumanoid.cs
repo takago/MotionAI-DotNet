@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-namespace MotionAI.Editor
+namespace MotionAI.Unity.Editor
 {
     public static class TestHumanoid
     {

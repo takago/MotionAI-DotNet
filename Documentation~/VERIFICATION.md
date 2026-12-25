@@ -2,12 +2,12 @@
 
 Unity 6 is the target; no CLI is needed. These are test procedures, not passed-test claims. See [current validation status](LIMITATIONS.md#validation-status-v046) for reported manual results.
 
-To enable package EditMode tests, merge `"testables": ["jp.takago.motionai"]` into the project's `Packages/manifest.json`, install Unity Test Framework if needed, and open Window → General → Test Runner → EditMode. The package includes codec, SSE, blending, masks, pose conditioning and input-validation tests.
+To enable package EditMode tests, merge `"testables": ["jp.takago.motionai.unity"]` into the project's `Packages/manifest.json`, install Unity Test Framework if needed, and open Window → General → Test Runner → EditMode. The package includes codec, SSE, blending, masks, pose conditioning and input-validation tests.
 
 | Step | Procedure | Acceptance criteria |
 |---|---|---|
 | 1 | Install from disk | Unity Console has no compiler/import errors. |
-| 2 | Run EditMode Test Runner | All MotionAI.Tests tests pass. |
+| 2 | Run EditMode Test Runner | All MotionAI.Unity.Tests tests pass. |
 | 3 | Use a real Humanoid or generated test avatar; capture genuine T-pose | Calibration succeeds; correct rig and hip height. |
 | 4 | Open test-wave.vrma; play, loop, stop | Right arm moves, opposite arm remains mostly still, no inverted axes or cumulative drift. |
 | 5 | Use local mock; check health, generate, recognize | 2-second motion; dummy recognition; no credentials persisted. |

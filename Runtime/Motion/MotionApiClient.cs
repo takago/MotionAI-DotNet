@@ -25,12 +25,12 @@ namespace MotionAI
         public Pose InitialPose,TargetPose;
         public JArray Segments,Waypoints;
         public bool Continuous=true;
-        internal MotionAI.DotNet.GenerationRequest ToCore()
+        internal MotionAI.Core.GenerationRequest ToCore()
         {
             object ConvertToken(JToken token){if(token==null)return null;using(var d=System.Text.Json.JsonDocument.Parse(token.ToString(Formatting.None)))return d.RootElement.Clone();}
-            return new MotionAI.DotNet.GenerationRequest(Input,Model,Duration,Steps,Seed,Language,LowLatency,InitialPose?.ConditionPayload(),SessionId,OutputLanguage,TargetPose?.ConditionPayload(true),ConvertToken(Segments),ConvertToken(Waypoints),Continuous,true);
+            return new MotionAI.Core.GenerationRequest(Input,Model,Duration,Steps,Seed,Language,LowLatency,InitialPose?.ConditionPayload(),SessionId,OutputLanguage,TargetPose?.ConditionPayload(true),ConvertToken(Segments),ConvertToken(Waypoints),Continuous,true);
         }
-        internal byte[] Encode(bool stream)=>System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(MotionAI.DotNet.MotionApiClient.GenerationPayload(ToCore(),stream));
+        internal byte[] Encode(bool stream)=>System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(MotionAI.Core.MotionApiClient.GenerationPayload(ToCore(),stream));
         public JObject ToJson(bool stream)=>JObject.Parse(Encoding.UTF8.GetString(Encode(stream)));
     }
     public sealed class MotionApiClient
@@ -45,7 +45,7 @@ namespace MotionAI
         public string BaseUrl=>root;
         // Accept an Engine base URL, /v1, or a known pasted endpoint; preserve a reverse-proxy prefix and explicit port.
         public static string NormalizeBaseUrl(string baseUrl)
-            =>MotionAI.DotNet.MotionApiClient.NormalizeBaseUrl(baseUrl);
+            =>MotionAI.Core.MotionApiClient.NormalizeBaseUrl(baseUrl);
         public MotionApiClient(string baseUrl,string apiKey){root=NormalizeBaseUrl(baseUrl);token=apiKey??"";}
         UnityWebRequest Configure(UnityWebRequest req){var u=new Uri(req.url);if(u.Scheme=="http"&&!u.IsLoopback&&!AllowInsecureRemoteHttp){req.Dispose();throw new InvalidOperationException("Remote HTTP is disabled; use HTTPS or explicitly allow trusted LAN HTTP.");}try{req.timeout=Math.Max(1,TimeoutSeconds);req.redirectLimit=0;
                 if(u.Scheme=="https"&&!VerifyTlsCertificate){req.certificateHandler=new DevelopmentCertificateHandler();req.disposeCertificateHandlerOnDispose=true;}
@@ -71,8 +71,8 @@ namespace MotionAI
         Uri SocketUri(string path){var u=new Uri(root);if(u.Scheme=="http"&&!u.IsLoopback&&!AllowInsecureRemoteHttp)throw new InvalidOperationException("Remote HTTP is disabled");return new UriBuilder(root+path){Scheme=u.Scheme=="https"?"wss":"ws"}.Uri;}
         internal Task<System.Net.WebSockets.WebSocket> ConnectSocketAsync(bool voice,CancellationToken ct)
         {return EngineWebSocket.ConnectAsync(voice?VoiceSocketUri():PoseSocketUri(),token,VerifyTlsCertificate,ct);}
-        internal MotionAI.DotNet.EngineSocket CreatePoseSocket(bool recognize,string model,string output,double window,double hop,double ackTimeout)
-            =>new MotionAI.DotNet.EngineSocket(root,token,AllowInsecureRemoteHttp,!VerifyTlsCertificate,recognize,model,output,window,hop,ackTimeout,(uri,key,skip,ct)=>EngineWebSocket.ConnectAsync(uri,key,!skip,ct));
+        internal MotionAI.Core.EngineSocket CreatePoseSocket(bool recognize,string model,string output,double window,double hop,double ackTimeout)
+            =>new MotionAI.Core.EngineSocket(root,token,AllowInsecureRemoteHttp,!VerifyTlsCertificate,recognize,model,output,window,hop,ackTimeout,(uri,key,skip,ct)=>EngineWebSocket.ConnectAsync(uri,key,!skip,ct));
         // No microphone, avatar or pose data needed for a ready-message probe.
         public async Task<JObject> CheckWebSocketAsync(bool voice,CancellationToken ct=default)
         {
@@ -93,9 +93,9 @@ namespace MotionAI
         {using(var r=JsonRequest("/v1/motions/generations",options.Encode(false),new DownloadHandlerBuffer())){await Send(r,ct);var b=r.downloadHandler.data;if(b==null||b.Length>VrmaCodec.MaxBytes)throw new IOException("Invalid VRMA response size");return b;}}
         public Task<byte[]> GenerateStreamAsync(GenerationRequest options,Action<JObject> onEvent=null,CancellationToken ct=default)
             =>GenerateStreamCoreAsync(options,e=>onEvent?.Invoke(JObject.Parse(e.Json.GetRawText())),ct);
-        internal async Task<byte[]> GenerateStreamCoreAsync(GenerationRequest options,Action<MotionAI.DotNet.GenerationEvent> onEvent,CancellationToken ct=default)
+        internal async Task<byte[]> GenerateStreamCoreAsync(GenerationRequest options,Action<MotionAI.Core.GenerationEvent> onEvent,CancellationToken ct=default)
         {
-            var h=new SseDownload();var decoder=new MotionAI.DotNet.GenerationStream();
+            var h=new SseDownload();var decoder=new MotionAI.Core.GenerationStream();
             void Pump(){if(h.Failure!=null)throw new IOException(h.Failure);while(h.Events.TryDequeue(out var line)){var e=decoder.Accept(line);if(e!=null)onEvent?.Invoke(e);}}
             using(var r=JsonRequest("/v1/motions/generations",options.Encode(true),h)){r.SetRequestHeader("Accept","text/event-stream");await Send(r,ct,Pump);}
             return decoder.Complete();
@@ -126,8 +126,8 @@ namespace MotionAI
     // Parses arbitrary HTTP byte boundaries, CRLF, and multi-line SSE data fields.
     public sealed class SseParser
     {
-        readonly MotionAI.DotNet.SseParser inner;
-        public SseParser(Action<string> callback){inner=new MotionAI.DotNet.SseParser(callback);}
+        readonly MotionAI.Core.SseParser inner;
+        public SseParser(Action<string> callback){inner=new MotionAI.Core.SseParser(callback);}
         public void Feed(byte[] bytes,int count)=>inner.Feed(bytes,count);
         public void Finish()=>inner.Finish();
     }

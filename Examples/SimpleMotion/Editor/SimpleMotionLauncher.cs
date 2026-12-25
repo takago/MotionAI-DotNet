@@ -1,6 +1,6 @@
 using System;
 using UnityEditor;
-using MotionAI.Editor;
+using MotionAI.Unity.Editor;
 public sealed class SimpleMotionLauncher : SampleLauncherWindow
 {
     [MenuItem("Window/MotionAI/SimpleMotion", false, 10)]

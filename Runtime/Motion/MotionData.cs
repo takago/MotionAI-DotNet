@@ -7,8 +7,8 @@ namespace MotionAI
 {
     public static class HumanBones
     {
-        public static readonly string[] PoseBones = System.Linq.Enumerable.ToArray(MotionAI.DotNet.VrmaWriter.Body);
-        public static readonly string[] SharedPoseBones = System.Linq.Enumerable.ToArray(MotionAI.DotNet.PoseWire.Body);
+        public static readonly string[] PoseBones = System.Linq.Enumerable.ToArray(MotionAI.Core.VrmaWriter.Body);
+        public static readonly string[] SharedPoseBones = System.Linq.Enumerable.ToArray(MotionAI.Core.PoseWire.Body);
         public static readonly Dictionary<string, HumanBodyBones> Map = Build();
         public static readonly Dictionary<string,string> Parent = BuildParents();
         static Dictionary<string, HumanBodyBones> Build()
@@ -26,7 +26,7 @@ namespace MotionAI
         static Dictionary<string,string> BuildParents()
         {
             var d=new Dictionary<string,string>(StringComparer.Ordinal);
-            foreach(var pair in MotionAI.DotNet.HumanoidBones.Parents)d.Add(pair.Key,pair.Value);
+            foreach(var pair in MotionAI.Core.HumanoidBones.Parents)d.Add(pair.Key,pair.Value);
             return d;
         }
         public static Quaternion Mirror(Quaternion q) => new Quaternion(q.x,-q.y,-q.z,q.w);
@@ -41,17 +41,17 @@ namespace MotionAI
         public Vector3 HipsOffset;
         public bool HasHips;
         public Quaternion Rotation(string n)=>Rotations.TryGetValue(n,out var q)?q:Quaternion.identity;
-        internal MotionAI.DotNet.HumanoidPose ToCore()
+        internal MotionAI.Core.HumanoidPose ToCore()
         {
-            var hip=HumanBones.Mirror(HipsOffset);var p=new MotionAI.DotNet.HumanoidPose{HipsOffset=new System.Numerics.Vector3(hip.x,hip.y,hip.z)};
+            var hip=HumanBones.Mirror(HipsOffset);var p=new MotionAI.Core.HumanoidPose{HipsOffset=new System.Numerics.Vector3(hip.x,hip.y,hip.z)};
             foreach(var pair in Rotations){var q=HumanBones.Mirror(HumanBones.Unit(pair.Value));p.Rotations[pair.Key]=new System.Numerics.Quaternion(q.x,q.y,q.z,q.w);}return p;
         }
-        internal static Pose FromCore(MotionAI.DotNet.HumanoidPose p,bool hasHips)
+        internal static Pose FromCore(MotionAI.Core.HumanoidPose p,bool hasHips)
         {
             var h=p.HipsOffset;var result=new Pose{HasHips=hasHips,HipsOffset=HumanBones.Mirror(new Vector3(h.X,h.Y,h.Z))};
             foreach(var pair in p.Rotations){if(!HumanBones.Map.ContainsKey(pair.Key))continue;var q=pair.Value;result.Rotations[pair.Key]=HumanBones.Mirror(new Quaternion(q.X,q.Y,q.Z,q.W));}return result;
         }
-        internal object ConditionPayload(bool includeHorizontal=false)=>MotionAI.DotNet.PoseWire.Initial(ToCore(),includeHorizontal);
+        internal object ConditionPayload(bool includeHorizontal=false)=>MotionAI.Core.PoseWire.Initial(ToCore(),includeHorizontal);
         public JObject ToCondition(bool includeHorizontal=false)=>JObject.Parse(System.Text.Json.JsonSerializer.Serialize(ConditionPayload(includeHorizontal)));
     }
     public sealed class Track<T>
@@ -61,7 +61,7 @@ namespace MotionAI
         public bool Step;
         public void Add(float t,T v){if(float.IsNaN(t)||float.IsInfinity(t)||t<0)throw new FormatException("Invalid key time");if(Times.Count>0&&t<=Times[Times.Count-1])throw new FormatException("Non-increasing key times");Times.Add(t);Values.Add(v);}
         public T Sample(float t,Func<T,T,float,T> lerp)
-            =>MotionAI.DotNet.TrackSampling.Sample(Times,Values,Step,t,lerp);
+            =>MotionAI.Core.TrackSampling.Sample(Times,Values,Step,t,lerp);
     }
     public sealed class MotionData
     {

@@ -7,12 +7,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Rendering;
 
-namespace MotionAI.Editor
+namespace MotionAI.Unity.Editor
 {
     public static class SampleScene
     {
         public const string DefaultFolder = "Assets/MotionAI/Scenes";
-        const string Package = "Packages/jp.takago.motionai";
+        const string Package = "Packages/jp.takago.motionai.unity";
         public static void EnsureFolder(string folder)
         {
             folder = Folder(folder);

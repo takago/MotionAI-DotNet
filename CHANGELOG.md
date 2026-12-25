@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.18 (development release)
+
+- Breaking package identity change: MotionAI.Core replaces the MotionAI.DotNet NuGet and assembly; jp.takago.motionai.unity replaces the old UPM ID. Remove old packages before installing the new ones. VoiceEngine compatibility namespaces remain unchanged.
+- Standardize LLMChat and MotionTester names, Android IDs, sample paths, Unity editor tooling, and build/package references. Preserve existing Unity script .meta GUIDs where files move; existing scenes and scripts may need recreation or source updates.
+- Import connection and optional audio-setup TTS settings together with `make llmchat-config`; encrypt both on Android. Audio-setup TTS HTTP failure on the tested Quest remains unresolved.
+- New Android IDs require reinstallation and configuration import. Keep the previous XR lifecycle workaround, StereoKit 0.3.11 and VoiceEngine 0.2.3.
+
 ## v0.9.17 (development release)
 
 - Prevent duplicate Android XR renderer lifetimes in a process; perform application cleanup before a single StereoKit shutdown, then recycle only the app process after renderer exit. Retain SingleTask and existing XR render settings.

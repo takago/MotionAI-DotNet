@@ -1,16 +1,15 @@
 {
-  "name": "MotionAI.Runtime",
-  "rootNamespace": "MotionAI",
+  "name": "VoiceMotion.Unity",
   "references": [
-    "Unity.TextMeshPro",
+    "MotionAI.Unity",
     "VoiceEngine.Runtime"
   ],
   "autoReferenced": true,
   "overrideReferences": true,
   "precompiledReferences": [
-    "Newtonsoft.Json.dll",
-    "MotionAI.DotNet.dll",
+    "MotionAI.Core.dll",
+    "VoiceEngine.Core.dll",
     "System.Text.Json.dll",
-    "VoiceEngine.Core.dll"
+    "Newtonsoft.Json.dll"
   ]
 }

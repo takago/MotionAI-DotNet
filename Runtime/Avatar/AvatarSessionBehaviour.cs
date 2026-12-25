@@ -3,13 +3,13 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Core.Avatar;
 using MotionAI.DotNet.UChat;
 
 namespace MotionAI
 {
     [RequireComponent(typeof(MotionPlayer),typeof(SharedPoseSession),typeof(AudioSource))]
-    public sealed class UnityVoiceAvatar : MonoBehaviour
+    public sealed class AvatarSessionBehaviour : MonoBehaviour
     {
         public string settingsPath="settings.json";
         public SkinnedMeshRenderer mouthMesh;
@@ -98,7 +98,7 @@ namespace MotionAI
                 chat=new UChatEngine(settings.Chat,(uri,key,skip,ct)=>EngineWebSocket.ConnectAsync(uri,key,!skip,ct));avatar=new AvatarSession(chat,new UnityAvatarMotion(player,pose),settings,performance.Expressions,performance.SupportsText&&settings.Llm.Enabled&&policy.EmotionText!="off");
                 audio=new UnityUChatAudio(chat,GetComponent<AudioSource>());await audio.StartAsync(token,MicrophoneDevice);token.ThrowIfCancellationRequested();
                 Status="Connecting";await avatar.ConnectAsync();token.ThrowIfCancellationRequested();connectionReady=true;Status="Ready";
-            }catch(Exception e){if(ReferenceEquals(life,c)){StopChat();Status=e.GetType().Name;Debug.LogWarning("VoiceAvatar: "+Status);}}
+            }catch(Exception e){if(ReferenceEquals(life,c)){StopChat();Status=e.GetType().Name;Debug.LogWarning("LLMChat: "+Status);}}
         }
         void Update(){if(!Running)return;try{audio?.Tick();if(connectionReady)avatar?.Tick();if(connectionReady&&audio!=null&&chat!=null){Status=chat.Status;if(!chat.Connected){StopChat();Status="Disconnected; start again";return;}}}catch(Exception e){StopChat();Status=e.GetType().Name;}}
         void LateUpdate()

@@ -31,7 +31,7 @@ namespace MotionAI
         public void CaptureBaseline(){RestoreVisualLayer();Ensure();baseline.Clear();foreach(var b in map.Values)baseline[b.name]=b.bone.localRotation;if(map.TryGetValue("hips",out var hip))baseHip=hip.bone.localPosition;hasBaseline=true;}
         public void RestoreBaseline(){RestoreVisualLayer();if(!hasBaseline||map==null)return;foreach(var b in map.Values)if(b.bone!=null&&baseline.TryGetValue(b.name,out var q))b.bone.localRotation=q;if(map.TryGetValue("hips",out var hip)&&hip.bone!=null)hip.bone.localPosition=baseHip;hasBaseline=false;}
         static readonly Func<Quaternion,Quaternion,Quaternion> Multiply=(a,b)=>a*b;
-        Quaternion Fold(Pose p,string name,out bool hasRotation)=>MotionAI.DotNet.HumanoidBones.Fold(p.Rotations,name,map,HumanBones.Parent,Quaternion.identity,Multiply,out hasRotation);
+        Quaternion Fold(Pose p,string name,out bool hasRotation)=>MotionAI.Core.HumanoidBones.Fold(p.Rotations,name,map,HumanBones.Parent,Quaternion.identity,Multiply,out hasRotation);
         static Quaternion Retarget(BoneBinding b,Quaternion delta)=>b.restLocal*Quaternion.Inverse(b.restGlobal)*delta*b.restGlobal;
         public Quaternion LocalRotation(BoneBinding b,Pose p){Ensure();return Retarget(b,Fold(p,b.name,out _));}
         Vector3 LocalHip(BoneBinding b,Vector3 offset){var delta=offset*(hipsHeight/.9f);var world=Root.TransformVector(delta);return b.restPosition+(b.bone.parent!=null?b.bone.parent.InverseTransformVector(world):world);}
@@ -43,7 +43,7 @@ namespace MotionAI
         // Positions in a fixed session scene basis, scaled using the captured rest hip height.
         public Newtonsoft.Json.Linq.JObject CaptureSharedFrame(long seq,double time,Vector3 origin,Quaternion basis)
             =>Newtonsoft.Json.Linq.JObject.Parse(System.Text.Json.JsonSerializer.Serialize(CaptureWireFrame(seq,time,origin,basis)));
-        internal MotionAI.DotNet.PoseFrame CaptureWireFrame(long seq,double time,Vector3 origin,Quaternion basis)
+        internal MotionAI.Core.PoseFrame CaptureWireFrame(long seq,double time,Vector3 origin,Quaternion basis)
         {
             Ensure();var pose=CaptureCanonicalPose();var inv=Quaternion.Inverse(basis);
             float scale=Root.TransformVector(Vector3.up).magnitude*hipsHeight;
@@ -53,17 +53,17 @@ namespace MotionAI
             foreach(var b in map.Values)points[b.name]=CanonicalPoint(visualBasePoints.TryGetValue(b.bone,out var savedPoint)?savedPoint:b.bone.position);
             void FillToes(string toes,string footName){if(!points.ContainsKey(toes)&&map.TryGetValue(footName,out var foot))points[toes]=CanonicalPoint(foot.bone.position+foot.bone.rotation*Quaternion.Inverse(foot.restGlobal)*new Vector3(0,-.055f,.12f)*(scale/.9f));}
             FillToes("leftToes","leftFoot");FillToes("rightToes","rightFoot");
-            MotionAI.DotNet.PoseWire.CompletePoints(points);
-            return MotionAI.DotNet.PoseWire.Frame(pose,points,seq,time,true);
+            MotionAI.Core.PoseWire.CompletePoints(points);
+            return MotionAI.Core.PoseWire.Frame(pose,points,seq,time,true);
         }
         Quaternion RestRelativeRotation(BoneBinding b)=>HumanBones.Unit(b.restGlobal*Quaternion.Inverse(b.restLocal)*(visualBaseline.TryGetValue(b.bone,out var q)?q:b.bone.localRotation)*Quaternion.Inverse(b.restGlobal));
         internal void RestoreVisualLayer(){foreach(var p in visualBaseline)if(p.Key!=null)p.Key.localRotation=p.Value;visualBaseline.Clear();visualBasePoints.Clear();}
         internal void ApplyVisualRotation(string name,Quaternion worldDelta){Ensure();if(!map.TryGetValue(name,out var b)||b.bone==null)return;var t=b.bone;if(visualBaseline.Count==0)foreach(var joint in map.Values)if(joint.bone!=null)visualBasePoints[joint.bone]=joint.bone.position;if(!visualBaseline.ContainsKey(t))visualBaseline[t]=t.localRotation;t.rotation=worldDelta*t.rotation;}
         Vector3 CaptureHipOffset(BoneBinding hip){var delta=hip.bone.localPosition-hip.restPosition;var w=hip.bone.parent!=null?hip.bone.parent.TransformVector(delta):delta;return Root.InverseTransformVector(w)*(.9f/hipsHeight);}
         public Pose CapturePose(){Ensure();var p=new Pose();foreach(var b in map.Values)p.Rotations[b.name]=RestRelativeRotation(b);if(map.TryGetValue("hips",out var hip)){p.HipsOffset=CaptureHipOffset(hip);p.HasHips=true;}return p;}
-        internal MotionAI.DotNet.HumanoidPose CaptureCanonicalPose()
+        internal MotionAI.Core.HumanoidPose CaptureCanonicalPose()
         {
-            Ensure();var p=new MotionAI.DotNet.HumanoidPose();
+            Ensure();var p=new MotionAI.Core.HumanoidPose();
             foreach(var b in map.Values){var q=HumanBones.Mirror(RestRelativeRotation(b));p.Rotations[b.name]=new System.Numerics.Quaternion(q.x,q.y,q.z,q.w);}
             if(map.TryGetValue("hips",out var hip)){var h=HumanBones.Mirror(CaptureHipOffset(hip));p.HipsOffset=new System.Numerics.Vector3(h.x,h.y,h.z);}
             return p;
@@ -74,7 +74,7 @@ namespace MotionAI
         public static Pose Mix(Pose a,Pose b,float alpha)
         {
             alpha=Mathf.Clamp01(alpha);var result=new Pose{HasHips=a.HasHips||b.HasHips,HipsOffset=Vector3.Lerp(a.HipsOffset,b.HipsOffset,alpha)};
-            MotionAI.DotNet.PoseInterpolation.MixRotations(a.Rotations,b.Rotations,result.Rotations,Quaternion.identity,alpha,(x,y,t)=>Quaternion.Slerp(HumanBones.Unit(x),HumanBones.Unit(y),t));
+            MotionAI.Core.PoseInterpolation.MixRotations(a.Rotations,b.Rotations,result.Rotations,Quaternion.identity,alpha,(x,y,t)=>Quaternion.Slerp(HumanBones.Unit(x),HumanBones.Unit(y),t));
             return result;
         }
     }

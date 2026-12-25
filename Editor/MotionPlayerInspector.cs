@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-namespace MotionAI.Editor
+namespace MotionAI.Unity.Editor
 {
     [CustomEditor(typeof(MotionPlayer)),CanEditMultipleObjects]
     public sealed class MotionPlayerInspector:UnityEditor.Editor

@@ -1,3 +1,3 @@
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("MotionAI.Tests")]
+[assembly: InternalsVisibleTo("MotionAI.Unity.Tests")]

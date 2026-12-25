@@ -16,12 +16,12 @@ namespace MotionAI
         static float F(JToken t){float v=t.Value<float>();if(float.IsNaN(v)||float.IsInfinity(v))throw new FormatException("Nonfinite number");return v;}
         public static MotionData Read(byte[] bytes)=>FromClip(ReadCore(bytes));
         public static void Validate(byte[] bytes){_ = new ClipPlaybackSource(ReadCore(bytes));}
-        internal static MotionAI.DotNet.MotionClip ReadCore(byte[] bytes)
+        internal static MotionAI.Core.MotionClip ReadCore(byte[] bytes)
         {
             if(bytes==null||bytes.Length<20||bytes.Length>MaxBytes)throw new FormatException("Invalid VRMA size");
-            return MotionAI.DotNet.MotionClip.Read(bytes);
+            return MotionAI.Core.MotionClip.Read(bytes);
         }
-        internal static MotionData FromClip(MotionAI.DotNet.MotionClip clip)
+        internal static MotionData FromClip(MotionAI.Core.MotionClip clip)
         {
             var motion=new MotionData();
             foreach(var pair in clip.Rotations)
@@ -52,17 +52,17 @@ namespace MotionAI
         // Explicit authoring boundary: convert editable Unity keys once, then use the shared writer.
         public static byte[] Write(MotionData motion)
         {
-            var rotations=new Dictionary<string,MotionAI.DotNet.Track<System.Numerics.Quaternion>>();
+            var rotations=new Dictionary<string,MotionAI.Core.Track<System.Numerics.Quaternion>>();
             foreach(var pair in motion.Rotations)
             {
                 var tr=pair.Value;if(tr.Times.Count!=tr.Values.Count)throw new FormatException("Invalid rotation track");
                 if(tr.Times.Count==0)continue;
-                rotations[pair.Key]=new MotionAI.DotNet.Track<System.Numerics.Quaternion>(tr.Times.ToArray(),tr.Values.Select(q=>{q=HumanBones.Mirror(HumanBones.Unit(q));return new System.Numerics.Quaternion(q.x,q.y,q.z,q.w);}).ToArray(),tr.Step);
+                rotations[pair.Key]=new MotionAI.Core.Track<System.Numerics.Quaternion>(tr.Times.ToArray(),tr.Values.Select(q=>{q=HumanBones.Mirror(HumanBones.Unit(q));return new System.Numerics.Quaternion(q.x,q.y,q.z,q.w);}).ToArray(),tr.Step);
             }
             var h=motion.Hips;if(h.Times.Count!=h.Values.Count)throw new FormatException("Invalid hip track");
-            MotionAI.DotNet.Track<System.Numerics.Vector3> hips=null;
-            if(h.Times.Count>0)hips=new MotionAI.DotNet.Track<System.Numerics.Vector3>(h.Times.ToArray(),h.Values.Select(v=>{v=HumanBones.Mirror(v);return new System.Numerics.Vector3(v.x,v.y,v.z);}).ToArray(),h.Step);
-            return MotionAI.DotNet.VrmaWriter.Write(rotations,hips);
+            MotionAI.Core.Track<System.Numerics.Vector3> hips=null;
+            if(h.Times.Count>0)hips=new MotionAI.Core.Track<System.Numerics.Vector3>(h.Times.ToArray(),h.Values.Select(v=>{v=HumanBones.Mirror(v);return new System.Numerics.Vector3(v.x,v.y,v.z);}).ToArray(),h.Step);
+            return MotionAI.Core.VrmaWriter.Write(rotations,hips);
         }
     }
 }

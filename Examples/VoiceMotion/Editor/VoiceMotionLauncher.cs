@@ -1,6 +1,6 @@
 using System;
 using UnityEditor;
-using MotionAI.Editor;
+using MotionAI.Unity.Editor;
 public sealed class VoiceMotionLauncher : SampleLauncherWindow
 {
     [MenuItem("Window/MotionAI/VoiceMotion", false, 11)]

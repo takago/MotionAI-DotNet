@@ -1,0 +1,15 @@
+{
+  "name": "LLMChat.Unity",
+  "references": [
+    "MotionAI.Unity",
+    "VoiceEngine.Runtime"
+  ],
+  "autoReferenced": true,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "MotionAI.Core.dll",
+    "VoiceEngine.Core.dll",
+    "System.Text.Json.dll",
+    "Newtonsoft.Json.dll"
+  ]
+}

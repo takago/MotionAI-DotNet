@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.TextCore.LowLevel;
 using TMPro;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Core.Avatar;
 
 namespace MotionAI
 {

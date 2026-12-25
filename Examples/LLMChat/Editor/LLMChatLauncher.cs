@@ -1,7 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
-using MotionAI.Editor;
+using MotionAI.Unity.Editor;
 using MotionAI;
 
 public sealed class LLMChatLauncher : SampleLauncherWindow
@@ -10,12 +10,12 @@ public sealed class LLMChatLauncher : SampleLauncherWindow
     public static void Open()=>GetWindow<LLMChatLauncher>("LLMChat");
     protected override string SampleTitle=>"LLMChat";
     protected override string[] SceneNames=>new[]{"LLMChat"};
-    protected override Type[] Components=>new[]{typeof(VoiceAvatar)};
+    protected override Type[] Components=>new[]{typeof(LLMChatBehaviour)};
     protected override bool RequiresRealtime=>true;
     protected override void Configure(GameObject root,Camera camera,Light light)
     {
-        var view = root.GetComponent<VoiceAvatar>(); view.viewCamera = camera; view.keyLight = light;
-        var chat = root.GetComponent<UnityVoiceAvatar>();
+        var view = root.GetComponent<LLMChatBehaviour>(); view.viewCamera = camera; view.keyLight = light;
+        var chat = root.GetComponent<AvatarSessionBehaviour>();
         foreach (var mesh in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
         {
             if (mesh.sharedMesh == null) continue;
@@ -30,7 +30,7 @@ public sealed class LLMChatLauncher : SampleLauncherWindow
         // Keep the existing Studio material path for compatibility and shader retention.
         const string folder = "Assets/MotionAI";
         if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets", "MotionAI");
-        const string materialPath = folder + "/VoiceAvatarFloorGrid.mat";
+        const string materialPath = folder + "/LLMChatFloorGrid.mat";
         var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
         if (material == null)
         {

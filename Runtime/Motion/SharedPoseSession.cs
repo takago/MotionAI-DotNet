@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
-using Core=MotionAI.DotNet;
+using Core=MotionAI.Core;
 
 namespace MotionAI
 {

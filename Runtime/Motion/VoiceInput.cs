@@ -1,3 +1,4 @@
+using VoicePcmEncoder = global::MotionAI.DotNet.VoicePcmEncoder;
 using System;
 using System.Collections.Generic;
 using System.IO;

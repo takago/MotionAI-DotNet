@@ -4,7 +4,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-namespace MotionAI.Editor
+namespace MotionAI.Unity.Editor
 {
     public sealed class VrmModels : EditorWindow
     {

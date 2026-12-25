@@ -31,7 +31,7 @@ Play Modeで「モーション → 音声」を開き，実際のマイク名を
 
 ```bash
 cd MotionAI-DotNet
-python3 adapters/Unity/Tools/mock_server.py --port 28003
+python3 adapters/MotionAI.Unity/Tools/mock_server.py --port 28003
 ```
 
 ポート28003が既に使われていれば別のポートを指定します．モックはlocalhost限定で，固定の2秒間のVRMAとSSE，固定の説明文を返します．AI推論は行いません．Unity側でAPI URLを同じポートに設定してください．

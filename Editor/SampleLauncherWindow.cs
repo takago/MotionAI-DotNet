@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEditor.SceneManagement;
 using MotionAI;
 
-namespace MotionAI.Editor
+namespace MotionAI.Unity.Editor
 {
     public abstract class SampleLauncherWindow : EditorWindow
     {

@@ -1,3 +1,4 @@
+using VoicePcmEncoder = global::MotionAI.DotNet.VoicePcmEncoder;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -5,7 +6,7 @@ using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace MotionAI.Tests
+namespace MotionAI.Unity.Tests
 {
     public sealed class MotionTests
     {
@@ -135,7 +136,7 @@ namespace MotionAI.Tests
         static JObject Chunk(int index,int start,float a,float b){return new JObject{["index"]=index,["startFrame"]=start,["hips"]=new JArray(new JObject{["t"]=a,["p"]=new JArray(start,0,0)},new JObject{["t"]=b,["p"]=new JArray(start+1,0,0)}),["tracks"]=new JObject{["hips"]=new JArray(new JObject{["r"]=new JArray(0,start*30,0)},new JObject{["r"]=new JArray(0,(start+1)*30,0)})}};}
         static System.Text.Json.JsonElement Json(JObject obj)
         {using(var doc=System.Text.Json.JsonDocument.Parse(obj.ToString(Newtonsoft.Json.Formatting.None)))return doc.RootElement.Clone();}
-        static MotionAI.DotNet.StreamingMotion Stream(){var m=new MotionAI.DotNet.StreamingMotion();m.Begin(Json(new JObject{["fps"]=20,["numFrames"]=4}));return m;}
+        static MotionAI.Core.StreamingMotion Stream(){var m=new MotionAI.Core.StreamingMotion();m.Begin(Json(new JObject{["fps"]=20,["numFrames"]=4}));return m;}
         [Test] public void StreamChunksAppend(){var m=Stream();m.Append(Json(Chunk(0,0,0,.05f)));m.Append(Json(Chunk(1,2,.1f,.15f)));m.Complete();var source=new StreamPlaybackSource(m);Assert.AreEqual(4,m.Frames);Assert.AreEqual(.15f,source.Duration,1e-6f);Assert.AreEqual(-1.5f,source.Sample(.075f).HipsOffset.x,1e-5f);Assert.AreEqual(45,Quaternion.Angle(Quaternion.identity,source.Sample(.075f).Rotation("hips")),.01f);}
         [Test] public void StreamRejectsDuplicateGapAndInvalidWithoutMutation(){var m=Stream();m.Append(Json(Chunk(0,0,0,.05f)));Assert.Throws<FormatException>(()=>m.Append(Json(Chunk(0,0,0,.05f))));Assert.Throws<FormatException>(()=>m.Append(Json(Chunk(2,4,.1f,.15f))));var bad=Chunk(1,2,.1f,.15f);bad["tracks"]["hips"][1]["r"][0]="invalid";Assert.Throws<FormatException>(()=>m.Append(Json(bad)));Assert.AreEqual(2,m.Frames);Assert.AreEqual(.05f,m.Duration,1e-6f);Assert.Throws<FormatException>(()=>m.Complete());m.Append(Json(Chunk(1,2,.1f,.15f)));m.Complete();}
         [Test] public void StreamRejectsChangedSkeleton(){var m=Stream();m.Append(Json(Chunk(0,0,0,.05f)));var bad=Chunk(1,2,.1f,.15f);((JObject)bad["tracks"])["head"]=bad["tracks"]["hips"].DeepClone();Assert.Throws<FormatException>(()=>m.Append(Json(bad)));Assert.AreEqual(2,m.Frames);}
@@ -179,7 +180,7 @@ namespace MotionAI.Tests
                 var motion=new MotionData{Duration=1};
                 var rotation=new Track<Quaternion>();rotation.Add(0,Quaternion.identity);rotation.Add(1,Quaternion.AngleAxis(90,Vector3.up));motion.Rotations["neck"]=rotation;
                 motion.Hips.Add(0,Vector3.zero);motion.Hips.Add(1,new Vector3(1,.2f,3));
-                var clip=MotionAI.Editor.MotionClipTools.ToTransformClip(motion,rig,2);
+                var clip=MotionAI.Unity.Editor.MotionClipTools.ToTransformClip(motion,rig,2);
                 try
                 {
                     AnimationCurve Curve(string path,string property)=>UnityEditor.AnimationUtility.GetEditorCurve(clip,UnityEditor.EditorCurveBinding.FloatCurve(path,typeof(Transform),property));

@@ -7,9 +7,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using Newtonsoft.Json.Linq;
 
-namespace MotionAI.Editor
+namespace MotionAI.Unity.Editor
 {
-    public sealed partial class MotionStudio
+    public sealed partial class MotionTesterWindow
     {
         void ConfigurePose(SharedPoseSession session,bool recognize)
         {

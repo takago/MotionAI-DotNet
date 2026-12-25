@@ -6,16 +6,16 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using MotionAI;
-using MotionAI.Editor;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Unity.Editor;
+using MotionAI.Core.Avatar;
 using Object = UnityEngine.Object;
 
 // Optional imported sample. Does not depend on UniVRM assemblies directly.
-public sealed class VoiceAvatarStudio : EditorWindow
+public sealed class LLMChatEditor : EditorWindow
 {
     [SerializeField] GameObject prefab;
     [SerializeField] GameObject character;
-    [SerializeField] VoiceAvatar target;
+    [SerializeField] LLMChatBehaviour target;
     [SerializeField] Camera existingCamera;
     [SerializeField] Light existingLight;
     [SerializeField] bool manageExistingView;
@@ -28,18 +28,18 @@ public sealed class VoiceAvatarStudio : EditorWindow
     bool error;
     Vector2 scroll;
     double repaintAt;
-    string Pref(string name) => "jp.takago.motionai.voiceavatar.studio." + Application.dataPath + "." + name;
+    string Pref(string name) => "jp.takago.motionai.llmchat.studio." + Application.dataPath + "." + name;
     string T(string en, string ja) => japanese ? ja : en;
     string ProjectRoot => Path.GetDirectoryName(Application.dataPath);
     string EffectiveConfig => UnifiedConnection.ChatPath();
     static bool SceneObject(Component c) => c != null && c.gameObject.scene.IsValid() && c.gameObject.scene.isLoaded && !EditorUtility.IsPersistent(c);
-    static VoiceAvatar[] SceneAvatars() => Resources.FindObjectsOfTypeAll<VoiceAvatar>().Where(SceneObject).ToArray();
+    static LLMChatBehaviour[] SceneAvatars() => Resources.FindObjectsOfTypeAll<LLMChatBehaviour>().Where(SceneObject).ToArray();
     static bool ValidAnimator(Animator a) => a != null && a.avatar != null && a.avatar.isValid && a.avatar.isHuman;
     static Animator SelectedAnimator(GameObject go) => go == null ? null : go.GetComponentInParent<Animator>(true);
     static bool Editable => !EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isCompiling && PrefabStageUtility.GetCurrentPrefabStage() == null;
 
-    [MenuItem("Window/MotionAI/LLMChatStudio", false, 30)]
-    public static void Open() => GetWindow<VoiceAvatarStudio>("LLMChatStudio");
+    [MenuItem("Window/MotionAI/LLMChatEditor", false, 30)]
+    public static void Open() => GetWindow<LLMChatEditor>("LLMChatEditor");
     void OnEnable()
     {
         minSize = new Vector2(390, 530);
@@ -52,7 +52,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
     {
         EditorApplication.playModeStateChanged -= ModeChanged;
         EditorApplication.update -= Tick;
-        // Closing the Editor UI must not disconnect a running VoiceAvatar.
+        // Closing the Editor UI must not disconnect a running LLMChat.
     }
     void ModeChanged(PlayModeStateChange state)
     {
@@ -102,17 +102,17 @@ public sealed class VoiceAvatarStudio : EditorWindow
             return false;
         }
     }
-    void ApplyConfig(VoiceAvatar voice)
+    void ApplyConfig(LLMChatBehaviour voice)
     {
-        if (!SceneObject(voice)) throw new InvalidOperationException(T("Select a scene VoiceAvatar.", "シーン内のVoiceAvatarを選択してください．"));
-        var chat = voice.GetComponent<UnityVoiceAvatar>();
-        if (chat == null) throw new InvalidOperationException("UnityVoiceAvatar missing");
+        if (!SceneObject(voice)) throw new InvalidOperationException(T("Select a scene LLMChat.", "シーン内のLLMChatを選択してください．"));
+        var chat = voice.GetComponent<AvatarSessionBehaviour>();
+        if (chat == null) throw new InvalidOperationException("AvatarSessionBehaviour missing");
         if (chat.Running) throw new InvalidOperationException(T("Disconnect before changing configuration.", "接続を切断してから設定を変更してください．"));
         if (string.IsNullOrWhiteSpace(EffectiveConfig)) throw new InvalidOperationException(T("Choose settings.json first.", "先にsettings.jsonを選択してください．"));
         // MOTIONAI_SETTINGS is a process override; never change it silently.
         string path = UnifiedConnection.DefaultFile;
         if (chat.settingsPath == path) return;
-        Undo.RecordObject(chat, "VoiceAvatar configuration");
+        Undo.RecordObject(chat, "LLMChat configuration");
         chat.settingsPath = path;
         PrefabUtility.RecordPrefabInstancePropertyModifications(chat);
         EditorUtility.SetDirty(chat);
@@ -138,7 +138,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var root = PrefabUtility.InstantiatePrefab(asset, scene) as GameObject;
         if (root == null) throw new InvalidOperationException("Could not instantiate VRM/prefab");
-        Undo.RegisterCreatedObjectUndo(root, "Place VoiceAvatar");
+        Undo.RegisterCreatedObjectUndo(root, "Place LLMChat");
         root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
         target = Setup(root.GetComponent<Animator>(), true, true, null, null, true);
         if (!EditorSceneManager.SaveScene(scene, path)) throw new IOException(T("Scene was created but could not be saved. Save it manually.", "シーンを作成しましたが保存できませんでした．手動で保存してください．"));
@@ -153,11 +153,11 @@ public sealed class VoiceAvatarStudio : EditorWindow
         if (!SceneObject(animator) || !ValidAnimator(animator)) throw new InvalidOperationException(T("Select a scene Humanoid in Hierarchy.", "Hierarchyで有効なHumanoidを選択してください．"));
         if (!ValidateConfig()) return;
         if (SceneAvatars().Any(v => v.gameObject != animator.gameObject))
-            throw new InvalidOperationException(T("This sample supports one VoiceAvatar in the loaded scenes. Open another scene or use the existing VoiceAvatar.", "このサンプルは読み込み中のシーンにVoiceAvatarを1体だけ配置します．別のシーンを開くか，既存のVoiceAvatarを使用してください．"));
+            throw new InvalidOperationException(T("This sample supports one LLMChat in the loaded scenes. Open another scene or use the existing LLMChat.", "このサンプルは読み込み中のシーンにLLMChatを1体だけ配置します．別のシーンを開くか，既存のLLMChatを使用してください．"));
         var rig = animator.GetComponent<HumanoidRig>();
         bool capture = rig == null || !rig.Calibrated || rig.animator != animator;
         if (capture && !ConfirmPose()) return;
-        Undo.IncrementCurrentGroup(); int group = Undo.GetCurrentGroup(); Undo.SetCurrentGroupName("Add VoiceAvatar");
+        Undo.IncrementCurrentGroup(); int group = Undo.GetCurrentGroup(); Undo.SetCurrentGroupName("Add LLMChat");
         try
         {
             target = Setup(animator, capture, manageExistingView, existingCamera, existingLight, addMissingView);
@@ -167,23 +167,23 @@ public sealed class VoiceAvatarStudio : EditorWindow
         }
         catch { Undo.RevertAllDownToGroup(group); throw; }
     }
-    VoiceAvatar Setup(Animator animator, bool capture, bool manage, Camera camera, Light light, bool addMissing)
+    LLMChatBehaviour Setup(Animator animator, bool capture, bool manage, Camera camera, Light light, bool addMissing)
     {
         if (!ValidAnimator(animator)) throw new InvalidOperationException("Invalid Humanoid Animator");
         var root = animator.gameObject;
         var scene = root.scene;
         var player = root.GetComponent<MotionPlayer>() ?? Undo.AddComponent<MotionPlayer>(root);
         var rig = root.GetComponent<HumanoidRig>();
-        Undo.RecordObject(animator, "VoiceAvatar Animator"); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-        Undo.RecordObject(rig, "VoiceAvatar T-pose"); rig.animator = animator;
+        Undo.RecordObject(animator, "LLMChat Animator"); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        Undo.RecordObject(rig, "LLMChat T-pose"); rig.animator = animator;
         if (capture) rig.CaptureTPose();
         PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
         PrefabUtility.RecordPrefabInstancePropertyModifications(rig);
         if (!rig.Calibrated) throw new InvalidOperationException("T-pose calibration failed");
         EditorUtility.SetDirty(rig);
-        var voice = root.GetComponent<VoiceAvatar>() ?? Undo.AddComponent<VoiceAvatar>(root);
-        var chat = root.GetComponent<UnityVoiceAvatar>();
-        Undo.RecordObject(voice, "VoiceAvatar view"); Undo.RecordObject(chat, "VoiceAvatar lip sync");
+        var voice = root.GetComponent<LLMChatBehaviour>() ?? Undo.AddComponent<LLMChatBehaviour>(root);
+        var chat = root.GetComponent<AvatarSessionBehaviour>();
+        Undo.RecordObject(voice, "LLMChat view"); Undo.RecordObject(chat, "LLMChat lip sync");
         if (chat.mouthMesh == null || chat.mouthBlendShape < 0 || chat.mouthMesh.sharedMesh == null || chat.mouthBlendShape >= chat.mouthMesh.sharedMesh.blendShapeCount)
         {
             chat.mouthMesh = null; chat.mouthBlendShape = -1;
@@ -206,7 +206,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
         if (light != null && light.gameObject.scene != scene) throw new InvalidOperationException(T("Choose a light in the character's scene.", "キャラクターと同じシーンの照明を指定してください．"));
         if (camera == null && addMissing)
         {
-            var go = NewObject("VoiceAvatar Camera", scene);
+            var go = NewObject("LLMChat Camera", scene);
             camera = Undo.AddComponent<Camera>(go); go.tag = "MainCamera";
             go.transform.position = root.transform.position + new Vector3(0, 1.2f, 3.2f);
             go.transform.LookAt(root.transform.position + Vector3.up * .95f);
@@ -217,11 +217,11 @@ public sealed class VoiceAvatarStudio : EditorWindow
         {
             var listener = camera.GetComponent<AudioListener>();
             if (listener == null) Undo.AddComponent<AudioListener>(camera.gameObject);
-            else { Undo.RecordObject(listener, "VoiceAvatar listener"); listener.enabled = true; }
+            else { Undo.RecordObject(listener, "LLMChat listener"); listener.enabled = true; }
         }
         if (light == null && addMissing)
         {
-            var go = NewObject("VoiceAvatar Key Light", scene);
+            var go = NewObject("LLMChat Key Light", scene);
             light = Undo.AddComponent<Light>(go); light.type = LightType.Directional; light.intensity = .8f; go.transform.rotation = Quaternion.Euler(35, -30, 0);
         }
         voice.viewCamera = camera; voice.keyLight = light; voice.manageView = manage;
@@ -238,7 +238,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
         if (shader == null || !shader.isSupported) return null;
         const string folder = "Assets/MotionAI";
         if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets", "MotionAI");
-        const string path = folder + "/VoiceAvatarFloorGrid.mat";
+        const string path = folder + "/LLMChatFloorGrid.mat";
         var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (existing != null && existing.shader == shader) return existing;
         // Never replace an unrelated asset at the same path.
@@ -256,7 +256,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
     {
         RequireEditable();
         if (!ValidateConfig()) return;
-        if (!SceneObject(target) || !target.isActiveAndEnabled) throw new InvalidOperationException(T("Prepare an enabled VoiceAvatar first.", "有効なVoiceAvatarを準備してください．"));
+        if (!SceneObject(target) || !target.isActiveAndEnabled) throw new InvalidOperationException(T("Prepare an enabled LLMChat first.", "有効なLLMChatを準備してください．"));
         ApplyConfig(target);
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         EditorApplication.isPlaying = true;
@@ -266,7 +266,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
         FindTarget();
         using(new EditorGUILayout.HorizontalScope())
         {
-            GUILayout.Label("LLMChatStudio",EditorStyles.boldLabel);GUILayout.FlexibleSpace();
+            GUILayout.Label("LLMChatEditor",EditorStyles.boldLabel);GUILayout.FlexibleSpace();
             if(GUILayout.Button(japanese?"EN":"日本語",EditorStyles.miniButton,GUILayout.Width(55))){japanese=!japanese;EditorPrefs.SetBool(Pref("japanese"),japanese);}
         }
         scroll=EditorGUILayout.BeginScrollView(scroll);
@@ -314,7 +314,7 @@ public sealed class VoiceAvatarStudio : EditorWindow
         if(!Application.isPlaying)
         {
             Heading(T("Run","実行"));
-            target=(VoiceAvatar)EditorGUILayout.ObjectField(T("Scene target","シーン内の対象"),target,typeof(VoiceAvatar),true);
+            target=(LLMChatBehaviour)EditorGUILayout.ObjectField(T("Scene target","シーン内の対象"),target,typeof(LLMChatBehaviour),true);
             if(Button(T("Play scene","Play Modeを開始"),Editable&&ConfigExists()&&SceneObject(target)&&target.isActiveAndEnabled,true))Try(Play);
         }
         if(!string.IsNullOrEmpty(status))EditorGUILayout.HelpBox(status,error?MessageType.Error:MessageType.Info);

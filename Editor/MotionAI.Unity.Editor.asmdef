@@ -1,19 +1,18 @@
 {
-  "name": "MotionAI.Demo.Editor",
+  "name": "MotionAI.Unity.Editor",
+  "rootNamespace": "MotionAI.Unity.Editor",
   "references": [
-    "MotionAI.Runtime",
-    "MotionAI.Editor",
-    "MotionAI.Demo.Runtime",
+    "MotionAI.Unity",
     "VoiceEngine.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
   ],
   "overrideReferences": true,
   "precompiledReferences": [
     "Newtonsoft.Json.dll",
-    "MotionAI.DotNet.dll",
+    "MotionAI.Core.dll",
     "System.Text.Json.dll",
     "VoiceEngine.Core.dll"
-  ],
-  "includePlatforms": [
-    "Editor"
   ]
 }

@@ -1,5 +1,5 @@
 using UnityEngine;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Core.Avatar;
 
 namespace MotionAI
 {

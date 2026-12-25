@@ -1,12 +1,12 @@
 {
-  "core_commit": "c2e4cc9c0e0f4b8a57489d350037386e3a9dbdff",
-  "core_source_sha256": "1a1323f0448bcd56281771394d4f50f6db9052f9b90721f99cb460d3605e33a9",
+  "core_commit": "1232fcfee293fe7112d649ce345fe62588e096c4",
+  "core_source_sha256": "8e92b9e428e462c2ba80bfceb5b223fd2bb91dd586b7649a7dc611024e50defd",
   "target": "netstandard2.1",
   "dlls": {
-    "MotionAI.DotNet.dll": "d85ee0f61f9a4212d594c04bb520e35772126d1905a2ea77530c097ea007840b"
+    "MotionAI.Core.dll": "da4aba0497269b561b77070257bf591a25c60683bf0787b144665a3feba0cae0"
   },
   "sources": {
-    "MotionAI.DotNet.dll": "project"
+    "MotionAI.Core.dll": "project"
   },
   "status": "Development; Unity dependency/AOT audit required",
   "voiceengine_commit": "62cecaac53855f5de50800a2e919454e62b0c7d9",

@@ -1,10 +1,11 @@
+using VoicePcm = global::MotionAI.DotNet.VoicePcm;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using MotionAI;
-using MotionAI.DotNet;
+using MotionAI.Core;
 using Player = MotionAI.MotionPlayer;
 
 [RequireComponent(typeof(Player))]

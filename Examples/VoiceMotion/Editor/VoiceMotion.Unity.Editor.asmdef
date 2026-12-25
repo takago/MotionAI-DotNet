@@ -1,0 +1,20 @@
+{
+  "name": "VoiceMotion.Unity.Editor",
+  "references": [
+    "MotionAI.Unity",
+    "MotionAI.Unity.Editor",
+    "VoiceMotion.Unity",
+    "VoiceEngine.Runtime"
+  ],
+  "autoReferenced": true,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "MotionAI.Core.dll",
+    "VoiceEngine.Core.dll",
+    "System.Text.Json.dll",
+    "Newtonsoft.Json.dll"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

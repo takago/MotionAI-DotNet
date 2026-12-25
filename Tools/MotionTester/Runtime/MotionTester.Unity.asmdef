@@ -1,7 +1,7 @@
 {
-  "name": "MotionAI.Demo.Runtime",
+  "name": "MotionTester.Unity",
   "references": [
-    "MotionAI.Runtime",
+    "MotionAI.Unity",
     "VoiceEngine.Runtime"
   ],
   "overrideReferences": true,

@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using UnityEngine;
-using MotionAI.DotNet;
+using MotionAI.Core;
 
 namespace MotionAI
 {

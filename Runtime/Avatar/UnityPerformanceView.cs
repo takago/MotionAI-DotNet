@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Core.Avatar;
 
 namespace MotionAI
 {

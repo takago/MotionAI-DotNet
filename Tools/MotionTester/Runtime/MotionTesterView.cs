@@ -6,7 +6,7 @@ namespace MotionAI
 {
     // Optional tiny OnGUI demo, no Canvas or Input System dependency.
     [RequireComponent(typeof(MotionPlayer))]
-    public sealed class MotionDemo:MonoBehaviour
+    public sealed class MotionTesterView:MonoBehaviour
     {
         public string prompt="Wave your right hand and lower it";
         public float duration=4;

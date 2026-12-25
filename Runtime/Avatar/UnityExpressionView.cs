@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Core.Avatar;
 
 namespace MotionAI
 {
@@ -31,7 +31,7 @@ namespace MotionAI
             if (key == null) return;
             string name = Convert.ToString(Member(key, "Preset"));
             if (string.IsNullOrEmpty(name)) name = key.ToString();
-            name = MotionAI.DotNet.VrmExpressionCatalog.Canonical(name);
+            name = MotionAI.Core.VrmExpressionCatalog.Canonical(name);
             if (name.Length > 0 && !keys.ContainsKey(name)) keys.Add(name, key);
         }
         public UnityExpressionView(GameObject root, SkinnedMeshRenderer mouth, int mouthIndex, bool enableExpression)

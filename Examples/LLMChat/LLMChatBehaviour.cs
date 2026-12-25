@@ -4,15 +4,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using MotionAI;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Core.Avatar;
 using MotionAI.DotNet.UChat;
 
-[RequireComponent(typeof(UnityVoiceAvatar))]
-public sealed class VoiceAvatar : MonoBehaviour
+[RequireComponent(typeof(AvatarSessionBehaviour))]
+public sealed class LLMChatBehaviour : MonoBehaviour
 {
     public Camera viewCamera;
     public Light keyLight;
-    // VoiceAvatar Studio: optional scene-owned view control
+    // LLMChat Studio: optional scene-owned view control
     public bool manageView = true;
     // Serialized template in the generated scene retains the unlit shader in the player.
     public Material gridMaterial;
@@ -23,7 +23,7 @@ public sealed class VoiceAvatar : MonoBehaviour
     bool gridUnavailable;
     static readonly int[] GridSizes={10,20,40};
     static readonly string[] GridSizeLabels={"10 m","20 m","40 m"};
-    UnityVoiceAvatar avatar;
+    AvatarSessionBehaviour avatar;
     static readonly string[] AudioModes={"Settings file","AEC full duplex","Half duplex","Full duplex (AEC off)"};
     AvatarViewSettings view;
     string configPath,viewStatus="";
@@ -143,7 +143,7 @@ public sealed class VoiceAvatar : MonoBehaviour
     }
     void Awake()
     {
-        avatar=GetComponent<UnityVoiceAvatar>();
+        avatar=GetComponent<AvatarSessionBehaviour>();
         configPath=UnifiedConnection.ChatPath(avatar.settingsPath);
         view=AvatarViewSettings.Load(configPath,false,out viewStatus);
         viewOrigin=transform.position;
@@ -175,12 +175,12 @@ public sealed class VoiceAvatar : MonoBehaviour
         if(!view.ShowGrid||!isActiveAndEnabled){if(gridObject!=null)gridObject.SetActive(false);return;}
         if(gridObject==null){
             Shader shader=gridMaterial!=null?gridMaterial.shader:Shader.Find("Unlit/Color");
-            if(shader==null||!shader.isSupported){if(!gridUnavailable)Debug.LogWarning("VoiceAvatar floor grid: unlit shader unavailable");gridUnavailable=true;return;}
+            if(shader==null||!shader.isSupported){if(!gridUnavailable)Debug.LogWarning("LLMChat floor grid: unlit shader unavailable");gridUnavailable=true;return;}
             gridUnavailable=false;
-            gridObject=new GameObject("VoiceAvatar Floor Grid");
+            gridObject=new GameObject("LLMChat Floor Grid");
             // Independent world-space stage object; never parent to moving avatar.
             gridObject.transform.position=viewOrigin+Vector3.down*.005f;
-            gridMesh=new Mesh { name="VoiceAvatar 1m Floor Grid" };
+            gridMesh=new Mesh { name="LLMChat 1m Floor Grid" };
             gridObject.AddComponent<MeshFilter>().sharedMesh=gridMesh;
             var renderer=gridObject.AddComponent<MeshRenderer>();
             renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;

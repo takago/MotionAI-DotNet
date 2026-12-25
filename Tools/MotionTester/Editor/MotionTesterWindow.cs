@@ -7,9 +7,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using Newtonsoft.Json.Linq;
 
-namespace MotionAI.Editor
+namespace MotionAI.Unity.Editor
 {
-    public sealed partial class MotionStudio:EditorWindow
+    public sealed partial class MotionTesterWindow:EditorWindow
     {
         [SerializeField] MotionPlayer player;[SerializeField] AnimationClip clip;string inputLanguage="auto",outputLanguage="ja",policy="";bool liveRecognition;string url="http://127.0.0.1:28003/v1",prompt="Wave your right hand and then lower it",status="Ready",description="";float duration=4;int steps=4;bool sse,progressive,lan,fromPose=true;byte[] vrma;CancellationTokenSource cancel;bool japanese,verifyTls=true;[NonSerialized] string key="";
         enum ConnectionState { Idle, Connecting, Success, Warning, Failure, Cancelled }
@@ -78,7 +78,7 @@ namespace MotionAI.Editor
 
         }
         [MenuItem("Window/MotionAI/Motion Tester", false, 20)]
-        public static void Open()=>GetWindow<MotionStudio>("Motion Tester");
+        public static void Open()=>GetWindow<MotionTesterWindow>("Motion Tester");
         void OnEnable(){minSize=new Vector2(380,600);LoadSettings();LoadCommonConnection(false);RestoreSessionMotion();EditorApplication.playModeStateChanged+=PlayModeChanged;EditorApplication.update+=TickPendingRequest;EditorSceneManager.sceneSaved+=SceneSaved;EditorSceneManager.sceneOpened+=SceneOpened;TryAutoSelectTarget();}
         void OnDisable(){localMicWav=null;KeepSessionMotion();SaveSettings();EditorApplication.playModeStateChanged-=PlayModeChanged;EditorApplication.update-=TickPendingRequest;EditorSceneManager.sceneSaved-=SceneSaved;EditorSceneManager.sceneOpened-=SceneOpened;cancel?.Cancel();if(player!=null&&Application.isPlaying){var session=player.GetComponent<SharedPoseSession>();if(session==null||session.mode==BehaviorMode.Off){session?.Disconnect();player.Stop();}}}
         void SceneOpened(UnityEngine.SceneManagement.Scene scene,OpenSceneMode mode){if(!IsScenePlayer(player)){TryAutoSelectTarget();Repaint();}}

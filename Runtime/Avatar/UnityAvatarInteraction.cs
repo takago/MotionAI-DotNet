@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Core.Avatar;
 using N = System.Numerics;
 
 namespace MotionAI

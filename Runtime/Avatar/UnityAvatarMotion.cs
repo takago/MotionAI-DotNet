@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Core.Avatar;
 
 namespace MotionAI
 {

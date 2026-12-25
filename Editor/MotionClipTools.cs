@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 
-namespace MotionAI.Editor
+namespace MotionAI.Unity.Editor
 {
     public static class MotionClipTools
     {

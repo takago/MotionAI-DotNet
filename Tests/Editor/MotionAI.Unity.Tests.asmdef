@@ -1,8 +1,8 @@
 {
-  "name": "MotionAI.Tests",
+  "name": "MotionAI.Unity.Tests",
   "references": [
-    "MotionAI.Runtime",
-    "MotionAI.Editor",
+    "MotionAI.Unity",
+    "MotionAI.Unity.Editor",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
     "VoiceEngine.Runtime"
@@ -15,7 +15,7 @@
   "precompiledReferences": [
     "nunit.framework.dll",
     "Newtonsoft.Json.dll",
-    "MotionAI.DotNet.dll",
+    "MotionAI.Core.dll",
     "System.Text.Json.dll",
     "VoiceEngine.Core.dll"
   ],

@@ -1,5 +1,5 @@
 using System;
-using Core=MotionAI.DotNet;
+using Core=MotionAI.Core;
 
 namespace MotionAI
 {

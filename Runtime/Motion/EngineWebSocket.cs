@@ -24,7 +24,7 @@ namespace MotionAI
             try
             {
                 if(uri.Scheme=="wss"&&!verify)return await ConnectDevelopmentAsync(uri,token,ct).ConfigureAwait(false);
-                return await MotionAI.DotNet.EngineSocket.ConnectStandardAsync(uri,token,false,ct).ConfigureAwait(false);
+                return await MotionAI.Core.EngineSocket.ConnectStandardAsync(uri,token,false,ct).ConfigureAwait(false);
             }
             catch(Exception e)when(ct.IsCancellationRequested){throw new OperationCanceledException("WebSocket connection cancelled",e,ct);}
             catch(Exception e){throw new IOException("WebSocket "+uri.AbsoluteUri+" (TLS verification "+(verify?"ON":"OFF")+"): "+Describe(e),e);}
