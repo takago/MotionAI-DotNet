@@ -1,10 +1,11 @@
+using global::VoiceEngine.Unity;
 using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using MotionAI.Core.Avatar;
-using MotionAI.DotNet.UChat;
+using VoiceEngine.Core.Realtime;
 
 namespace MotionAI
 {
@@ -14,9 +15,9 @@ namespace MotionAI
         public string settingsPath="settings.json";
         public SkinnedMeshRenderer mouthMesh;
         public int mouthBlendShape=-1;
-        UChatEngine chat;
+        RealtimeEngine chat;
         AvatarSession avatar;
-        UnityUChatAudio audio;
+        UnityRealtimeAudio audio;
         UnityPerformanceView performance;
         UnityExpressionView localExpressions;
         public UnityAvatarInteraction InteractionView {get;private set;}
@@ -59,9 +60,10 @@ namespace MotionAI
         public string AssistantText=>chat?.AssistantText??"";
         public string MotionStatus=>avatar?.MotionStatus??"";
         public bool Running=>life!=null;
+        public bool ChatReady=>connectionReady&&chat?.Connected==true;
         public string MicrophoneDevice {get;set;}
-        public bool HasAudioSetupFile=>UnityUChatAudio.HasSetupFile(MicrophoneDevice);
-        public string DescribeAudioSetup()=>UnityUChatAudio.DescribeSetup(MicrophoneDevice);
+        public bool HasAudioSetupFile=>UnityRealtimeAudio.HasSetupFile(MicrophoneDevice);
+        public string DescribeAudioSetup()=>UnityRealtimeAudio.DescribeSetup(MicrophoneDevice);
         public bool AudioTraceEnabled=>chat?.AudioProcessing.TraceEnabled==true;
         public void SaveAudioTrace()=>chat?.AudioProcessing.SaveConversationTrace();
         public string TtsSetupPath=>Path.Combine(Path.GetDirectoryName(UnifiedConnection.ChatPath(settingsPath))??".",AudioSetup.ConfigName);
@@ -72,14 +74,14 @@ namespace MotionAI
         {
             if(Running)return;ClearTextTest();var c=new CancellationTokenSource();life=c;Status="マイクを準備しています．";DiagnosticNotice="";
             try{
-                var configPath=UnifiedConnection.ChatPath(settingsPath);UChatSettings cfg=new UChatSettings();if(setup){using var input=File.OpenRead(configPath);cfg=AvatarSettings.Read(input).Chat;}
-                chat=new UChatEngine(cfg.WithAudioMode(UChatAudioMode.AecFullDuplex));
+                var configPath=UnifiedConnection.ChatPath(settingsPath);RealtimeSettings cfg=new RealtimeSettings();if(setup){using var input=File.OpenRead(configPath);cfg=AvatarSettings.Read(input).Chat;}
+                chat=new RealtimeEngine(cfg.WithAudioMode(RealtimeAudioMode.AecFullDuplex));
                 chat.AudioProcessing.Diagnostic=new AudioDiagnostic();
-                audio=new UnityUChatAudio(chat,GetComponent<AudioSource>());await audio.StartAsync(c.Token,MicrophoneDevice);c.Token.ThrowIfCancellationRequested();if(setup)chat.AudioProcessing.Diagnostic.BeginSetup(Path.Combine(Path.GetDirectoryName(configPath)??".",AudioSetup.ConfigName),cfg);Status="音声診断";
+                audio=new UnityRealtimeAudio(chat,GetComponent<AudioSource>());await audio.StartAsync(c.Token,MicrophoneDevice);c.Token.ThrowIfCancellationRequested();if(setup)chat.AudioProcessing.Diagnostic.BeginSetup(Path.Combine(Path.GetDirectoryName(configPath)??".",AudioSetup.ConfigName),cfg);Status="音声診断";
             }catch(Exception e){if(ReferenceEquals(life,c)){StopChat();DiagnosticNotice="音声診断を開始できません（"+e.GetType().Name+"）．設定とマイクを確認してください．";}}
         }
         public void SaveDiagnostic(){try{DiagnosticNotice=Diagnostic?.Save(Path.Combine(Application.persistentDataPath,"audio-diagnostics"))??"No recording";}catch(Exception e){DiagnosticNotice="Save failed: "+e.GetType().Name;}}
-        public UChatAudioMode? AudioModeOverride {get;set;}
+        public RealtimeAudioMode? AudioModeOverride {get;set;}
         public string AudioDiagnostics=>chat?.AudioProcessing.Status??"";
         public bool Muted {get=>chat?.MicMuted??false;set{if(chat!=null)chat.MicMuted=value;}}
         public bool SendText(string text)=>chat?.SendText(text)==true;
@@ -95,8 +97,8 @@ namespace MotionAI
                 pose.recognize=true;pose.recognitionModel=m.RecognitionModel;pose.outputLanguage=m.OutputLanguage;_=pose.ConnectAsync();
                 var policy=settings.Performance.Resolve();
                 performance=new UnityPerformanceView(gameObject,mouthMesh,mouthBlendShape,true,true);
-                chat=new UChatEngine(settings.Chat,(uri,key,skip,ct)=>EngineWebSocket.ConnectAsync(uri,key,!skip,ct));avatar=new AvatarSession(chat,new UnityAvatarMotion(player,pose),settings,performance.Expressions,performance.SupportsText&&settings.Llm.Enabled&&policy.EmotionText!="off");
-                audio=new UnityUChatAudio(chat,GetComponent<AudioSource>());await audio.StartAsync(token,MicrophoneDevice);token.ThrowIfCancellationRequested();
+                chat=new RealtimeEngine(settings.Chat,(uri,key,skip,ct)=>EngineWebSocket.ConnectAsync(uri,key,!skip,ct));avatar=new AvatarSession(chat,new UnityAvatarMotion(player,pose),settings,performance.Expressions,performance.SupportsText&&settings.Llm.Enabled&&policy.EmotionText!="off");
+                audio=new UnityRealtimeAudio(chat,GetComponent<AudioSource>());await audio.StartAsync(token,MicrophoneDevice);token.ThrowIfCancellationRequested();
                 Status="Connecting";await avatar.ConnectAsync();token.ThrowIfCancellationRequested();connectionReady=true;Status="Ready";
             }catch(Exception e){if(ReferenceEquals(life,c)){StopChat();Status=e.GetType().Name;Debug.LogWarning("LLMChat: "+Status);}}
         }
