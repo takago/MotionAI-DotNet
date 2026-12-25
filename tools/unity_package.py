@@ -11,8 +11,7 @@ VOICE=CORE/'external/VoiceEngine-DotNet'
 VOICE_PROJECT=VOICE/'src/VoiceEngine.Core'
 sys.path.insert(0,str(VOICE/'tools'))
 from unity_distribution import resolve_runtime_assets, stage_runtime_notices
-VOICE_COMMIT='62cecaac53855f5de50800a2e919454e62b0c7d9'
-VOICE_UPM='0.2.3'
+VOICE_UPM='0.4.0'
 VOICE_RUNTIME={'VoiceEngine.Core.dll': 'project', 'Microsoft.Bcl.AsyncInterfaces.dll': 'Microsoft.Bcl.AsyncInterfaces/10.0.16', 'System.IO.Pipelines.dll': 'System.IO.Pipelines/10.0.16', 'System.Runtime.CompilerServices.Unsafe.dll': 'System.Runtime.CompilerServices.Unsafe/6.1.2', 'System.Text.Encodings.Web.dll': 'System.Text.Encodings.Web/10.0.16', 'System.Text.Json.dll': 'System.Text.Json/10.0.16'}
 def need(ok,msg):
     if not ok: raise RuntimeError(msg)
@@ -34,13 +33,17 @@ def stage_dlls():
     # NuGet's resolved target, not a wildcard over the build directory, defines the runtime dependency closure.
     assets=json.loads(read(CORE/PROJECT.parent/'obj/project.assets.json'))
     runtime,dlls=resolve_runtime_assets(assets,output,'MotionAI.Core.dll',('VoiceEngine.Core.dll',))
-    need(git(VOICE,'rev-parse','HEAD')==VOICE_COMMIT,'VoiceEngine source/UPM version mismatch')
+    entry=git(CORE,'ls-files','--stage','--','external/VoiceEngine-DotNet').split()
+    need(len(entry)==4 and entry[0]=='160000' and entry[2]=='0','Stage the VoiceEngine gitlink first')
+    voice_commit=entry[1]
+    need(git(VOICE,'rev-parse','HEAD')==voice_commit,'VoiceEngine source/gitlink mismatch')
+    need(not git(VOICE,'status','--porcelain','--untracked-files=no'),'VoiceEngine has uncommitted tracked changes')
     need(runtime==dict(VOICE_RUNTIME, **{'MotionAI.Core.dll':'project'}),'Unexpected runtime closure; review VoiceEngine UPM dependencies before packaging: '+repr(runtime))
     voice_package=VOICE/'dist/Unity'
     voice_info=json.loads(read(voice_package/'package.json'))
     voice_manifest=json.loads(read(voice_package/'Runtime/Plugins/VoiceEngine/manifest.json'))
     need(voice_info['name']=='jp.takago.voiceengine' and voice_info['version']==VOICE_UPM,'Invalid external VoiceEngine UPM identity')
-    need(voice_manifest['voiceengine_commit']==VOICE_COMMIT and voice_manifest['sources']==VOICE_RUNTIME,'External UPM is stale or incompatible')
+    need(voice_manifest['voiceengine_commit']==voice_commit and voice_manifest['sources']==VOICE_RUNTIME,'External UPM is stale or incompatible')
     for name,digest in voice_manifest['dlls'].items():
         need(sha(voice_package/'Runtime/Plugins/VoiceEngine'/name)==digest,'External UPM DLL hash mismatch: '+name)
     # All common managed DLLs are supplied by the independent VoiceEngine UPM.
@@ -183,7 +186,7 @@ def generate():
         stage_examples(UNITY)
         stage_dlls()
         stage_notices()
-        need(not (UNITY/'Runtime/UChat').exists(),'Duplicated VoiceEngine Unity adapter')
+        need(not any((UNITY/'Runtime'/name).exists() for name in ('UChat','Realtime')),'Duplicated VoiceEngine Unity adapter')
         need({p.name for p in UNITY.rglob('*.dll')}=={'MotionAI.Core.dll'},'Unexpected bundled DLL')
         validate_package_metadata(UNITY)
         # Never commit staged DLLs to the source tree. Existing output is generator-owned.

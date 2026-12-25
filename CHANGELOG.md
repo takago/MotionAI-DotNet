@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.19 (development candidate)
+
+- Upgrade the pinned VoiceEngine source and independent UPM to v0.4.0; migrate all consumers to the new VoiceEngine API.
+- Keep MotionAI package IDs, Android application IDs and settings formats. No intentional new motion or rendering features.
+
+
 ## v0.9.18 (development release)
 
 - Breaking package identity change: MotionAI.Core replaces the MotionAI.DotNet NuGet and assembly; jp.takago.motionai.unity replaces the old UPM ID. Remove old packages before installing the new ones. VoiceEngine compatibility namespaces remain unchanged.

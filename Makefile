@@ -59,7 +59,7 @@ test: sdk-check voiceengine-check
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/AudioParity
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/InteractionSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/VoiceSmoke
-	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/UChatSmoke
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/RealtimeSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/AvatarViewSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/PerformanceSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/SettingsSmoke

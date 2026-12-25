@@ -3,7 +3,7 @@
 import argparse, json, os, pathlib, shutil, subprocess, sys
 ROOT=pathlib.Path(__file__).resolve().parents[4]
 p=argparse.ArgumentParser();p.add_argument('action',choices=['prepare','build','run']);p.add_argument('--editor',default=os.environ.get('UNITY_EDITOR',''));p.add_argument('--vrm',default=str(ROOT/'samples/Shared/assets/milo.vrm'));p.add_argument('--univrm',default=os.environ.get('UNIVRM_VERSION','v0.131.4'));p.add_argument('--config',default=os.environ.get('MOTIONAI_SETTINGS','settings.json'));a=p.parse_args()
-project=ROOT/'dist'/'LLMChatUnity-v0918'; marker=project/'.motionai-generated'; package=ROOT/'dist'/'Unity'
+project=ROOT/'dist'/'LLMChatUnity-v0919'; marker=project/'.motionai-generated'; package=ROOT/'dist'/'Unity'
 if project.exists() and not marker.is_file():sys.exit('Refusing to modify unrecognized project: '+str(project))
 if not a.editor or not pathlib.Path(a.editor).is_file():sys.exit('Set UNITY_EDITOR to the Unity 6 Editor executable.')
 editor=str(pathlib.Path(a.editor).resolve()); output=ROOT/'dist'/'LLMChatPlayer'/('LLMChat.exe' if os.name=='nt' else 'LLMChat.x86_64')

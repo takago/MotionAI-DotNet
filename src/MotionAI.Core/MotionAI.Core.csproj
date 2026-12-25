@@ -7,7 +7,7 @@
     <PackageId>MotionAI.Core</PackageId>
     <AssemblyName>MotionAI.Core</AssemblyName>
     <RootNamespace>MotionAI.Core</RootNamespace>
-    <Version>0.9.18</Version>
+    <Version>0.9.19</Version>
     <Authors>TAKAGO LAB</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>

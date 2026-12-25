@@ -1,4 +1,4 @@
-using UChat = global::MotionAI.DotNet.UChat;
+using global::VoiceEngine.Core.Realtime;
 using System.Net.WebSockets;
 using System.Text.Json;
 using System.Diagnostics;
@@ -52,9 +52,9 @@ public sealed class EngineSocket : IDisposable
         return new UriBuilder(u){Scheme=u.Scheme=="https"?"wss":"ws",Port=u.Port}.Uri;
     }
     public static ClientWebSocket Create(string key,bool skipTls)
-        => UChat.VoiceWebSocketTransport.Create(key,skipTls);
+        => VoiceWebSocketTransport.Create(key,skipTls);
     public static Task<WebSocket> ConnectStandardAsync(Uri uri,string key,bool skipTls,CancellationToken ct)
-        => UChat.VoiceWebSocketTransport.ConnectStandardAsync(uri,key,skipTls,ct);
+        => VoiceWebSocketTransport.ConnectStandardAsync(uri,key,skipTls,ct);
     // Pose protocol version 1 is unchanged; behavior uses only version 2.
     public EngineSocket(string url,string key,bool allowHttp,bool skipTls,bool recognize,string model,string output,double window=4,double hop=2,double ackTimeout=1.25,Func<Uri,string,bool,CancellationToken,Task<WebSocket>>? connect=null)
     {

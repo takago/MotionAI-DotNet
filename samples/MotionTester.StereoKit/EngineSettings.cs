@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MotionAI.Core;
-using MotionAI.DotNet.UChat;
+using VoiceEngine.Core.Realtime;
 
 namespace MotionTester.StereoKit;
 
@@ -26,7 +26,7 @@ internal static class EngineSettings
         var next=JsonSerializer.SerializeToNode(settings,Json)!.AsObject();
         foreach(var p in next)motion[Key(motion,p.Key)??p.Key]=p.Value?.DeepClone();
         if(motionKey==null)doc["motion"]=motion;
-        if(Key(doc,"chat")==null)doc["chat"]=JsonSerializer.SerializeToNode(new UChatSettings(),Json);
+        if(Key(doc,"chat")==null)doc["chat"]=JsonSerializer.SerializeToNode(new RealtimeSettings(),Json);
         byte[] bytes=JsonSerializer.SerializeToUtf8Bytes(doc,Json);
         if(bytes.Length>EngineConnectionSettings.MaxBytes){Array.Clear(bytes);throw new FormatException("Settings too large");}
         string tmp=file+"."+Guid.NewGuid().ToString("N")+".tmp";

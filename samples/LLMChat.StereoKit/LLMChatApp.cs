@@ -1,6 +1,7 @@
+using global::VoiceEngine.StereoKit;
 using System.Diagnostics;
 using MotionAI.Core.Avatar;
-using MotionAI.DotNet.UChat;
+using VoiceEngine.Core.Realtime;
 using MotionAI.StereoKit;
 using StereoKit;
 
@@ -59,14 +60,14 @@ try{
     }
     void Slider(string name,ref float value,float min,float max,float step){UI.Label($"{name}: {value:F2}");UI.HSlider(name,ref value,min,max,step);}
     ApplyView();
-    UChatEngine? chat=null;AvatarSession? avatar=null;StereoKitUChatAudio? audio=null;Task? connection=null;bool connectionStarted=false;
+    RealtimeEngine? chat=null;AvatarSession? avatar=null;StereoKitRealtimeAudio? audio=null;Task? connection=null;bool connectionStarted=false;
     motion.Interaction.Speech.Request=line=>chat?.TrySpeakTouch(line)==true;
-    UChatAudioMode? audioModeOverride=null;var configuredMode=settings.Chat.AudioMode;
+    RealtimeAudioMode? audioModeOverride=null;var configuredMode=settings.Chat.AudioMode;
     string text="",error="";var origin=new Vec3(0,(androidFloor?1.4f:0)-view.Height,-view.Distance);var panel=new global::StereoKit.Pose(new Vec3(.45f,androidFloor?1.52f:.12f,-.9f),Quat.Identity);
     string TtsPath()=>Path.Combine(Path.GetDirectoryName(configPath)??".",AudioSetup.ConfigName);
     bool HasTts()=>hasTtsSetup?.Invoke()??File.Exists(TtsPath());
     void Stop(){try{motion.Interaction.Speech.Reset();textTestActive=false;textTestStatus="";audio?.Dispose();audio=null;avatar?.Dispose();avatar=null;chat?.Dispose();chat=null;if(connection!=null)_=connection.ContinueWith(t=>{_=t.Exception;},TaskScheduler.Default);connection=null;connectionStarted=false;motion.Stop();}finally{clearTtsSetup?.Invoke();}}
-    void Start(){Stop();error="";if(canRecord?.Invoke()==false){error="Microphone permission required; restart after granting permission";return;}var sessionSettings=new AvatarSettings{Motion=settings.Motion,Llm=settings.Llm,Performance=settings.Performance,Chat=settings.Chat.WithAudioMode(audioModeOverride??configuredMode)};chat=new UChatEngine(sessionSettings.Chat);avatar=new AvatarSession(chat,motion,sessionSettings,performanceView.Expressions,performanceView.SupportsText);try{audio=new StereoKitUChatAudio(chat);audio.Start(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null);}catch(Exception e){Stop();error=e.GetType().Name;}}
+    void Start(){Stop();error="";if(canRecord?.Invoke()==false){error="Microphone permission required; restart after granting permission";return;}var sessionSettings=new AvatarSettings{Motion=settings.Motion,Llm=settings.Llm,Performance=settings.Performance,Chat=settings.Chat.WithAudioMode(audioModeOverride??configuredMode)};chat=new RealtimeEngine(sessionSettings.Chat);avatar=new AvatarSession(chat,motion,sessionSettings,performanceView.Expressions,performanceView.SupportsText);try{audio=new StereoKitRealtimeAudio(chat);audio.Start(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null);}catch(Exception e){Stop();error=e.GetType().Name;}}
     string[] micDevices=Array.Empty<string>();
     bool setupConfirm=false;
     bool micMenuOpen=false;
@@ -74,7 +75,7 @@ try{
     const int micMenuPageSize=6;
     string diagnosticNotice="",savedProfileInfo="";
     void StartDiagnostic(bool setup=false){Stop();error="";diagnosticNotice="";if(setup)savedProfileInfo="";if(setup&&androidFloor&&!HasTts()){error="TTS設定がありません．";return;}if(canRecord?.Invoke()==false){error="マイクの利用許可が必要です．";return;}
-        try{chat=new UChatEngine(settings.Chat.WithAudioMode(UChatAudioMode.AecFullDuplex));chat.AudioProcessing.Diagnostic=new AudioDiagnostic();audio=new StereoKitUChatAudio(chat);audio.Start(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null);if(setup)chat.AudioProcessing.Diagnostic.BeginSetup(prepareTtsSetup?.Invoke()??TtsPath(),settings.Chat);}catch(Exception e){Stop();error="音声診断を開始できません（"+e.GetType().Name+"）．";}}
+        try{chat=new RealtimeEngine(settings.Chat.WithAudioMode(RealtimeAudioMode.AecFullDuplex));chat.AudioProcessing.Diagnostic=new AudioDiagnostic();audio=new StereoKitRealtimeAudio(chat);audio.Start(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null);if(setup)chat.AudioProcessing.Diagnostic.BeginSetup(prepareTtsSetup?.Invoke()??TtsPath(),settings.Chat);}catch(Exception e){Stop();error="音声診断を開始できません（"+e.GetType().Name+"）．";}}
     int seenPause=pauseRevision?.Invoke()??0;
     var clock=Stopwatch.StartNew();double last=clock.Elapsed.TotalSeconds;
     // Own the Step loop so app/audio cleanup precedes the single SK.Shutdown below.
@@ -143,8 +144,8 @@ try{
             }
             if(setupConfirm){UI.Label("試験音声を再生します．マイク音声は外部へ送信しません．");if(UI.Button("自動調整を開始する")){setupConfirm=false;StartDiagnostic(true);}if(UI.Button("キャンセル"))setupConfirm=false;}
             else{
-                UI.Text(StereoKitUChatAudio.HasSetupFile(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null)?"調整結果ファイルあり：接続時に確認します．":"未調整：まず音声自動調整をおすすめします．",TextAlign.TopLeft);
-                if(UI.Button("保存済み音声プロファイルを確認"))savedProfileInfo=StereoKitUChatAudio.DescribeSetup(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null);
+                UI.Text(StereoKitRealtimeAudio.HasSetupFile(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null)?"調整結果ファイルあり：接続時に確認します．":"未調整：まず音声自動調整をおすすめします．",TextAlign.TopLeft);
+                if(UI.Button("保存済み音声プロファイルを確認"))savedProfileInfo=StereoKitRealtimeAudio.DescribeSetup(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null);
                 if(savedProfileInfo.Length>0)UI.Text(savedProfileInfo,TextAlign.TopLeft);
                 if(HasTts()){
                     if(androidFloor)UI.Label("TTS設定あり");
@@ -156,7 +157,7 @@ try{
                 if(UI.Button("詳細な音声診断"))StartDiagnostic();}
             UI.Label("未調整時はAECモードで半二重保護を使用します．");
             string modeLabel=audioModeOverride?.ToString()??("Settings: "+configuredMode);
-            if(UI.Button("Audio: "+modeLabel))audioModeOverride=audioModeOverride==null?UChatAudioMode.AecFullDuplex:audioModeOverride==UChatAudioMode.AecFullDuplex?UChatAudioMode.HalfDuplex:audioModeOverride==UChatAudioMode.HalfDuplex?UChatAudioMode.FullDuplex:(UChatAudioMode?)null;
+            if(UI.Button("Audio: "+modeLabel))audioModeOverride=audioModeOverride==null?RealtimeAudioMode.AecFullDuplex:audioModeOverride==RealtimeAudioMode.AecFullDuplex?RealtimeAudioMode.HalfDuplex:audioModeOverride==RealtimeAudioMode.HalfDuplex?RealtimeAudioMode.FullDuplex:(RealtimeAudioMode?)null;
         }else {
             if(chat.AudioProcessing.TraceEnabled&&UI.Button("直近60秒の音声診断を保存"))chat.AudioProcessing.SaveConversationTrace();
             UI.Label(chat.AudioProcessing.Status);

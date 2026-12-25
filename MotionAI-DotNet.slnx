@@ -13,7 +13,7 @@
   <Project Path="tests/UnityBridgeSmoke/UnityBridgeSmoke.csproj" />
   <Project Path="external/VoiceEngine-DotNet/tests/VoiceSmoke/VoiceSmoke.csproj" />
   <Project Path="samples/LLMChat.StereoKit/LLMChat.StereoKit.csproj" />
-  <Project Path="external/VoiceEngine-DotNet/tests/UChatSmoke/UChatSmoke.csproj" />
+  <Project Path="external/VoiceEngine-DotNet/tests/RealtimeSmoke/RealtimeSmoke.csproj" />
   <Project Path="tests/AvatarViewSmoke/AvatarViewSmoke.csproj" />
   <Project Path="tests/PerformanceSmoke/PerformanceSmoke.csproj" />
   <Project Path="external/VoiceEngine-DotNet/tests/AecSmoke/AecSmoke.csproj" />

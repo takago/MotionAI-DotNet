@@ -24,7 +24,7 @@ need((root/'.gitmodules').is_file(),'Missing VoiceEngine submodule')
 need(subprocess.check_output(['git','-C',str(root),'config','-f','.gitmodules','--get','submodule.external/VoiceEngine-DotNet.path'],text=True).strip()=='external/VoiceEngine-DotNet','Unexpected VoiceEngine submodule path')
 need(subprocess.check_output(['git','-C',str(root),'config','-f','.gitmodules','--get','submodule.external/VoiceEngine-DotNet.url'],text=True).strip()=='https://github.com/takago/VoiceEngine-DotNet.git','Unexpected VoiceEngine submodule URL')
 subprocess.run(['python3',str(voice/'tools/audit.py')],check=True)
-need(not (core/'Audio').exists() and not (core/'UChat').exists(),'Duplicated voice implementation')
+need(not any((core/name).exists() for name in ('Audio','UChat','Realtime')),'Duplicated voice implementation')
 # make test builds this solution once, then runs each smoke program with --no-build.
 solution=ET.parse(root/'MotionAI-DotNet.slnx')
 solution_projects=[(root/x.get('Path').replace('\\','/')).resolve() for x in solution.iter('Project')]
@@ -48,9 +48,13 @@ android=ET.parse(root/'samples/MotionTester.Android/MotionTester.Android.csproj'
 need(android.findtext('.//ApplicationDisplayVersion')==version,'Android display version mismatch')
 need((android.findtext('.//ApplicationVersion') or '').isdigit() and int(android.findtext('.//ApplicationVersion'))>0,'Invalid Android versionCode')
 need(set(package['dependencies'])=={'com.unity.nuget.newtonsoft-json','com.unity.ugui','jp.takago.voiceengine'},'Unexpected Unity package dependencies')
-need(package['dependencies']['jp.takago.voiceengine']=='0.2.3','Wrong VoiceEngine UPM version')
-need(subprocess.check_output(['git','-C',str(voice),'rev-parse','HEAD'],text=True).strip()=='62cecaac53855f5de50800a2e919454e62b0c7d9','Wrong VoiceEngine source commit')
-need(not (root/'adapters/MotionAI.Unity/Runtime/UChat').exists(),'Duplicated Unity audio adapter')
+need(package['dependencies']['jp.takago.voiceengine']=='0.4.0','Wrong VoiceEngine UPM version')
+entry=subprocess.check_output(['git','-C',str(root),'ls-files','--stage','--','external/VoiceEngine-DotNet'],text=True).split()
+need(len(entry)==4 and entry[0]=='160000' and entry[2]=='0','Stage the VoiceEngine gitlink first')
+need(subprocess.check_output(['git','-C',str(voice),'rev-parse','HEAD'],text=True).strip()==entry[1],'Wrong VoiceEngine source commit')
+need(not subprocess.check_output(['git','-C',str(voice),'status','--porcelain','--untracked-files=no'],text=True).strip(),'VoiceEngine has uncommitted tracked changes')
+need(ET.parse(voice_core/'VoiceEngine.Core.csproj').findtext('.//Version')=='0.4.0','Wrong VoiceEngine Core version')
+need(not any((root/'adapters/MotionAI.Unity/Runtime'/name).exists() for name in ('UChat','Realtime')),'Duplicated Unity audio adapter')
 for folder in ('adapters/MotionAI.Unity',*(f'samples/{a}.Unity' for a in ('LLMChat','MotionTester','SimpleMotion','VoiceMotion')),'tools/Unity'):
     for asm in files(folder,'*.asmdef'):
         need('VoiceEngine.Runtime' in json.loads(asm.read_text())['references'],'Missing external VoiceEngine assembly reference: '+str(asm))
@@ -116,3 +120,8 @@ for path in ('adapters/MotionAI.Unity/Runtime/Motion/MotionPlayer.cs','adapters/
     need('ProgressivePlayback' in (root/path).read_text(),'Missing shared progressive playback: '+path)
 need('MotionChunks' not in (root/'adapters/MotionAI.Unity/Runtime/Motion/MotionData.cs').read_text(),'Retired Unity streaming decoder remains')
 print('Shared progressive playback and Motion Tester sections: PASS')
+
+for folder in ('src','adapters','samples','tests','tools/Unity'):
+    for p in files(folder,'*.cs'):
+        need(not re.search(r'\bMotionAI\.DotNet\b|\b(?:UChatEngine|UChatSettings|UChatSettingsConverter|UChatAudioProcessor|UChatAudioMode|UChatTool|UChatResponseSnapshot|UnityUChatAudio|StereoKitUChatAudio)\b',p.read_text(),re.IGNORECASE),str(p)+' contains a legacy voice API reference')
+print('MotionAI voice API migration: PASS')

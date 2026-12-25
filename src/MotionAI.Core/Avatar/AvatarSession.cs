@@ -1,5 +1,5 @@
 using System.Text.Json;
-using MotionAI.DotNet.UChat;
+using VoiceEngine.Core.Realtime;
 
 namespace MotionAI.Core.Avatar;
 
@@ -15,7 +15,7 @@ public interface IAvatarMotion
 
 public sealed class AvatarSession : IDisposable
 {
-    readonly UChatEngine chat;
+    readonly RealtimeEngine chat;
     readonly IAvatarMotion motion;
     readonly object gate=new();
     readonly Queue<(Func<Task<object>> Call,CancellationToken Token,TaskCompletionSource<object> Result)> queue=new();
@@ -25,9 +25,9 @@ public sealed class AvatarSession : IDisposable
     public string MotionStatus=>performance.Status.Length>0?performance.Status:coordinator.Status;
     public IReadOnlyDictionary<string,float> ExpressionWeights=>performance.ExpressionWeights;
     public EmotionTextFrame? EmotionText=>performance.EmotionText;
-    public AvatarSession(UChatEngine chat,IAvatarMotion motion):this(chat,motion,null){}
-    public AvatarSession(UChatEngine chat,IAvatarMotion motion,AvatarSettings? settings):this(chat,motion,settings,null,false){}
-    public AvatarSession(UChatEngine chat,IAvatarMotion motion,AvatarSettings? settings,IEnumerable<string>? expressions,bool supportsText)
+    public AvatarSession(RealtimeEngine chat,IAvatarMotion motion):this(chat,motion,null){}
+    public AvatarSession(RealtimeEngine chat,IAvatarMotion motion,AvatarSettings? settings):this(chat,motion,settings,null,false){}
+    public AvatarSession(RealtimeEngine chat,IAvatarMotion motion,AvatarSettings? settings,IEnumerable<string>? expressions,bool supportsText)
     {
         this.chat=chat;this.motion=motion;
         var policy=(settings?.Performance??new PerformanceSettings()).Resolve();
@@ -44,7 +44,7 @@ public sealed class AvatarSession : IDisposable
     }
     static string Get(JsonElement j,string name)=>j.TryGetProperty(name,out var x)&&x.ValueKind==JsonValueKind.String?x.GetString()??"":"";
     void Register(string name,string description,string schema,Func<JsonElement,CancellationToken,Task<object>> handler)
-    {using var doc=JsonDocument.Parse(schema);chat.Register(new UChatTool(name,description,doc.RootElement.Clone(),(a,ct)=>Dispatch(()=>handler(a,ct),ct)));}
+    {using var doc=JsonDocument.Parse(schema);chat.Register(new RealtimeTool(name,description,doc.RootElement.Clone(),(a,ct)=>Dispatch(()=>handler(a,ct),ct)));}
     Task<object> Dispatch(Func<Task<object>> call,CancellationToken ct)
     {
         var result=new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);

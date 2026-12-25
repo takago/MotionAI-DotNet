@@ -1,5 +1,5 @@
 using System.Text.Json;
-using MotionAI.DotNet.UChat;
+using VoiceEngine.Core.Realtime;
 using MotionAI.Core.LLM;
 
 namespace MotionAI.Core.Avatar;
@@ -7,7 +7,7 @@ namespace MotionAI.Core.Avatar;
 public sealed class AvatarSettings
 {
     public EngineConnectionSettings Motion {get;set;}=new();
-    public UChatSettings Chat {get;set;}=new();
+    public RealtimeSettings Chat {get;set;}=new();
     public LlmSettings Llm {get;set;}=new();
     public PerformanceSettings Performance {get;set;}=new();
     public static AvatarSettings Read(Stream input)=>Read(input,true);

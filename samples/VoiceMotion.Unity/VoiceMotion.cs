@@ -1,4 +1,4 @@
-using VoicePcm = global::MotionAI.DotNet.VoicePcm;
+using VoicePcm = global::VoiceEngine.Core.Audio.VoicePcm;
 using System;
 using System.Collections.Generic;
 using System.Threading;

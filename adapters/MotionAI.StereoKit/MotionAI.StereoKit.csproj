@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Version>0.9.18</Version><PackageId>MotionAI.StereoKit</PackageId><Authors>TAKAGO LAB</Authors><PackageLicenseExpression>MIT</PackageLicenseExpression></PropertyGroup>
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Version>0.9.19</Version><PackageId>MotionAI.StereoKit</PackageId><Authors>TAKAGO LAB</Authors><PackageLicenseExpression>MIT</PackageLicenseExpression></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/MotionAI.Core/MotionAI.Core.csproj" />
     <ProjectReference Include="../../external/VoiceEngine-DotNet/adapters/StereoKit/VoiceEngine.StereoKit.csproj" />

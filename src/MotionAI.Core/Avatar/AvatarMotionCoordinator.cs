@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using MotionAI.DotNet.UChat;
+using VoiceEngine.Core.Realtime;
 
 namespace MotionAI.Core.Avatar;
 
@@ -56,7 +56,7 @@ public sealed class AvatarMotionCoordinator : IDisposable
         if (sourceEpoch != epoch || !CanAcceptSpeech || age < 0 || age > MaxGestureAge) return;
         pendingGesture = (gesture, now() + MaxGestureAge - age);
     }
-    public void Observe(UChatResponseSnapshot snapshot)
+    public void Observe(RealtimeResponseSnapshot snapshot)
     {
         if (disposed) return;
         if (snapshot.Epoch != epoch) { epoch = snapshot.Epoch; suppressed = false; InvalidateGesture(); }

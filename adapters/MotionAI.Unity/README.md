@@ -1,10 +1,10 @@
 # MotionAI SDK for Unity
 
-> **v0.9.18 development:** install the independent VoiceEngine v0.2.3 UPM first. Source builds use the same pinned submodule. Full duplex/double talk remain experimental; Quest 2 VRM display was verified in LLMChat and Motion Tester development builds; voice, hand tracking and other runtime checks remain pending.
+> **v0.9.19 development:** install the independent VoiceEngine v0.4.0 UPM first. Source builds use the same pinned submodule. Full duplex/double talk remain experimental; Quest 2 VRM display was verified in LLMChat and Motion Tester development builds; voice, hand tracking and other runtime checks remain pending.
 
-During development run `make unity` and install `external/VoiceEngine-DotNet/dist/Unity/package.json` first, followed by `dist/Unity/package.json`. After both releases, install `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.2.3` and then the MotionAI Git tag. For local NuGet files run `make voiceengine-pack pack`.
+During development run `make unity` and install `external/VoiceEngine-DotNet/dist/Unity/package.json` first, followed by `dist/Unity/package.json`. After both releases, install `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.4.0` and then the MotionAI Git tag. For local NuGet files run `make voiceengine-pack pack`.
 
-Install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.18` in Unity 6 Package Manager and install UniVRM 1.0 / UniGLTF. All examples and tools are installed automatically.
+Install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.19` in Unity 6 Package Manager and install UniVRM 1.0 / UniGLTF. All examples and tools are installed automatically.
 
 Open **Window > MotionAI > Settings** and choose or create a private `settings.json` outside the Unity project. The Motion Engine tab edits `motion`; Realtime Chat edits `chat`; Avatar Performance configures one analysis LLM and independent gesture, expression and emotion text frequencies. API keys are masked, saved only in the private file, not in Assets or EditorPrefs. The Realtime profile specifies LLM/STT/TTS on the Gateway. Motion Engine offers a `/v1/models` test; Chat validation is local only.
 

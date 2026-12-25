@@ -2,7 +2,7 @@
 
 [日本語ビルド・実行ガイド](LLMCHAT.ja.md) | [Quest installation guide](LLMCHAT-ANDROID.md)
 
-Unity and StereoKit use the same uChatEngine and AvatarSession. The existing full demos and offline/voice-motion examples remain available.
+Unity and StereoKit use the same RealtimeEngine and AvatarSession. The existing full demos and offline/voice-motion examples remain available.
 
 ## Configure and run
 
@@ -64,7 +64,7 @@ These targets stage a generated project under `dist/LLMChatUnity-v0918`; they do
 - Verify motion generation, progressive SSE playback, natural completion, stop, current-pose recognition and autonomous behavior. Check tool calls are not duplicated. Verify the use of the actual pose and root translation at clip boundaries.
 - Review model redistribution authorization before publishing the shared Milo assets (same existing source). Android standalone LLMChat is experimental; see [Quest setup](LLMCHAT-ANDROID.md). ELF-SR2-specific integration is deferred. The existing Android full demo remains separate.
 
-The maintainer reported successful Unity and StereoKit desktop operation, including view, display and grid changes. Quest APK build and hardware verification remain pending. The release script requires local build/tests and explicit human approval after runtime verification. See [uChatEngine](UCHAT.md).
+The maintainer reported successful Unity and StereoKit desktop operation, including view, display and grid changes. Quest APK build and hardware verification remain pending. The release script requires local build/tests and explicit human approval after runtime verification. See [RealtimeEngine](UCHAT.md).
 
 ## Android / Quest
 

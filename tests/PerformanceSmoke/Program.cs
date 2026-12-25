@@ -3,7 +3,7 @@ using System.Net.Http;
 using System.Text;
 using MotionAI.Core.Avatar;
 using MotionAI.Core.LLM;
-using MotionAI.DotNet.UChat;
+using VoiceEngine.Core.Realtime;
 
 static void Need(bool condition,string message){if(!condition)throw new Exception(message);}
 static void Wait(AvatarMotionCoordinator c,Func<bool> condition,string message)
@@ -11,7 +11,7 @@ static void Wait(AvatarMotionCoordinator c,Func<bool> condition,string message)
     for(int i=0;i<500;i++){c.Tick();if(condition())return;Thread.Sleep(5);}
     throw new Exception(message);
 }
-static UChatResponseSnapshot Snap(long turn,string text,bool done=false,params string[] tools)=>new(turn,"r"+turn,text,done,tools);
+static RealtimeResponseSnapshot Snap(long turn,string text,bool done=false,params string[] tools)=>new(turn,"r"+turn,text,done,tools);
 var handler=new FakeHttp();using(var llm=new LlmClient(new LlmSettings{Enabled=true,BaseUrl="https://example.invalid/v1",Model="test",ApiKey="fake-key"},handler)){
     string text=await llm.CompleteAsync("system","input",CancellationToken.None);Need(text=="{\"motion\":null}","LLM response");
     Need(handler.Uri=="https://example.invalid/v1/chat/completions"&&handler.Auth=="Bearer fake-key"&&!handler.Body.Contains("reasoning_effort"),"request contract");}

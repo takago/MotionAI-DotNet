@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using MotionAI.Core.LLM;
-using MotionAI.DotNet.UChat;
+using VoiceEngine.Core.Realtime;
 
 namespace MotionAI.Core.Avatar;
 
@@ -45,7 +45,7 @@ public sealed class PerformanceCoordinator : IDisposable
         }
         return complete ? text : "";
     }
-    public void Observe(UChatResponseSnapshot snapshot)
+    public void Observe(RealtimeResponseSnapshot snapshot)
     {
         if (disposed) return;
         connected = true;

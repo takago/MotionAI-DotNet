@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
 using MotionAI.Core.Avatar;
-using MotionAI.DotNet.UChat;
+using VoiceEngine.Core.Realtime;
 using MotionAI;
 using EngineSettings = MotionAI.Core.EngineConnectionSettings;
 
@@ -52,7 +52,7 @@ namespace MotionAI.Unity.Editor
         // Normalize the editable document without writing private settings until Save.
         static void NormalizeChat(JObject chat)
         {
-            string apiName=UChatSettingsConverter.ApiSection, clientName=UChatSettingsConverter.ClientSection;
+            string apiName=RealtimeSettingsConverter.ApiSection, clientName=RealtimeSettingsConverter.ClientSection;
             JObject Move(string section,string[] fields)
             {
                 var existing=chat.GetValue(section,StringComparison.OrdinalIgnoreCase);
@@ -119,7 +119,7 @@ namespace MotionAI.Unity.Editor
             var bytes=new UTF8Encoding(false).GetBytes(document.ToString(Newtonsoft.Json.Formatting.Indented)+"\n");
             try {
                 using(var stream=new MemoryStream(bytes,false)) EngineSettings.Read(stream);
-                using(var stream=new MemoryStream(bytes,false)) AvatarSettings.Read(stream,requireChat:!string.IsNullOrWhiteSpace(Value(Section(Section(document,"chat"),UChatSettingsConverter.ApiSection),"model")));
+                using(var stream=new MemoryStream(bytes,false)) AvatarSettings.Read(stream,requireChat:!string.IsNullOrWhiteSpace(Value(Section(Section(document,"chat"),RealtimeSettingsConverter.ApiSection),"model")));
                 return bytes;
             }
             catch { Array.Clear(bytes,0,bytes.Length);throw; }
@@ -212,7 +212,7 @@ namespace MotionAI.Unity.Editor
             if(document!=null)
             using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode||loadedPath!=path||test!=null))
             {
-                var chat=Section(document,"chat");var api=Section(chat,UChatSettingsConverter.ApiSection);var local=Section(chat,UChatSettingsConverter.ClientSection);var motion=Section(document,"motion");
+                var chat=Section(document,"chat");var api=Section(chat,RealtimeSettingsConverter.ApiSection);var local=Section(chat,RealtimeSettingsConverter.ClientSection);var motion=Section(document,"motion");
                 if(tab==0)
                 {
                     Text(motion,"baseUrl","API Base URL");Text(motion,"apiKey","API key","",true);
@@ -229,11 +229,11 @@ namespace MotionAI.Unity.Editor
                 }
                 else if(tab==1)
                 {
-                    EditorGUILayout.LabelField(UChatSettingsConverter.ApiSection,EditorStyles.boldLabel);
+                    EditorGUILayout.LabelField(RealtimeSettingsConverter.ApiSection,EditorStyles.boldLabel);
                     Text(api,"url","WebSocket URL");Text(api,"model",T("Model / profile","モデル・プロファイル"));Text(api,"apiKey","API key","",true);Text(api,"voice",T("Voice","音声"));
                     EditorGUILayout.LabelField(T("Instructions","会話指示"));var instructions=Value(api,"instructions");var next=EditorGUILayout.TextArea(instructions,GUILayout.MinHeight(50));if(next!=instructions)Put(api,"instructions",new JValue(next));
                     Toggle(api,"gatewayExtensions",T("Gateway extensions","Gateway拡張"),true);
-                    EditorGUILayout.LabelField(UChatSettingsConverter.ClientSection,EditorStyles.boldLabel);
+                    EditorGUILayout.LabelField(RealtimeSettingsConverter.ClientSection,EditorStyles.boldLabel);
                     var modes=new[]{"aecFullDuplex","halfDuplex","fullDuplex"};
                     int mode=Array.IndexOf(modes,Value(local,"audioMode",modes[0]));
                     int selected=EditorGUILayout.Popup(T("Audio mode","音声モード"),Math.Max(0,mode),new[]{T("AEC full duplex","AEC付き全二重"),T("Half duplex","半二重"),T("Full duplex (AEC off)","全二重（AECなし）")});

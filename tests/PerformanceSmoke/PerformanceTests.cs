@@ -3,14 +3,14 @@ using System.Net.Http;
 using System.Text;
 using MotionAI.Core.Avatar;
 using MotionAI.Core.LLM;
-using MotionAI.DotNet.UChat;
+using VoiceEngine.Core.Realtime;
 
 internal static class PerformanceTests
 {
     static void Need(bool value, string message) { if (!value) throw new Exception(message); }
     static void Wait(Action tick, Func<bool> ready, string message)
     { for (int i = 0; i < 500; i++) { tick(); if (ready()) return; Thread.Sleep(5); } throw new Exception(message); }
-    static UChatResponseSnapshot Snap(long epoch, string text, params string[] tools) => new(epoch, "r" + epoch, text, true, tools);
+    static RealtimeResponseSnapshot Snap(long epoch, string text, params string[] tools) => new(epoch, "r" + epoch, text, true, tools);
     public static void Run()
     {
         var policy = new PerformancePolicy("normal", "normal", "low");

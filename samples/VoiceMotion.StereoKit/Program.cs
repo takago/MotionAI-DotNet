@@ -1,4 +1,4 @@
-using VoicePcm = global::MotionAI.DotNet.VoicePcm;
+using VoicePcm = global::VoiceEngine.Core.Audio.VoicePcm;
 using System.Diagnostics;
 using MotionAI.Core;
 using MotionAI.StereoKit;
