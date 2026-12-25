@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.17 (development release)
+
+- Prevent duplicate Android XR renderer lifetimes in a process; perform application cleanup before a single StereoKit shutdown, then recycle only the app process after renderer exit. Retain SingleTask and existing XR render settings.
+- Add lifecycle diagnostics and document the Quest relaunch workaround. The maintainer reported normal LLMChat relaunch behavior on the corrected development build; the exact underlying duplicate-image cause is not established.
+- Keep StereoKit 0.3.11 and VoiceEngine 0.2.3. Motion Tester hardware relaunch, comprehensive voice/hand tracking, desktop runtime regression and Unity IL2CPP are not confirmed by that test.
+
 ## v0.9.16 (development release)
 
 - Share Android XR D16 depth and 0.2–20 m clipping defaults between StereoKit LLMChat and Motion Tester; desktop settings remain unchanged.

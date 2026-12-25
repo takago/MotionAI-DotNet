@@ -246,7 +246,8 @@ try
         catch(Exception e){continuous=false;engineStatus=$"{e.GetType().Name}: {e.Message}";Console.Error.WriteLine(e.ToString());}
         finally{job=null;prefetchJob=false;cancellation?.Dispose();cancellation=null;Interlocked.Exchange(ref progress,"");}
     }
-    SK.Run(()=>
+    // Explicit loop: release app resources before the single SK.Shutdown.
+    Action frame=()=>
     {
         using var fontScope=uiFont.Push();
         double now=clock.Elapsed.TotalSeconds; float dt=(float)Math.Clamp(now-last,0,.1);last=now;
@@ -365,15 +366,35 @@ try
         if(capture==null)player.Update(dt);avatar.Apply(livePose??player.Current);PublishSession();
         if(grab){UI.HandleBegin("avatar-handle",ref handle,avatar.Model.Bounds*scale);avatar.Draw(Vec3.Zero,player.Travel,scale);UI.HandleEnd();}
         else{handle.position=new Vec3(-.35f,height,-distance);avatar.Draw(handle.position,player.Travel,scale);}
-    });
+    };
+    while(SK.Step(frame)) { }
 }
-catch(Exception e){Console.Error.WriteLine(e);Environment.ExitCode=1;SK.Shutdown();}
+catch(Exception e){if(OperatingSystem.IsAndroid())Console.Error.WriteLine("Motion Tester failed: "+e.GetType().Name);else Console.Error.WriteLine(e);Environment.ExitCode=1;}
 finally
 {
-    session?.Dispose();capture?.Dispose();cancellation?.Cancel();
-    // Do not wait for transport or decoding during shutdown. Observe fault and release the token after worker exits.
-    if(job!=null){var tokenSource=cancellation;_=job.ContinueWith(t=>{_=t.Exception;tokenSource?.Dispose();},TaskScheduler.Default);}
-    else cancellation?.Dispose();
+    try
+    {
+        try{microphone?.Cancel();}
+        finally
+        {
+            try{session?.Dispose();}
+            finally
+            {
+                try{capture?.Dispose();}
+                finally
+                {
+                    try{cancellation?.Cancel();}
+                    finally
+                    {
+                        // Observe the worker without blocking XR teardown.
+                        if(job!=null){var tokenSource=cancellation;_=job.ContinueWith(t=>{_=t.Exception;tokenSource?.Dispose();},TaskScheduler.Default);}
+                        else cancellation?.Dispose();
+                    }
+                }
+            }
+        }
+    }
+    finally{SK.Shutdown();}
 }
 }
 }

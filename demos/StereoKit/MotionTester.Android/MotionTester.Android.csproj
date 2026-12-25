@@ -3,7 +3,7 @@
     <TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>
     <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion><RuntimeIdentifier>android-arm64</RuntimeIdentifier>
     <ApplicationId>jp.takagolab.motionstudio</ApplicationId><ApplicationTitle>MotionAI Motion Tester</ApplicationTitle>
-    <ApplicationVersion>36</ApplicationVersion><ApplicationDisplayVersion>0.9.16</ApplicationDisplayVersion>
+    <ApplicationVersion>37</ApplicationVersion><ApplicationDisplayVersion>0.9.17</ApplicationDisplayVersion>
     <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
     <AndroidPackageFormats>apk</AndroidPackageFormats><PublishTrimmed>false</PublishTrimmed><RunAOTCompilation>false</RunAOTCompilation>
     <SKOpenXRLoader>Standard</SKOpenXRLoader>
@@ -12,6 +12,7 @@
   <ItemGroup>
     <PackageReference Include="StereoKit" Version="0.3.11" />
     <ProjectReference Include="../../../adapters/StereoKit/MotionAI.StereoKit.csproj" />
+    <Compile Include="../../../adapters/Android/AndroidXrProcess.cs" Link="AndroidXrProcess.cs" />
     <Compile Include="../../../adapters/Android/EncryptedSettingsStore.cs" Link="EncryptedSettingsStore.cs" />
     <Compile Include="../MotionTester/*.cs" Exclude="../MotionTester/Program.cs" Link="Studio/%(Filename)%(Extension)" />
     <AndroidAsset Include="../../../samples/Shared/assets/milo.vrm" Link="milo.vrm" LogicalName="milo.vrm" />

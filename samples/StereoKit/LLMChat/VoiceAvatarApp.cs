@@ -74,8 +74,9 @@ try{
         try{chat=new UChatEngine(settings.Chat.WithAudioMode(UChatAudioMode.AecFullDuplex));chat.AudioProcessing.Diagnostic=new AudioDiagnostic();audio=new StereoKitUChatAudio(chat);audio.Start(microphone,androidFloor?Path.Combine(Path.GetDirectoryName(configPath)!,"aec"):null);if(setup)chat.AudioProcessing.Diagnostic.BeginSetup(Path.Combine(Path.GetDirectoryName(configPath)??".",AudioSetup.ConfigName),settings.Chat);}catch(Exception e){Stop();error="音声診断を開始できません（"+e.GetType().Name+"）．";}}
     int seenPause=pauseRevision?.Invoke()??0;
     var clock=Stopwatch.StartNew();double last=clock.Elapsed.TotalSeconds;
-    try{SK.Run(()=>{
-        if(shouldStop?.Invoke()==true){Stop();SK.Quit();return;}
+    // Own the Step loop so app/audio cleanup precedes the single SK.Shutdown below.
+    Action frame=()=>{
+        if(shouldStop?.Invoke()==true){SK.Quit();return;}
         int paused=pauseRevision?.Invoke()??0;if(paused!=seenPause){seenPause=paused;Stop();error="Paused; reconnect when ready";}
         using var fontScope=uiFont.Push();
         origin=new Vec3(0,(androidFloor?1.4f:0)-view.Height,-view.Distance);
@@ -187,7 +188,8 @@ try{
         motion.Tick(dt,origin,()=>performanceView.ApplyExpressions(motion.Interaction.MixExpressions(avatar?.ExpressionWeights),chat?.Audio.Level??0));
         performanceView.Draw(textTestActive ? testFrame : avatar?.EmotionText ?? motion.Interaction.Speech.Text,origin,motion.Travel,textTestActive);
         if(textTestActive)textTestStatus=performanceView.TextDrawStatus;
-    });}finally{Stop();}
+    };
+    try{while(SK.Step(frame)) { }}finally{Stop();}
     return 0;
 }finally{SK.Shutdown();}
 }

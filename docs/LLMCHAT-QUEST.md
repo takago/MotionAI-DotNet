@@ -1,5 +1,7 @@
 # LLMChat on Meta Quest (experimental)
 
+> v0.9.17: [XR relaunch fix and testing](StereoKit/QUEST-XR-RELAUNCH.md). LLMChat development build relaunch reported normal.
+
 > v0.9.16: [Shared Quest rendering defaults and APK installation](StereoKit/QUEST-v0.9.16.md). Motion Tester rendering improved on a Quest 2 development build; other runtime checks remain pending.
 
 > v0.9.15 update: [Quest 2 startup/rendering verification and remaining limitations](StereoKit/QUEST-v0.9.15.md). The earlier hardware status below describes the prior baseline.

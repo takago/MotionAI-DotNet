@@ -3,7 +3,7 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
-using global::StereoKit;
+using MotionAI.AndroidSupport;
 using MotionAI.DotNet;
 
 namespace MotionAI.StereoKit.Demo;
@@ -14,7 +14,8 @@ namespace MotionAI.StereoKit.Demo;
 [IntentFilter(new[]{Intent.ActionMain}, Categories=new[]{Intent.CategoryLauncher,"com.oculus.intent.category.VR"})]
 public sealed class MainActivity : Activity
 {
-    Thread? renderThread; int stopping;
+    AndroidXrProcess? xr;
+    bool launchAttempted;
     const int ImportRequest = 42;
     TaskCompletionSource<EngineConnectionSettings?>? picker;
     readonly object pickerGate = new();
@@ -64,6 +65,7 @@ public sealed class MainActivity : Activity
     protected override void OnCreate(Bundle? state)
     {
         base.OnCreate(state);
+        AndroidXrProcess.Trace(this,"OnCreate");
         if(CheckSelfPermission(global::Android.Manifest.Permission.RecordAudio)!=Permission.Granted)RequestPermissions(new[]{global::Android.Manifest.Permission.RecordAudio},1);
         else LaunchStudio();
     }
@@ -74,22 +76,22 @@ public sealed class MainActivity : Activity
     }
     void LaunchStudio()
     {
-        if(renderThread!=null||IsFinishing)return;
-        string dir=FilesDir!.AbsolutePath;
-        foreach(string file in new[]{"milo.vrm","wave.vrma"})
-        {
-            string dest=Path.Combine(dir,file);using var source=Assets!.Open(file);using var output=File.Create(dest);source.CopyTo(output);
-        }
-        Directory.SetCurrentDirectory(dir);
-        var store=new AndroidSettingsStore(dir);
-        _=GetExternalFilesDir(null); // Ensure the optional ADB staging directory exists.
-        SK.AndroidActivity=this;
-        renderThread=new Thread(()=>
-        {
-            try{DemoApp.Run(new[]{Path.Combine(dir,"milo.vrm"),Path.Combine(dir,"wave.vrma"),"--xr","--config",Path.Combine(dir,"settings.json")},()=>CheckSelfPermission(global::Android.Manifest.Permission.RecordAudio)==Permission.Granted,()=>Volatile.Read(ref stopping)!=0,store.Load,store.Save,PickSettings,ReadStagedSettings);}
-            catch(Exception e){global::Android.Util.Log.Error("MotionAI","Startup failed: "+e.GetType().Name);}
-            finally{RunOnUiThread(()=>Finish());}
-        });renderThread.Start();
+        if(launchAttempted||IsFinishing||IsDestroyed)return;
+        launchAttempted=true;
+        xr=AndroidXrProcess.Start(this,shouldStop=>{
+            string dir=FilesDir!.AbsolutePath;
+            foreach(string file in new[]{"milo.vrm","wave.vrma"})
+            {
+                string dest=Path.Combine(dir,file);using var source=Assets!.Open(file);using var output=File.Create(dest);source.CopyTo(output);
+            }
+            Directory.SetCurrentDirectory(dir);
+            var store=new AndroidSettingsStore(dir);
+            _=GetExternalFilesDir(null); // Ensure the optional ADB staging directory exists.
+            if(shouldStop())return;
+            DemoApp.Run(new[]{Path.Combine(dir,"milo.vrm"),Path.Combine(dir,"wave.vrma"),"--xr","--config",Path.Combine(dir,"settings.json")},()=>CheckSelfPermission(global::Android.Manifest.Permission.RecordAudio)==Permission.Granted,shouldStop,store.Load,store.Save,PickSettings,ReadStagedSettings);
+        });
     }
-    protected override void OnDestroy(){Interlocked.Exchange(ref stopping,1);lock(pickerGate){picker?.TrySetCanceled();picker=null;}base.OnDestroy();}
+    protected override void OnResume(){base.OnResume();AndroidXrProcess.Trace(this,"OnResume");}
+    protected override void OnPause(){AndroidXrProcess.Trace(this,"OnPause");base.OnPause();}
+    protected override void OnDestroy(){AndroidXrProcess.Trace(this,"OnDestroy");xr?.RequestStop();lock(pickerGate){picker?.TrySetCanceled();picker=null;}base.OnDestroy();}
 }

@@ -2,7 +2,7 @@
 
 ソースからビルドする場合は `git clone --recurse-submodules https://github.com/takago/MotionAI-DotNet.git` または `git submodule update --init --recursive` を実行してください．GitHubの自動生成ソースZIPにはサブモジュールの中身は含まれません．NuGetをローカルで利用する場合は[VoiceEngine](https://github.com/takago/VoiceEngine-DotNet)の配布物も必要です．
 
-> **v0.9.16 開発版**：VoiceEngine v0.2.3を独立UPMとして先に導入してください．ソースビルドは同じ版のサブモジュールを参照します．全二重・ダブルトークは試験的です．Quest 2でLLMChat・Motion TesterのVRM表示を確認しました（開発ビルド）．音声対話・ハンドトラッキング等は要検証です．
+> **v0.9.17 開発版**：VoiceEngine v0.2.3を独立UPMとして先に導入してください．ソースビルドは同じ版のサブモジュールを参照します．全二重・ダブルトークは試験的です．Quest 2でLLMChat・Motion TesterのVRM表示を確認しました（開発ビルド）．音声対話・ハンドトラッキング等は要検証です．
 
 開発中は `make unity` で生成した `external/VoiceEngine-DotNet/dist/Unity/package.json` を先に追加し，次に `dist/Unity/package.json` を追加してください．公開後はVoiceEngine `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.2.3` とMotionAIのGitタグを利用できます．ローカルNuGetが必要なら `make voiceengine-pack pack` を実行します．
 
@@ -12,7 +12,9 @@
 
 [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine)を利用し，自然に動く3Dキャラクターを実現するためのオープンソース.NET SDKです．UnityとStereoKitで共通Coreを利用します．
 
-**v0.9.16 開発版 — Quest 2描画・起動修正．** 音声対話等は要検証です．
+**v0.9.17 開発版 — Quest描画・起動・再起動修正．** 音声対話等は要検証です．
+
+Quest実機の修正開発版でLLMChatの再起動が正常になったことを確認しました．Motion Testerの再起動は実機未確認です．[再起動対策と試験手順](docs/StereoKit/QUEST-XR-RELAUNCH.md)を参照してください．
 
 ## 特徴
 
@@ -25,7 +27,7 @@
 
 [自然なインタラクションの設計・試験手順](docs/INTERACTION.ja.md)
 
-**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.16` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
+**Unity：** Package Managerで `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.17` を指定します．開発ソースでは`make unity`を実行し，`dist/Unity/package.json`をローカルパッケージとして導入します．UniVRM 1.0 / UniGLTFを導入し，**Window > MotionAI > Settings**で非公開の`settings.json`を指定してシーンを作成してください．[Unityガイド](adapters/Unity/README.ja.md)を参照してください．
 
 **StereoKit（デスクトップ）：** ソースディレクトリで以下を実行します．
 
@@ -40,19 +42,19 @@ make simple-motion
 
 ### Android / Meta Quest
 
-StereoKit / OpenXRを利用したAndroid ARM64向けアプリを[v0.9.16のリリース](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.16)で配布しています．ソースからのビルドやUnityの導入は不要です．
+StereoKit / OpenXRを利用したAndroid ARM64向けアプリを[v0.9.17のリリース](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.17)で配布しています．ソースからのビルドやUnityの導入は不要です．
 
 | アプリ | 用途 | ダウンロード |
 | --- | --- | --- |
-| LLMChat | VRMキャラクターとの音声対話・インタラクション | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.16/MotionAI-LLMChat-v0.9.16-arm64.apk) |
-| Motion Tester | VRMAのオフライン再生・モーション生成・検証 | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.16/MotionAI-MotionTester-v0.9.16-arm64.apk) |
+| LLMChat | VRMキャラクターとの音声対話・インタラクション | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.17/MotionAI-LLMChat-v0.9.17-arm64.apk) |
+| Motion Tester | VRMAのオフライン再生・モーション生成・検証 | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.17/MotionAI-MotionTester-v0.9.17-arm64.apk) |
 
 Questの開発者モードを有効にし，USBでPCに接続してUSBデバッグを許可します．PCにAndroid SDK Platform-Toolsを導入し，ダウンロード先のディレクトリで必要なAPKのインストールコマンドを実行してください．
 
 ```sh
 adb devices
-adb install -r MotionAI-LLMChat-v0.9.16-arm64.apk
-adb install -r MotionAI-MotionTester-v0.9.16-arm64.apk
+adb install -r MotionAI-LLMChat-v0.9.17-arm64.apk
+adb install -r MotionAI-MotionTester-v0.9.17-arm64.apk
 ```
 
 Questのアプリライブラリ（提供元不明のアプリ），または以下の対応するADBコマンドから起動できます．

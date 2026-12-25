@@ -2,7 +2,7 @@
 
 For source builds use `git clone --recurse-submodules https://github.com/takago/MotionAI-DotNet.git` or `git submodule update --init --recursive`. GitHub source ZIPs omit submodule contents. Local NuGet consumers also need the [VoiceEngine](https://github.com/takago/VoiceEngine-DotNet) release packages.
 
-> **v0.9.16 development:** install the independent VoiceEngine v0.2.3 UPM first. Source builds use the same pinned submodule. Full duplex/double talk remain experimental; Quest 2 VRM display was verified in LLMChat and Motion Tester development builds; voice, hand tracking and other runtime checks remain pending.
+> **v0.9.17 development:** install the independent VoiceEngine v0.2.3 UPM first. Source builds use the same pinned submodule. Full duplex/double talk remain experimental; Quest 2 VRM display was verified in LLMChat and Motion Tester development builds; voice, hand tracking and other runtime checks remain pending.
 
 During development run `make unity` and install `external/VoiceEngine-DotNet/dist/Unity/package.json` first, followed by `dist/Unity/package.json`. After both releases, install `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.2.3` and then the MotionAI Git tag. For local NuGet files run `make voiceengine-pack pack`.
 
@@ -12,7 +12,9 @@ To use audio setup, copy `audio-setup-tts.example.json` to `audio-setup-tts.json
 
 Open-source .NET SDK for naturally moving 3D avatars using [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). A shared Core supports Unity and StereoKit.
 
-**v0.9.16 development — Quest 2 startup and rendering fixes.** Further runtime verification required.
+**v0.9.17 development — Quest startup, rendering and relaunch fixes.** Further runtime verification required.
+
+LLMChat relaunch was reported normal on a corrected Quest development build. Motion Tester relaunch is not yet hardware-verified. See [Quest XR relaunch](docs/StereoKit/QUEST-XR-RELAUNCH.md).
 
 ## Features
 
@@ -25,7 +27,7 @@ Open-source .NET SDK for naturally moving 3D avatars using [VRM-Motion-Engine](h
 
 [Interaction design and verification (Japanese)](docs/INTERACTION.ja.md)
 
-**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.16` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
+**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.17` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
 
 **StereoKit (desktop):** from this source tree:
 
@@ -40,19 +42,19 @@ Use `SETTINGS_CONFIG=/path/to/settings.json` to choose a different configuration
 
 ### Android / Meta Quest
 
-Prebuilt StereoKit/OpenXR apps for Android ARM64 are available from the [v0.9.16 release](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.16). No source build or Unity installation is needed.
+Prebuilt StereoKit/OpenXR apps for Android ARM64 are available from the [v0.9.17 release](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.17). No source build or Unity installation is needed.
 
 | App | Purpose | Download |
 | --- | --- | --- |
-| LLMChat | Realtime conversation and avatar interaction | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.16/MotionAI-LLMChat-v0.9.16-arm64.apk) |
-| Motion Tester | Offline VRMA playback, motion generation and testing | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.16/MotionAI-MotionTester-v0.9.16-arm64.apk) |
+| LLMChat | Realtime conversation and avatar interaction | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.17/MotionAI-LLMChat-v0.9.17-arm64.apk) |
+| Motion Tester | Offline VRMA playback, motion generation and testing | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.17/MotionAI-MotionTester-v0.9.17-arm64.apk) |
 
 Enable developer mode on your Quest, connect via USB, and approve USB debugging. Install Android SDK Platform-Tools on your PC, download the desired APK, and run the corresponding install command in the download directory:
 
 ```sh
 adb devices
-adb install -r MotionAI-LLMChat-v0.9.16-arm64.apk
-adb install -r MotionAI-MotionTester-v0.9.16-arm64.apk
+adb install -r MotionAI-LLMChat-v0.9.17-arm64.apk
+adb install -r MotionAI-MotionTester-v0.9.17-arm64.apk
 ```
 
 Launch either app from the headset app library (Unknown Sources), or use the corresponding ADB command:
