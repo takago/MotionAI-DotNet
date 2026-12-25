@@ -1,5 +1,5 @@
 using System.Numerics;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Core.Avatar;
 static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
 static bool Close(float a,float b)=>MathF.Abs(a-b)<1e-4f;
 var cap=new AvatarCollider("arm",Vector3.Zero,Vector3.UnitY,.1f);

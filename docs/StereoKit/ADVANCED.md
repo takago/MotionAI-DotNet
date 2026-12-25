@@ -5,7 +5,7 @@ Experimental, opt-in features. Engine and backend versions must support the docu
 ## Shared pose / behavior
 
 1. Start the simulator normally and confirm Check connection and Generate & play still work.
-2. In MotionAI StereoKit Demo enable **Pose / behavior panel**. Keep **Realtime recognition** enabled for captions/behavior, or disable before connecting for pose-only streaming.
+2. In MotionTester enable **Pose / behavior panel**. Keep **Realtime recognition** enabled for captions/behavior, or disable before connecting for pose-only streaming.
 3. **Connect pose session** opens `/v1/motions/poses/realtime` with Bearer authentication. Wait for a fresh Pose ACK. The SDK sends named 22 body joints at a target 20 Hz, synthesizing optional torso/toe joints if absent. Coordinates are in canonical VRM 1.0 space; accumulated playback travel is included, cosmetic yaw/scale/handle placement are not. Missing toe positions use an approximate rest offset. Recognition accuracy must be checked with multiple avatars.
 4. In the Engine panel **Pose conditioned** includes either a fresh session ID for an idle avatar, or an explicit locally captured pose. Manual generation pauses playback when conditioning is selected. Voice captures explicit pose because recording can take seconds. No silent neutral fallback after an HTTP 409; retry after reconnect.
 5. **Autonomous / apply policy** enables autonomous mode, stops looping and pauses manual playback. Try `Wave your right hand, then wait`. The Engine needs Motion LLM and recognition services enabled. **Standing recovery** uses the Engine's recovery mode. A fresh ACK and matching revision are required before accepting a motion. Old results are rejected; actual playback start, natural completion and interruption are reported separately. Manual playback, generation or capture interrupts behavior. Prefetch is part of behavior-v2. **Behavior off** interrupts, **Disconnect pose session** closes the socket.
@@ -13,7 +13,7 @@ Experimental, opt-in features. Engine and backend versions must support the docu
 
 ## Voice and live capture
 
-For a standalone example that keeps the microphone active across successive spoken commands, run `make voice-motion`. See [VoiceMotion](../../samples/StereoKit/VoiceMotion/README.md). This uses clip-level HTTP generation, not live-voice WebSocket streaming.
+For a standalone example that keeps the microphone active across successive spoken commands, run `make voice-motion`. See [VoiceMotion](../../samples/VoiceMotion.StereoKit/README.md). This uses clip-level HTTP generation, not live-voice WebSocket streaming.
 
 Optional demo dependency on Linux:
 

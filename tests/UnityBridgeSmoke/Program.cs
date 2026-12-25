@@ -1,4 +1,5 @@
-using MotionAI.DotNet;
+using VoicePcmEncoder = global::MotionAI.DotNet.VoicePcmEncoder;
+using MotionAI.Core;
 static void Check(bool condition,string message) { if(!condition)throw new Exception(message); }
 var times=new List<float>{0,1,2}; var vals=new List<float>{0,2,8};
 float Lerp(float a,float b,float t)=>a+(b-a)*t;

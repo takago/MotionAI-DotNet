@@ -1,8 +1,8 @@
 # LLMChat：ビルド・実行ガイド
 
-[English](LLMCHAT.md) ｜ [Quest単体版の詳細手順](LLMCHAT-QUEST.ja.md)
+[English](LLMCHAT.md) ｜ [Quest単体版の詳細手順](LLMCHAT-ANDROID.ja.md)
 
-VoiceAvatarはMotionAI-DotNetのuChatEngineとモーション機能を組み合わせたサンプルです．Realtime GatewayとVRM-Motion-Engineの2つのサービスを使います．既存のフルデモとは別です．以下はv0.9.10開発版の手順です．
+LLMChatはMotionAI-DotNetのuChatEngineとモーション機能を組み合わせたサンプルです．Realtime GatewayとVRM-Motion-Engineの2つのサービスを使います．既存のフルデモとは別です．以下はv0.9.10開発版の手順です．
 
 PC版の標準設定は `settings.json` です．motion/chat構造を使用します．`make llmchat-stereokit SETTINGS_CONFIG=/path/to/settings.json` で別ファイルを指定します．
 
@@ -38,7 +38,7 @@ chmod 600 settings.json
 | `chat.Client_Internal_Param.audioMode` | `aecFullDuplex`（既定），`fullDuplex`（AECなし），`halfDuplex`（半二重） |
 | `chat.Client_Internal_Param.aecTaps` / `chat.Client_Internal_Param.aecMaxDelayMs` | 適応フィルタ長と最大推定遅延（既定1024／500） |
 
-TLS検証は原則有効にします．推論強度はGatewayのRealtimeプロファイルで設定します．VoiceAvatar側には独立したreasoning_effort設定はありません．設定ファイルをGitに登録したり公開したりしないでください．`SETTINGS_CONFIG=/path/to/settings.json` で使用する設定を指定できます．環境変数 `MOTION_API_KEY`，`MOTION_API_BASE_URL`，`UCHAT_API_KEY`，`UCHAT_URL`，`UCHAT_MODEL` は設定値に優先します．
+TLS検証は原則有効にします．推論強度はGatewayのRealtimeプロファイルで設定します．LLMChat側には独立したreasoning_effort設定はありません．設定ファイルをGitに登録したり公開したりしないでください．`SETTINGS_CONFIG=/path/to/settings.json` で使用する設定を指定できます．環境変数 `MOTION_API_KEY`，`MOTION_API_BASE_URL`，`UCHAT_API_KEY`，`UCHAT_URL`，`UCHAT_MODEL` は設定値に優先します．
 
 ## 2．StereoKit PC版
 
@@ -66,7 +66,7 @@ export UNITY_EDITOR="$HOME/Unity/Hub/Editor/6000.7.1f1/Editor/Unity"
 make llmchat-unity
 ```
 
-生成専用のUnityプロジェクトを `dist/LLMChatUnity` に作成し，UniVRMとローカルUPMを導入，ビルド，起動します．既存のUnityプロジェクトは変更しません．初回は依存パッケージの取得が必要です．
+生成専用のUnityプロジェクトを `dist/LLMChatUnity-v0918` に作成し，UniVRMとローカルUPMを導入，ビルド，起動します．既存のUnityプロジェクトは変更しません．初回は依存パッケージの取得が必要です．
 
 ```bash
 make llmchat-unity-prepare # プロジェクト生成のみ
@@ -102,7 +102,7 @@ View settingsで照明，カメラ距離・高さ，表示方向，1m床グリ�
 
 ## 5．Quest単体版（Android ARM64）
 
-**Questがなくてもビルド可能です．** 詳細は[Quest実行ガイド](LLMCHAT-QUEST.ja.md)を参照してください．
+**Questがなくてもビルド可能です．** 詳細は[Quest実行ガイド](LLMCHAT-ANDROID.ja.md)を参照してください．
 
 ```bash
 make doctor-android
@@ -116,14 +116,14 @@ make llmchat-config
 Unity/StereoKit PC版は開発者による動作確認済み．Quest版はAPK生成と実機の確認が未完了であり，実験的対応です．
 
 <!-- voiceavatar-studio -->
-## LLMChatStudio（Unity Editor）
+## LLMChatEditor（Unity Editor）
 
-LLMChatStudioはSDKに標準収録されます．UniVRM 1.0／UniGLTFを導入してください．**Window → MotionAI → LLMChatStudio** を開きます．EN／日本語ボタンで表示言語を切り替えられます．
+LLMChatEditorはSDKに標準収録されます．UniVRM 1.0／UniGLTFを導入してください．**Window → MotionAI → LLMChatEditor** を開きます．EN／日本語ボタンで表示言語を切り替えられます．
 
 1. Settingsで共通の `settings.json` を指定します．APIキーをAssetsやGitに含めないでください．`MOTIONAI_SETTINGS` が設定されている場合はそちらが優先されます．設定ファイルの確認はネットワーク通信を行いません．
-2. シーン作成タブでMiloまたは登録済みVRM／Prefabを選び，保存先を指定してシーンを作成します．独自モデルは正しいTポーズ・+Z方向・足元のルートを確認してください．新規シーン名を指定します．既存のシーンファイルを上書きせず，カメラ・照明・AudioListener・VoiceAvatarを配置します．
+2. シーン作成タブでMiloまたは登録済みVRM／Prefabを選び，保存先を指定してシーンを作成します．独自モデルは正しいTポーズ・+Z方向・足元のルートを確認してください．新規シーン名を指定します．既存のシーンファイルを上書きせず，カメラ・照明・AudioListener・LLMChatを配置します．
 3. 「Play Modeを開始」，続いてGameビューのConnectを押します．
 
-既存シーンではHierarchyのHumanoidを指定して「LLMChatを組み込む」を押します．有効なTポーズ記録を維持します．既存カメラ・照明の制御と不足オブジェクト追加は初期状態でOFFです．外部ディスプレイやXR用カメラを使う場合はOFFのままにしてください．サンプルの床グリッドとGameビューのUIは残ります．複数のシーンを開いている場合もVoiceAvatarサンプルは1体にしてください．
+既存シーンではHierarchyのHumanoidを指定して「LLMChatを組み込む」を押します．有効なTポーズ記録を維持します．既存カメラ・照明の制御と不足オブジェクト追加は初期状態でOFFです．外部ディスプレイやXR用カメラを使う場合はOFFのままにしてください．サンプルの床グリッドとGameビューのUIは残ります．複数のシーンを開いている場合もLLMChatサンプルは1体にしてください．
 
 FusionVRMから設定を移行する場合は，リポジトリで `python3 tools/import-fusionvrm-avatar.py` を実行し，生成された設定ファイルを指定します．既存CLIビルドは引き続き利用できます．AEC付き全二重を既定とし，問題がある場合はヘッドセットまたは半二重を使用してください．[AECの設定・検証](AEC.ja.md)を参照してください．裸眼立体ディスプレイ・XRの実機連携は別途必要です．

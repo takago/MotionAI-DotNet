@@ -8,7 +8,7 @@ with ZipFile(a.apk) as z:
     names=z.namelist()
     for name in names:
         base=name.rsplit('/',1)[-1].lower()
-        if base in {'settings.json','settings.local.json','avatar.json','avatar.local.json','avatar.settings.enc','engine.json','engine.local.json','engine.settings.enc'} or base.startswith(('settings.json.','settings.local.json.','avatar.json.','avatar.local.json.','engine.json.','engine.local.json.','avatar.settings.enc.','engine.settings.enc.')):
+        if base in {'settings.json','settings.local.json','avatar.json','avatar.local.json','avatar.settings.enc','engine.json','engine.local.json','engine.settings.enc','audio-setup-tts.json','avatar.tts.enc'} or base.startswith(('settings.json.','settings.local.json.','avatar.json.','avatar.local.json.','engine.json.','engine.local.json.','avatar.settings.enc.','engine.settings.enc.','audio-setup-tts.json.','avatar.tts.enc.')):
             raise SystemExit('Private settings filename in APK')
     for lib in ('libStereoKitC.so', 'libopenxr_loader.so'):
         name = 'lib/arm64-v8a/' + lib

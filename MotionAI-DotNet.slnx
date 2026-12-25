@@ -1,18 +1,18 @@
 <Solution>
-  <Project Path="adapters/StereoKit/MotionAI.StereoKit.csproj" />
-  <Project Path="demos/StereoKit/MotionTester/MotionTester.csproj" />
-  <Project Path="samples/StereoKit/SimpleMotion/SimpleMotion.csproj" />
-  <Project Path="samples/StereoKit/VoiceMotion/VoiceMotion.csproj" />
-  <Project Path="src/MotionAI.DotNet/MotionAI.DotNet.csproj" />
+  <Project Path="adapters/MotionAI.StereoKit/MotionAI.StereoKit.csproj" />
+  <Project Path="samples/MotionTester.StereoKit/MotionTester.StereoKit.csproj" />
+  <Project Path="samples/SimpleMotion.StereoKit/SimpleMotion.StereoKit.csproj" />
+  <Project Path="samples/VoiceMotion.StereoKit/VoiceMotion.StereoKit.csproj" />
+  <Project Path="src/MotionAI.Core/MotionAI.Core.csproj" />
   <Project Path="tests/BehaviorV2Smoke/BehaviorV2Smoke.csproj" />
-  <Project Path="tests/MotionAI.DotNet.ApiSmoke/MotionAI.DotNet.ApiSmoke.csproj" />
-  <Project Path="tests/MotionAI.DotNet.PoseSmoke/MotionAI.DotNet.PoseSmoke.csproj" />
-  <Project Path="tests/MotionAI.DotNet.Smoke/MotionAI.DotNet.Smoke.csproj" />
+  <Project Path="tests/MotionAI.Core.ApiSmoke/MotionAI.Core.ApiSmoke.csproj" />
+  <Project Path="tests/MotionAI.Core.PoseSmoke/MotionAI.Core.PoseSmoke.csproj" />
+  <Project Path="tests/MotionAI.Core.Smoke/MotionAI.Core.Smoke.csproj" />
   <Project Path="tests/RecoverySmoke/RecoverySmoke.csproj" />
   <Project Path="tests/SettingsSmoke/SettingsSmoke.csproj" />
   <Project Path="tests/UnityBridgeSmoke/UnityBridgeSmoke.csproj" />
   <Project Path="external/VoiceEngine-DotNet/tests/VoiceSmoke/VoiceSmoke.csproj" />
-  <Project Path="samples/StereoKit/LLMChat/LLMChat.csproj" />
+  <Project Path="samples/LLMChat.StereoKit/LLMChat.StereoKit.csproj" />
   <Project Path="external/VoiceEngine-DotNet/tests/UChatSmoke/UChatSmoke.csproj" />
   <Project Path="tests/AvatarViewSmoke/AvatarViewSmoke.csproj" />
   <Project Path="tests/PerformanceSmoke/PerformanceSmoke.csproj" />

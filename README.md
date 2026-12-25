@@ -1,18 +1,22 @@
 # MotionAI-DotNet
 
+> v0.9.18 migration: NuGet `MotionAI.Core` replaces `MotionAI.DotNet`; Unity UPM `jp.takago.motionai.unity` replaces `jp.takago.motionai`. Remove the old package before adding the new one. Update Core imports; the VoiceEngine compatibility namespace `MotionAI.DotNet.UChat` is unchanged. Existing Unity scenes may need recreation.
+
+Android XR: the two apps are LLMChat and MotionTester. From v0.9.18 they use `jp.takago.motionai.llmchat` and `jp.takago.motionai.motiontester`; configuration must be imported again. `make llmchat-config` imports connection and optional audio-setup TTS settings. Quest is the tested device; audio-setup TTS HTTP errors remain under investigation.
+
 For source builds use `git clone --recurse-submodules https://github.com/takago/MotionAI-DotNet.git` or `git submodule update --init --recursive`. GitHub source ZIPs omit submodule contents. Local NuGet consumers also need the [VoiceEngine](https://github.com/takago/VoiceEngine-DotNet) release packages.
 
-> **v0.9.17 development:** install the independent VoiceEngine v0.2.3 UPM first. Source builds use the same pinned submodule. Full duplex/double talk remain experimental; Quest 2 VRM display was verified in LLMChat and Motion Tester development builds; voice, hand tracking and other runtime checks remain pending.
+> **v0.9.18 development:** install the independent VoiceEngine v0.2.3 UPM first. Source builds use the same pinned submodule. Full duplex/double talk remain experimental; Quest 2 VRM display was verified in LLMChat and Motion Tester development builds; voice, hand tracking and other runtime checks remain pending.
 
 During development run `make unity` and install `external/VoiceEngine-DotNet/dist/Unity/package.json` first, followed by `dist/Unity/package.json`. After both releases, install `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.2.3` and then the MotionAI Git tag. For local NuGet files run `make voiceengine-pack pack`.
 
-To use audio setup, copy `audio-setup-tts.example.json` to `audio-setup-tts.json` next to your active `settings.json`. Configure an OpenAI-compatible `/v1/audio/speech` endpoint supporting PCM16 WAV, model, voice and API key. Select your microphone and explicitly start audio setup before connecting. Microphone recordings are not uploaded during setup. Keep the TTS configuration private. Quest TTS configuration transfer is not implemented.
+To use audio setup, copy `audio-setup-tts.example.json` to `audio-setup-tts.json` next to your active `settings.json`. Configure an OpenAI-compatible `/v1/audio/speech` endpoint supporting PCM16 WAV, model, voice and API key. Select your microphone and explicitly start audio setup before connecting. Microphone recordings are not uploaded during setup. Keep the TTS configuration private. For Quest, `make llmchat-config` also imports the optional TTS configuration. See [Quest setup](docs/LLMCHAT-ANDROID.md).
 
 [日本語](README.ja.md) · [MotionAI](https://github.com/takago/MotionAI)
 
 Open-source .NET SDK for naturally moving 3D avatars using [VRM-Motion-Engine](https://github.com/takago/VRM-Motion-Engine). A shared Core supports Unity and StereoKit.
 
-**v0.9.17 development — Quest startup, rendering and relaunch fixes.** Further runtime verification required.
+**v0.9.18 development — Quest startup, rendering and relaunch fixes.** Further runtime verification required.
 
 LLMChat relaunch was reported normal on a corrected Quest development build. Motion Tester relaunch is not yet hardware-verified. See [Quest XR relaunch](docs/StereoKit/QUEST-XR-RELAUNCH.md).
 
@@ -27,7 +31,7 @@ LLMChat relaunch was reported normal on a corrected Quest development build. Mot
 
 [Interaction design and verification (Japanese)](docs/INTERACTION.ja.md)
 
-**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.17` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/Unity/README.md).
+**Unity:** install `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.18` via Package Manager. For development source, run `make unity` and install `dist/Unity/package.json` locally. Install UniVRM 1.0 / UniGLTF, open **Window > MotionAI > Settings**, select a private `settings.json`, and create a sample scene. See the [Unity guide](adapters/MotionAI.Unity/README.md).
 
 **StereoKit (desktop):** from this source tree:
 
@@ -60,11 +64,11 @@ adb install -r MotionAI-MotionTester-v0.9.17-arm64.apk
 Launch either app from the headset app library (Unknown Sources), or use the corresponding ADB command:
 
 ```sh
-adb shell am start -n jp.takagolab.voiceavatar/.MainActivity
-adb shell am start -n jp.takagolab.motionstudio/.MainActivity
+adb shell am start -n jp.takago.motionai.llmchat/.MainActivity
+adb shell am start -n jp.takago.motionai.motiontester/.MainActivity
 ```
 
-Both APKs bundle Milo and use development signing. Motion Tester also includes an offline wave animation. Startup and VRM rendering were verified on Quest 2 development builds; voice conversation, hand tracking and other runtime features remain experimental. Online features require reachable HTTPS/WSS services and private connection settings. See [LLMChat setup](docs/LLMCHAT-QUEST.md), [Motion Tester setup](docs/StereoKit/ANDROID.md) and [Quest verification notes](docs/StereoKit/QUEST-v0.9.16.md).
+Both APKs bundle Milo and use development signing. Motion Tester also includes an offline wave animation. Startup and VRM rendering were verified on Quest 2 development builds; voice conversation, hand tracking and other runtime features remain experimental. Online features require reachable HTTPS/WSS services and private connection settings. See [LLMChat setup](docs/LLMCHAT-ANDROID.md), [Motion Tester setup](docs/StereoKit/ANDROID.md) and [Quest verification notes](docs/StereoKit/QUEST-v0.9.16.md).
 
 ## Examples
 
@@ -78,6 +82,6 @@ Both APKs bundle Milo and use development signing. Motion Tester also includes a
 
 ## Documentation
 
-[Integration](docs/INTEGRATION.md) · [LLMChat](docs/LLMCHAT.md) · [Avatar Performance](docs/AVATAR-PERFORMANCE.md) · [Android](docs/StereoKit/ANDROID.md) · [Quest LLMChat](docs/LLMCHAT-QUEST.md) · [Development](docs/DEVELOPMENT.md) · [Release checklist](docs/RELEASE.md) · [Refactoring notes](docs/REFACTORING-v0.9.8.md)
+[Integration](docs/INTEGRATION.md) · [LLMChat](docs/LLMCHAT.md) · [Avatar Performance](docs/AVATAR-PERFORMANCE.md) · [Android](docs/StereoKit/ANDROID.md) · [Quest LLMChat](docs/LLMCHAT-ANDROID.md) · [Development](docs/DEVELOPMENT.md) · [Release checklist](docs/RELEASE.md) · [Refactoring notes](docs/REFACTORING-v0.9.8.md)
 
 Code: MIT. Review [sample asset terms](samples/Shared/assets/README.md) and third-party notices before distribution. Quest 2 VRM display was verified in LLMChat and Motion Tester development builds; voice, hand tracking and IL2CPP remain unverified. Experimental Pure C# AEC is available in both LLMChat samples; see [AEC](docs/AEC.md). Headphones or half duplex remain fallback modes.

@@ -5,7 +5,7 @@ from pathlib import Path
 from chat_settings import API_SECTION, CLIENT_SECTION, group_chat
 
 TOOLS=Path(__file__).resolve().parent
-spec=importlib.util.spec_from_file_location('quest',TOOLS/'quest-llmchat-config.py')
+spec=importlib.util.spec_from_file_location('quest',TOOLS/'android-llmchat-config.py')
 quest=importlib.util.module_from_spec(spec);spec.loader.exec_module(quest)
 for name in ('MOTION_API_BASE_URL','MOTION_API_KEY','UCHAT_URL','UCHAT_API_KEY','UCHAT_MODEL','MOTIONAI_LLM_BASE_URL','MOTIONAI_LLM_API_KEY','MOTIONAI_LLM_MODEL'):
     os.environ.pop(name,None)

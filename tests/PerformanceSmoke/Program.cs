@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http;
 using System.Text;
-using MotionAI.DotNet.Avatar;
-using MotionAI.DotNet.LLM;
+using MotionAI.Core.Avatar;
+using MotionAI.Core.LLM;
 using MotionAI.DotNet.UChat;
 
 static void Need(bool condition,string message){if(!condition)throw new Exception(message);}

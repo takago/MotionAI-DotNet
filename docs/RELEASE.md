@@ -4,7 +4,7 @@ The source repository (`main`) and generated Unity package (`upm`) are distinct.
 
 ## 1. Prepare the source release
 
-Start with an up-to-date clean clone. Update the Core and StereoKit `.csproj` Version, `adapters/Unity/package.json` version, Android ApplicationDisplayVersion, and increment Android ApplicationVersion. Update the installation examples in both root and Unity READMEs, and both changelogs. The Android application ID and existing Unity GUIDs must remain unchanged. `make audit` checks version consistency across package metadata; the Android versionCode increment must be checked against the prior release.
+Start with an up-to-date clean clone. Update the Core and StereoKit `.csproj` Version, `adapters/MotionAI.Unity/package.json` version, Android ApplicationDisplayVersion, and increment Android ApplicationVersion. Update the installation examples in both root and Unity READMEs, and both changelogs. The Android application ID and existing Unity GUIDs must remain unchanged. `make audit` checks version consistency across package metadata; the Android versionCode increment must be checked against the prior release.
 
 ```sh
 make setup
@@ -13,7 +13,7 @@ make test
 make unity
 ```
 
-Check Unity Editor compilation and tests with the generated `dist/Unity/package.json` and inspect duplicate assemblies with `make unity-audit UNITY_PROJECT=/path/to/project`. Run SimpleMotion (both modes), VoiceMotion, LLMChat, LLMChatStudio, Motion Tester including offline playback, and `make run` with a configured Engine. Check playback, manual interruption, reconnection and natural completion. See [behavior-v2](BEHAVIOR-V2.md) and [StereoKit testing](StereoKit/TESTING.md). Review changes and commit before the final package build, so the package manifest records the actual release commit.
+Check Unity Editor compilation and tests with the generated `dist/Unity/package.json` and inspect duplicate assemblies with `make unity-audit UNITY_PROJECT=/path/to/project`. Run SimpleMotion (both modes), VoiceMotion, LLMChat, LLMChatEditor, Motion Tester including offline playback, and `make run` with a configured Engine. Check playback, manual interruption, reconnection and natural completion. See [behavior-v2](BEHAVIOR-V2.md) and [StereoKit testing](StereoKit/TESTING.md). Review changes and commit before the final package build, so the package manifest records the actual release commit.
 
 ## 2. Build distribution files
 
@@ -25,11 +25,11 @@ make apk
 
 Outputs:
 
-- `dist/nuget/MotionAI.DotNet.X.Y.Z.nupkg`
+- `dist/nuget/MotionAI.Core.X.Y.Z.nupkg`
 - `dist/nuget/MotionAI.StereoKit.X.Y.Z.nupkg`
-- `dist/jp.takago.motionai-X.Y.Z.tgz` (contains `package/`)
+- `dist/jp.takago.motionai.unity-X.Y.Z.tgz` (contains `package/`)
 - `dist/Unity/` (the generated UPM tree)
-- `demos/StereoKit/MotionTester.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk` (development signing, if built)
+- `samples/MotionTester.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takago.motionai.motiontester-Signed.apk` (development signing, if built)
 
 `make release` only builds local packages. It does not run tests, create tags, upload assets, or publish to nuget.org. `make unity` and `make release` may download pinned third-party license notices; do not skip a failed notice check. Verify generated DLL hashes in `Runtime/Plugins/MotionAI-DotNet/manifest.json`, source commit, package versions, samples, license notices, and absence of credentials. Review the bundled [asset authorization](../samples/Shared/assets/README.md). The APK filename check alone does not prove the absence of secrets.
 

@@ -1,6 +1,6 @@
 using System.Text;
-using MotionAI.DotNet;
-using MotionAI.DotNet.Avatar;
+using MotionAI.Core;
+using MotionAI.Core.Avatar;
 
 static EngineConnectionSettings Parse(string json, bool httpsOnly = true)
 {

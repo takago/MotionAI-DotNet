@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using MotionAI.DotNet;
+using MotionAI.Core;
 
 if(args.Length!=1)throw new ArgumentException("Pass a known-good wave.vrma path");
 var bytes=File.ReadAllBytes(args[0]);string encoded=Convert.ToBase64String(bytes);

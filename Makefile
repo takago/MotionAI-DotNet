@@ -1,9 +1,15 @@
 include mk/dotnet.mk
-CORE := src/MotionAI.DotNet/MotionAI.DotNet.csproj
-STEREO := adapters/StereoKit/MotionAI.StereoKit.csproj
-DEMO := demos/StereoKit/MotionTester/MotionTester.csproj
-SAMPLE := samples/StereoKit/SimpleMotion/SimpleMotion.csproj
-VOICE_SAMPLE := samples/StereoKit/VoiceMotion/VoiceMotion.csproj
+CORE := src/MotionAI.Core/MotionAI.Core.csproj
+STEREO := adapters/MotionAI.StereoKit/MotionAI.StereoKit.csproj
+DEMO := samples/MotionTester.StereoKit/MotionTester.StereoKit.csproj
+SAMPLE := samples/SimpleMotion.StereoKit/SimpleMotion.StereoKit.csproj
+VOICE_SAMPLE := samples/VoiceMotion.StereoKit/VoiceMotion.StereoKit.csproj
+# Android default: respect explicit settings, then prefer the Downloads file.
+ifndef ANDROID_SETTINGS_CONFIG
+ANDROID_SETTINGS_CONFIG := $(or $(QUEST_SETTINGS_CONFIG),$(SETTINGS_CONFIG),$(MOTIONAI_SETTINGS),$(if $(wildcard $(HOME)/Downloads/MotionAI-settings.json),$(HOME)/Downloads/MotionAI-settings.json,settings.json))
+endif
+TTS_CONFIG ?=
+export ANDROID_SETTINGS_CONFIG TTS_CONFIG
 SETTINGS_CONFIG ?= $(if $(MOTIONAI_SETTINGS),$(MOTIONAI_SETTINGS),settings.json)
 MIC ?= default
 export SETTINGS_CONFIG MIC
@@ -13,8 +19,8 @@ VRM ?= $(ASSETS)/milo.vrm
 VRMA ?= $(ASSETS)/wave.vrma
 ANDROID_HOME ?= $(HOME)/Android/Sdk
 JAVA_HOME ?= $(HOME)/Android/jdk
-APK_PROJECT := demos/StereoKit/MotionTester.Android/MotionTester.Android.csproj
-APK := demos/StereoKit/MotionTester.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk
+APK_PROJECT := samples/MotionTester.Android/MotionTester.Android.csproj
+APK := samples/MotionTester.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takago.motionai.motiontester-Signed.apk
 export VRM VRMA ANDROID_HOME JAVA_HOME
 .PHONY: audit build test unity unity-audit stereokit demo run xr sample pack release clean help setup-android android-check android-deps apk doctor-android
 .PHONY: voiceengine-check
@@ -60,9 +66,9 @@ test: sdk-check voiceengine-check
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/RecoverySmoke -- "$$VRMA"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/BehaviorV2Smoke -- "$$VRMA"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/UnityBridgeSmoke -- "$$VRMA"
-	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.Smoke -- "$$VRM" "$$VRMA"
-	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.ApiSmoke -- "$$VRMA"
-	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.DotNet.PoseSmoke -- "$$VRMA"
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.Core.Smoke -- "$$VRM" "$$VRMA"
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.Core.ApiSmoke -- "$$VRMA"
+	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project tests/MotionAI.Core.PoseSmoke -- "$$VRMA"
 .PHONY: voiceengine-unity
 voiceengine-unity: sdk-check voiceengine-check
 	$(MAKE) -C external/VoiceEngine-DotNet unity
@@ -103,3 +109,8 @@ help:
 	@printf '%s\n' 'make setup | build | test | test-aec | test-interaction | unity | stereokit | sample | demo | run | xr | simple-motion | continuous-motion | voice-motion' 'make audit | pack | release (local packages only) | apk | llmchat-apk' 'make unity-audit UNITY_PROJECT=/path/to/project' 'make setup-android; make android-deps ACCEPT_ANDROID_LICENSES=yes (after license review)' 'make llmchat-stereokit | llmchat-xr | llmchat-unity | llmchat-install | llmchat-config | doctor | doctor-android | clean'
 
 include mk/llmchat.mk
+
+.PHONY: motiontester-apk motiontester-install
+motiontester-apk: apk
+motiontester-install:
+	"$(ADB)" install -r "$(APK)"

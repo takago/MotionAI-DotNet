@@ -1,0 +1,4 @@
+using LLMChat.StereoKit;
+
+if(args.Length!=4||args[3] is not ("--simulator" or "--xr")){Console.Error.WriteLine("LLMChat avatar.vrm settings.json microphone --simulator|--xr");return 1;}
+return LLMChatApp.Run(args[0],args[1],args[2],args[3]=="--xr");

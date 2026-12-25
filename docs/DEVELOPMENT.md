@@ -26,4 +26,4 @@ make unity
 
 `GenerationStream` validates transport events and the final VRMA. `ProgressivePlayback` is the shared frame-thread admission state: start once after prebuffering, fall back to a validated final clip only before adoption, and reject invalid/incomplete adopted streams without rewinding. `PlaybackTiming` shares clock arithmetic; the renderer still owns blend, stop, loop and root-motion policy. Unity retains Animator layering and its render-before-advance ordering; StereoKit retains the Core player and pose-conditioned regeneration. `SampleInto` is for caller-owned scratch buffers; never expose or retain mutable scratch as a published pose. The Unity bridge returns an independent converted pose.
 
-The Motion Tester window remains `MotionStudio`; its connection, voice and behavior sections are partial class files in the same Editor assembly. The original script GUID remains unchanged.
+The Motion Tester window remains `MotionTesterWindow`; its connection, voice and behavior sections are partial class files in the same Editor assembly. The original script GUID remains unchanged.

@@ -6,7 +6,7 @@ CORE=Path(__file__).resolve().parents[1]
 WORK=CORE/'dist'
 UNITY=WORK/'Unity'
 DOTNET=Path(os.environ.get('DOTNET_ROOT',Path.home()/'.dotnet')).expanduser().resolve()/'dotnet'
-PROJECT=Path('src/MotionAI.DotNet/MotionAI.DotNet.csproj')
+PROJECT=Path('src/MotionAI.Core/MotionAI.Core.csproj')
 VOICE=CORE/'external/VoiceEngine-DotNet'
 VOICE_PROJECT=VOICE/'src/VoiceEngine.Core'
 sys.path.insert(0,str(VOICE/'tools'))
@@ -33,9 +33,9 @@ def stage_dlls():
     run(DOTNET,'build',PROJECT,'-c','Release','-f','netstandard2.1','-p:CopyLocalLockFileAssemblies=true','-p:ContinuousIntegrationBuild=true','-o',output,cwd=CORE)
     # NuGet's resolved target, not a wildcard over the build directory, defines the runtime dependency closure.
     assets=json.loads(read(CORE/PROJECT.parent/'obj/project.assets.json'))
-    runtime,dlls=resolve_runtime_assets(assets,output,'MotionAI.DotNet.dll',('VoiceEngine.Core.dll',))
+    runtime,dlls=resolve_runtime_assets(assets,output,'MotionAI.Core.dll',('VoiceEngine.Core.dll',))
     need(git(VOICE,'rev-parse','HEAD')==VOICE_COMMIT,'VoiceEngine source/UPM version mismatch')
-    need(runtime==dict(VOICE_RUNTIME, **{'MotionAI.DotNet.dll':'project'}),'Unexpected runtime closure; review VoiceEngine UPM dependencies before packaging: '+repr(runtime))
+    need(runtime==dict(VOICE_RUNTIME, **{'MotionAI.Core.dll':'project'}),'Unexpected runtime closure; review VoiceEngine UPM dependencies before packaging: '+repr(runtime))
     voice_package=VOICE/'dist/Unity'
     voice_info=json.loads(read(voice_package/'package.json'))
     voice_manifest=json.loads(read(voice_package/'Runtime/Plugins/VoiceEngine/manifest.json'))
@@ -46,7 +46,7 @@ def stage_dlls():
     # All common managed DLLs are supplied by the independent VoiceEngine UPM.
     dlls=[p for p in dlls if p.name not in VOICE_RUNTIME]
     runtime={p.name:runtime[p.name] for p in dlls}
-    need([p.name for p in dlls]==['MotionAI.DotNet.dll'],'Unexpected MotionAI DLL distribution')
+    need([p.name for p in dlls]==['MotionAI.Core.dll'],'Unexpected MotionAI DLL distribution')
     dest=UNITY/'Runtime/Plugins/MotionAI-DotNet'
     if dest.exists():
         need((dest/'manifest.json').is_file(),'Unexpected existing plugin directory: '+str(dest))
@@ -112,33 +112,33 @@ def stage_examples(package):
     # Built-in examples are ordinary package assemblies, not Samples~ imports.
     examples=package/'Examples'
     for name in ('SimpleMotion','VoiceMotion','LLMChat'):
-        source=CORE/'samples/Unity'/name
+        source=CORE/'samples'/(name+'.Unity')
         dest=examples/name
         shutil.copytree(source,dest,ignore=shutil.ignore_patterns('*.md','*.md.meta'))
     tools=package/'Tools'
     tester=tools/'MotionTester'
-    shutil.copytree(CORE/'demos/Unity/MotionTester',tester,ignore=shutil.ignore_patterns('*.md','*.md.meta','Fixtures'))
-    notice=CORE/'demos/Unity/MotionTester/THIRD-PARTY-NOTICES.md'
+    shutil.copytree(CORE/'samples/MotionTester.Unity',tester,ignore=shutil.ignore_patterns('*.md','*.md.meta','Fixtures'))
+    notice=CORE/'samples/MotionTester.Unity/THIRD-PARTY-NOTICES.md'
     if notice.is_file():shutil.copy2(notice,tester/notice.name)
-    studio=tools/'LLMChatStudio/Editor';studio.mkdir(parents=True)
-    source=CORE/'tools/Unity/LLMChatStudio/Editor'
-    shutil.copy2(source/'VoiceAvatarStudio.cs',studio/'VoiceAvatarStudio.cs')
-    shutil.copy2(source/'VoiceAvatarStudio.cs.meta',studio/'VoiceAvatarStudio.cs.meta')
+    studio=tools/'LLMChatEditor/Editor';studio.mkdir(parents=True)
+    source=CORE/'tools/Unity/LLMChatEditor/Editor'
+    shutil.copy2(source/'LLMChatEditor.cs',studio/'LLMChatEditor.cs')
+    shutil.copy2(source/'LLMChatEditor.cs.meta',studio/'LLMChatEditor.cs.meta')
     def assembly(folder,name,refs,editor=False):
         data={'name':name,'references':refs+['VoiceEngine.Runtime'],'autoReferenced':True,'overrideReferences':True,
-              'precompiledReferences':['MotionAI.DotNet.dll','VoiceEngine.Core.dll','System.Text.Json.dll','Newtonsoft.Json.dll']}
+              'precompiledReferences':['MotionAI.Core.dll','VoiceEngine.Core.dll','System.Text.Json.dll','Newtonsoft.Json.dll']}
         if editor:data['includePlatforms']=['Editor']
         write(folder/(name+'.asmdef'),json.dumps(data,indent=2)+'\n')
-    assembly(examples,'MotionAI.Examples.Runtime',['MotionAI.Runtime'])
     for name in ('SimpleMotion','VoiceMotion','LLMChat'):
-        assembly(examples/name/'Editor','MotionAI.Examples.'+name+'.Editor',['MotionAI.Runtime','MotionAI.Editor','MotionAI.Examples.Runtime'],True)
-    assembly(studio,'MotionAI.LLMChatStudio.Editor',['MotionAI.Runtime','MotionAI.Editor','MotionAI.Examples.Runtime'],True)
+        assembly(examples/name,name+'.Unity',['MotionAI.Unity'])
+        assembly(examples/name/'Editor',name+'.Unity.Editor',['MotionAI.Unity','MotionAI.Unity.Editor',name+'.Unity'],True)
+    assembly(studio,'LLMChat.Unity.Tools.Editor',['MotionAI.Unity','MotionAI.Unity.Editor','LLMChat.Unity'],True)
     # Milo is stored once in the package and imported into Assets on first use.
     models=package/'Models';models.mkdir()
     shutil.copy2(CORE/'samples/Shared/assets/milo.vrm',models/'milo.vrm.bytes')
     shutil.copy2(CORE/'samples/Shared/assets/README.md',models/'ASSET-NOTICE.md')
     dest=tester/'Models';dest.mkdir(exist_ok=True)
-    shutil.copy2(CORE/'demos/Unity/MotionTester/Fixtures/test-wave.vrma',dest/'test-wave.bytes')
+    shutil.copy2(CORE/'samples/MotionTester.Unity/Fixtures/test-wave.vrma',dest/'test-wave.bytes')
     write(dest/'test-wave.bytes.meta','fileFormatVersion: 2\nguid: 72fd9f9cbace4e67ba357d16de5ca02d\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
     # Immutable packages need metadata for all imported files and folders.
     for root in (examples,tools,models):
@@ -178,13 +178,13 @@ def generate():
     need(not final.exists() or (final/'Runtime/Plugins/MotionAI-DotNet/manifest.json').is_file(),'Refusing to replace unrecognized dist/Unity')
     with tempfile.TemporaryDirectory(prefix='.unity-',dir=WORK) as tmp:
         UNITY=Path(tmp)/'package'
-        shutil.copytree(CORE/'adapters/Unity',UNITY,ignore=shutil.ignore_patterns('bin','obj','__pycache__'))
+        shutil.copytree(CORE/'adapters/MotionAI.Unity',UNITY,ignore=shutil.ignore_patterns('bin','obj','__pycache__'))
         # Unity audio adapter is supplied by VoiceEngine.Runtime, not copied here.
         stage_examples(UNITY)
         stage_dlls()
         stage_notices()
         need(not (UNITY/'Runtime/UChat').exists(),'Duplicated VoiceEngine Unity adapter')
-        need({p.name for p in UNITY.rglob('*.dll')}=={'MotionAI.DotNet.dll'},'Unexpected bundled DLL')
+        need({p.name for p in UNITY.rglob('*.dll')}=={'MotionAI.Core.dll'},'Unexpected bundled DLL')
         validate_package_metadata(UNITY)
         # Never commit staged DLLs to the source tree. Existing output is generator-owned.
         backup=Path(tmp)/'previous'
@@ -199,7 +199,7 @@ def generate():
 def pack():
     generate()
     version=json.loads(read(UNITY/'package.json'))['version']
-    path=WORK/f'jp.takago.motionai-{version}.tgz'
+    path=WORK/f'jp.takago.motionai.unity-{version}.tgz'
     with tarfile.open(path,'w:gz') as archive: archive.add(UNITY,arcname='package')
     print('UPM tarball:',path)
 

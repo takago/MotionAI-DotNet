@@ -12,7 +12,7 @@ Existing HTTP, native device and render-thread boundaries remain. This is a migr
 
 - Quick Start / BasicMotion offline-only example is retired. Motion Tester still plays offline VRMA.
 - SimpleMotion now generates five-second single or continuous motions; VoiceMotion replaces ContinuousVoice.
-- LLMChat replaces the VoiceAvatar sample name; LLMChatStudio is a Unity-only tool.
+- LLMChat replaces the LLMChat sample name; LLMChatEditor is a Unity-only tool.
 - Motion Tester source directories replace FullDemo and the former StereoKit demo directories.
 - Existing Core/runtime public types, Android package IDs and old make aliases remain. Reimport samples only after backing up old copies; deleted offline-only assets are not given new semantics.
 

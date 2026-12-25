@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>LLMChat.Android</AssemblyName>
+    <TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion><RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+    <ApplicationId>jp.takago.motionai.llmchat</ApplicationId><ApplicationTitle>LLMChat</ApplicationTitle>
+    <ApplicationVersion>19</ApplicationVersion><ApplicationDisplayVersion>0.9.18</ApplicationDisplayVersion>
+    <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
+    <AndroidPackageFormats>apk</AndroidPackageFormats><PublishTrimmed>false</PublishTrimmed><RunAOTCompilation>false</RunAOTCompilation>
+    <LLMChatVrm Condition="'$(LLMChatVrm)' == ''">../Shared/assets/milo.vrm</LLMChatVrm>
+    <SKOpenXRLoader>Standard</SKOpenXRLoader>
+    <AndroidEnableMarshalMethods>false</AndroidEnableMarshalMethods>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="StereoKit" Version="0.3.11" />
+    <ProjectReference Include="../../adapters/MotionAI.StereoKit/MotionAI.StereoKit.csproj" />
+    <Compile Include="../../adapters/MotionAI.Android/AndroidXrProcess.cs" Link="AndroidXrProcess.cs" />
+    <Compile Include="../../adapters/MotionAI.Android/EncryptedSettingsStore.cs" Link="EncryptedSettingsStore.cs" />
+    <Compile Include="../LLMChat.StereoKit/LLMChatApp.cs" Link="LLMChatApp.cs" />
+    <AndroidAsset Include="$(LLMChatVrm)" Link="avatar.vrm" LogicalName="avatar.vrm" />
+  </ItemGroup>
+</Project>

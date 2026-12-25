@@ -16,4 +16,4 @@ Tools are executed only after a completed response, using `call_id` for at-most-
 
 ## Test status
 
-`make test` includes UChatSmoke (PCM and fake WebSocket events). This is not a substitute for Gateway interoperability, microphone and headset tests. See [VoiceAvatar](LLMCHAT.md).
+`make test` includes UChatSmoke (PCM and fake WebSocket events). This is not a substitute for Gateway interoperability, microphone and headset tests. See [LLMChat](LLMCHAT.md).

@@ -6,19 +6,19 @@ root=Path(__file__).resolve().parents[1]
 def need(ok, msg):
     if not ok: raise SystemExit('AUDIT FAILED: '+msg)
 def files(folder, pattern): return sorted(p for p in (root/folder).rglob(pattern) if not {'bin','obj','__pycache__'}.intersection(p.relative_to(root).parts))
-core=root/'src/MotionAI.DotNet'
+core=root/'src/MotionAI.Core'
 voice=root/'external/VoiceEngine-DotNet'
 voice_core=voice/'src/VoiceEngine.Core'
 voice_sk=voice/'adapters/StereoKit'
 need((voice_core/'VoiceEngine.Core.csproj').is_file(),'VoiceEngine submodule not initialized')
-version=ET.parse(core/'MotionAI.DotNet.csproj').findtext('.//Version')
+version=ET.parse(core/'MotionAI.Core.csproj').findtext('.//Version')
 need(bool(version and re.fullmatch(r'\d+\.\d+\.\d+',version)), 'Core version must be a stable x.y.z version')
 for p in files('src','*.cs'):
     need(not re.search(r'\bUnityEngine\b|\busing\s+StereoKit\b|\bunityFreshness\b|\bstrictWait\b',p.read_text()),str(p)+' contains platform-specific code')
 for p in files('src','*.csproj'):
     tree=ET.parse(p)
     refs={(p.parent/x.get('Include')).resolve() for x in tree.iter('ProjectReference')}
-    need(refs=={(voice_core/'VoiceEngine.Core.csproj').resolve()} if p==core/'MotionAI.DotNet.csproj' else not refs,str(p)+' has unexpected project dependencies')
+    need(refs=={(voice_core/'VoiceEngine.Core.csproj').resolve()} if p==core/'MotionAI.Core.csproj' else not refs,str(p)+' has unexpected project dependencies')
     need(all(x.get('Include')=='System.Text.Json' for x in tree.iter('PackageReference')),str(p)+' has an unexpected dependency')
 need((root/'.gitmodules').is_file(),'Missing VoiceEngine submodule')
 need(subprocess.check_output(['git','-C',str(root),'config','-f','.gitmodules','--get','submodule.external/VoiceEngine-DotNet.path'],text=True).strip()=='external/VoiceEngine-DotNet','Unexpected VoiceEngine submodule path')
@@ -39,30 +39,30 @@ for p in files('.','*.csproj'):
         target=(p.parent/item.get('Include').replace('\\','/')).resolve()
         need(target.is_relative_to(root) and target.is_file(),str(p)+' has an invalid ProjectReference: '+str(target))
         if p.is_relative_to(root/'adapters'): need(target.is_relative_to(core) or target.is_relative_to(voice_sk),'Adapter depends on unexpected project')
-    if p in (core/'MotionAI.DotNet.csproj',root/'adapters/StereoKit/MotionAI.StereoKit.csproj'):
+    if p in (core/'MotionAI.Core.csproj',root/'adapters/MotionAI.StereoKit/MotionAI.StereoKit.csproj'):
         need(tree.findtext('.//Version')==version,str(p)+' has unexpected release version')
-need((root/'adapters/Unity/package.json.meta').is_file(),'Missing UPM package.json.meta')
-package=json.loads((root/'adapters/Unity/package.json').read_text())
-need(package['name']=='jp.takago.motionai' and package['version']==version,'UPM identity/version mismatch')
-android=ET.parse(root/'demos/StereoKit/MotionTester.Android/MotionTester.Android.csproj')
+need((root/'adapters/MotionAI.Unity/package.json.meta').is_file(),'Missing UPM package.json.meta')
+package=json.loads((root/'adapters/MotionAI.Unity/package.json').read_text())
+need(package['name']=='jp.takago.motionai.unity' and package['version']==version,'UPM identity/version mismatch')
+android=ET.parse(root/'samples/MotionTester.Android/MotionTester.Android.csproj')
 need(android.findtext('.//ApplicationDisplayVersion')==version,'Android display version mismatch')
 need((android.findtext('.//ApplicationVersion') or '').isdigit() and int(android.findtext('.//ApplicationVersion'))>0,'Invalid Android versionCode')
 need(set(package['dependencies'])=={'com.unity.nuget.newtonsoft-json','com.unity.ugui','jp.takago.voiceengine'},'Unexpected Unity package dependencies')
 need(package['dependencies']['jp.takago.voiceengine']=='0.2.3','Wrong VoiceEngine UPM version')
 need(subprocess.check_output(['git','-C',str(voice),'rev-parse','HEAD'],text=True).strip()=='62cecaac53855f5de50800a2e919454e62b0c7d9','Wrong VoiceEngine source commit')
-need(not (root/'adapters/Unity/Runtime/UChat').exists(),'Duplicated Unity audio adapter')
-for folder in ('adapters/Unity','demos/Unity','samples/Unity','tools/Unity'):
+need(not (root/'adapters/MotionAI.Unity/Runtime/UChat').exists(),'Duplicated Unity audio adapter')
+for folder in ('adapters/MotionAI.Unity',*(f'samples/{a}.Unity' for a in ('LLMChat','MotionTester','SimpleMotion','VoiceMotion')),'tools/Unity'):
     for asm in files(folder,'*.asmdef'):
         need('VoiceEngine.Runtime' in json.loads(asm.read_text())['references'],'Missing external VoiceEngine assembly reference: '+str(asm))
 need(not package.get('samples'),'Built-in examples must not require Samples import')
 guids={}
-for d in ('adapters/Unity','samples/Unity','demos/Unity','tools/Unity','external/VoiceEngine-DotNet/adapters/Unity'):
+for d in ('adapters/MotionAI.Unity',*(f'samples/{a}.Unity' for a in ('LLMChat','MotionTester','SimpleMotion','VoiceMotion')),'tools/Unity','external/VoiceEngine-DotNet/adapters/Unity'):
     for p in files(d,'*.meta'):
         m=re.search(r'^guid:\s*([0-9a-f]{32})\s*$',p.read_text(),re.M)
         if not m:continue
         need(m[1] not in guids,'Duplicate Unity GUID: '+str(p)+' and '+str(guids.get(m[1])))
         guids[m[1]]=p
-need((root/'adapters/Unity/LICENSE').read_text()==(root/'LICENSE').read_text(),'UPM must preserve Core license')
+need((root/'adapters/MotionAI.Unity/LICENSE').read_text()==(root/'LICENSE').read_text(),'UPM must preserve Core license')
 for p in files('.','*.md'):
     if any(x in p.relative_to(root).parts for x in ('.git','dist','generated')) or 'LEGACY' in p.name:continue
     for link in re.findall(r'\]\(([^)]+)\)',p.read_text()):
@@ -76,43 +76,43 @@ print('Milo VRM metadata:',json.dumps(meta,ensure_ascii=False))
 if meta.get('allowRedistribution') is not True:print('REVIEW REQUIRED before publication: Milo VRM and animation redistribution authorization.')
 print('Static structure, dependency boundaries, project references, package identity, GUIDs, license and documentation links: PASS')
 
-need(not (root/'adapters/Unity/Editor/GettingStarted.cs').exists(),'Retired launcher remains')
-need((root/'adapters/Unity/Editor/MotionAISettings.cs').is_file(),'Missing Settings window')
-need((root/'adapters/Unity/Editor/VrmModels.cs').is_file(),'Missing VRM registry')
+need(not (root/'adapters/MotionAI.Unity/Editor/GettingStarted.cs').exists(),'Retired launcher remains')
+need((root/'adapters/MotionAI.Unity/Editor/MotionAISettings.cs').is_file(),'Missing Settings window')
+need((root/'adapters/MotionAI.Unity/Editor/VrmModels.cs').is_file(),'Missing VRM registry')
 need('stage_examples(UNITY)' in (root/'tools/unity_package.py').read_text(),'Missing built-in package staging')
-need(not (root/'samples/Unity/QuickStart').exists(),'Retired offline sample still present')
-need((root/'tools/Unity/LLMChatStudio/Editor/VoiceAvatarStudio.cs').is_file(),'Studio tool not separated')
-need(android.findtext('.//ApplicationId')=='jp.takagolab.motionstudio','Motion Tester Android ID changed')
-chat=ET.parse(root/'samples/StereoKit/LLMChat.Android/LLMChat.Android.csproj')
-need(chat.findtext('.//ApplicationId')=='jp.takagolab.voiceavatar' and chat.findtext('.//ApplicationDisplayVersion')==version,'LLMChat Android identity/version mismatch')
+need(not (root/'samples/QuickStart.Unity').exists(),'Retired offline sample still present')
+need((root/'tools/Unity/LLMChatEditor/Editor/LLMChatEditor.cs').is_file(),'Studio tool not separated')
+need(android.findtext('.//ApplicationId')=='jp.takago.motionai.motiontester','Motion Tester Android ID changed')
+chat=ET.parse(root/'samples/LLMChat.Android/LLMChat.Android.csproj')
+need(chat.findtext('.//ApplicationId')=='jp.takago.motionai.llmchat' and chat.findtext('.//ApplicationDisplayVersion')==version,'LLMChat Android identity/version mismatch')
 for renderer in ('Unity','StereoKit'):
     for name in ('SingleMotion.cs','ContinuousMotion.cs'):
-        src=(root/'samples'/renderer/'SimpleMotion'/name).read_text()
+        src=(root/'samples'/('SimpleMotion.'+renderer)/name).read_text()
         need('YOUR_API_KEY' not in src and ('duration: 5' in src or 'Duration: 5' in src),'SimpleMotion connection/duration mismatch: '+renderer+'/'+name)
-need((root/'demos/Unity/MotionTester/Fixtures/test-wave.vrma').is_file(),'Original Unity offline fixture missing')
-need('EngineConnectionSettings.Read' in (root/'samples/StereoKit/SimpleMotion/Program.cs').read_text(),'SimpleMotion must read engine settings')
-need('PasswordField' in (root/'adapters/Unity/Editor/MotionAISettings.cs').read_text(),'Missing masked Settings token field')
+need((root/'samples/MotionTester.Unity/Fixtures/test-wave.vrma').is_file(),'Original Unity offline fixture missing')
+need('EngineConnectionSettings.Read' in (root/'samples/SimpleMotion.StereoKit/Program.cs').read_text(),'SimpleMotion must read engine settings')
+need('PasswordField' in (root/'adapters/MotionAI.Unity/Editor/MotionAISettings.cs').read_text(),'Missing masked Settings token field')
 need('settings.json' in (root/'Makefile').read_text(),'Missing unified settings default')
-need((root/'adapters/Unity/Runtime/Avatar/UnityPerformanceView.cs.meta').is_file(),'Missing Unity performance metadata')
+need((root/'adapters/MotionAI.Unity/Runtime/Avatar/UnityPerformanceView.cs.meta').is_file(),'Missing Unity performance metadata')
 need((core/'Avatar/Performance/PerformanceCoordinator.cs').is_file(),'Missing common performance coordinator')
-need((root/'adapters/StereoKit/Avatar/StereoKitMorphExpressions.cs').is_file(),'Missing StereoKit morph adapter')
-need((root/'adapters/Unity/Runtime/Avatar/UnityEmotionTextAnchor.cs.meta').is_file(),'Missing TMP anchor metadata')
+need((root/'adapters/MotionAI.StereoKit/Avatar/StereoKitMorphExpressions.cs').is_file(),'Missing StereoKit morph adapter')
+need((root/'adapters/MotionAI.Unity/Runtime/Avatar/UnityEmotionTextAnchor.cs.meta').is_file(),'Missing TMP anchor metadata')
 print('v'+version+' built-in examples, unified settings, performance and Android identities: PASS')
 
 for path in ('engine.example.json','samples/Shared/avatar.example.json','tools/migrate-settings.py','tools/check-llmchat-apk.py'):
     need(not (root/path).exists(),'Retired settings or APK helper remains: '+path)
-shared=(root/'adapters/Android/EncryptedSettingsStore.cs').resolve()
+shared=(root/'adapters/MotionAI.Android/EncryptedSettingsStore.cs').resolve()
 need(shared.is_file(),'Missing shared Android encrypted settings store')
-for project in (root/'demos/StereoKit/MotionTester.Android/MotionTester.Android.csproj',root/'samples/StereoKit/LLMChat.Android/LLMChat.Android.csproj'):
+for project in (root/'samples/MotionTester.Android/MotionTester.Android.csproj',root/'samples/LLMChat.Android/LLMChat.Android.csproj'):
     links=[(project.parent/x.get('Include')).resolve() for x in ET.parse(project).iter('Compile') if x.get('Include')]
     need(shared in links,'Android app does not use shared encrypted settings: '+str(project))
 need('settings.json' in (root/'tools/check-apk.py').read_text(),'APK private settings check missing')
 print('Shared configuration, Android encryption and retired-file checks: PASS')
 
 for section in ('Connection','Voice','Behavior'):
-    p=root/f'demos/Unity/MotionTester/Editor/MotionStudio.{section}.cs'
+    p=root/f'samples/MotionTester.Unity/Editor/MotionTesterWindow.{section}.cs'
     need(p.is_file() and Path(str(p)+'.meta').is_file(),'Missing Motion Tester section: '+section)
-for path in ('adapters/Unity/Runtime/Motion/MotionPlayer.cs','adapters/StereoKit/Avatar/StereoKitAvatarMotion.cs'):
+for path in ('adapters/MotionAI.Unity/Runtime/Motion/MotionPlayer.cs','adapters/MotionAI.StereoKit/Avatar/StereoKitAvatarMotion.cs'):
     need('ProgressivePlayback' in (root/path).read_text(),'Missing shared progressive playback: '+path)
-need('MotionChunks' not in (root/'adapters/Unity/Runtime/Motion/MotionData.cs').read_text(),'Retired Unity streaming decoder remains')
+need('MotionChunks' not in (root/'adapters/MotionAI.Unity/Runtime/Motion/MotionData.cs').read_text(),'Retired Unity streaming decoder remains')
 print('Shared progressive playback and Motion Tester sections: PASS')

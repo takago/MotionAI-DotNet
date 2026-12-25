@@ -8,7 +8,7 @@ Copy `settings.example.json` to `settings.json` in the repository root, set `mot
 
 HTTPS uses normal OS certificate verification. Remote plain HTTP is rejected by default; use `allowInsecureRemoteHttp: true` only on a trusted network when deliberately accepting plaintext transport. Local loopback HTTP works by default. Redirects are not followed. An Engine key is required by the server; a gateway key can be used only if the gateway actually routes these Engine endpoints.
 
-- `skipTlsVerification`: false by default. Set to true only for a trusted development environment with a problematic Engine HTTPS certificate. This disables server certificate validation (including hostname and trust checks), not encryption. A man-in-the-middle can impersonate the server and obtain API keys or other data. Restore normal verification after fixing the certificate. Restart MotionAI StereoKit Demo after editing the config. The app warns in the Engine panel and on startup. The SDK option is `new MotionApiClient(baseUrl, apiKey, skipTlsVerification: true)`; custom handlers must manage TLS themselves. This option does not allow remote plaintext HTTP or enable redirects. Request failures print full exception details to the terminal.
+- `skipTlsVerification`: false by default. Set to true only for a trusted development environment with a problematic Engine HTTPS certificate. This disables server certificate validation (including hostname and trust checks), not encryption. A man-in-the-middle can impersonate the server and obtain API keys or other data. Restore normal verification after fixing the certificate. Restart MotionTester after editing the config. The app warns in the Engine panel and on startup. The SDK option is `new MotionApiClient(baseUrl, apiKey, skipTlsVerification: true)`; custom handlers must manage TLS themselves. This option does not allow remote plaintext HTTP or enable redirects. Request failures print full exception details to the terminal.
 - `generationModel`: ardy (default).
 - `recognitionModel`: mg-motionllm-m2t or mg-motionllm-m2dt.
 - `language`: auto or an Engine-supported language code. English works without translation; other languages depend on Engine configuration.
@@ -22,7 +22,7 @@ The default Engine panel allows model, language, duration, steps, low latency, S
 ## API
 
 ```csharp
-using MotionAI.DotNet;
+using MotionAI.Core;
 using var client = new MotionApiClient(baseUrl, apiKey);
 var models = await client.ModelsAsync(ct);
 var request = new GenerationRequest("Wave the right hand", Duration: 4, Steps: 4);

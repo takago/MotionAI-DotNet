@@ -6,7 +6,7 @@
 
 > v0.9.15 update: [Quest 2 startup/rendering verification and remaining limitations](QUEST-v0.9.15.md). The earlier hardware status below describes the prior baseline.
 
-The desktop sample and Android ARM64 app share `demos/StereoKit/MotionTester/DemoApp.cs`; the desktop solution deliberately excludes the Android project so that ordinary `dotnet build` needs no mobile workload. The APK bundles Milo and wave. Android extracts them into app-private storage; there is no desktop CLI on Android. Engine settings can be edited and saved in the XR Engine panel. Use a reachable HTTPS Engine URL (127.0.0.1 is the headset itself). The API key input uses password mode; the app encrypts the entire settings object with an Android Keystore AES-GCM key and stores it in private app storage, not in the APK. TLS verification defaults to enabled. Do not commit a private config. Android cleartext HTTP is disabled in the manifest.
+The desktop sample and Android ARM64 app share `samples/MotionTester.StereoKit/MotionTesterApp.cs`; the desktop solution deliberately excludes the Android project so that ordinary `dotnet build` needs no mobile workload. The APK bundles Milo and wave. Android extracts them into app-private storage; there is no desktop CLI on Android. Engine settings can be edited and saved in the XR Engine panel. Use a reachable HTTPS Engine URL (127.0.0.1 is the headset itself). The API key input uses password mode; the app encrypts the entire settings object with an Android Keystore AES-GCM key and stores it in private app storage, not in the APK. TLS verification defaults to enabled. Do not commit a private config. Android cleartext HTTP is disabled in the manifest.
 
 ## Import connection settings (no browser)
 
@@ -16,20 +16,20 @@ On the PC, create `settings.json` using `settings.example.json`. Use the actual 
 adb push settings.json /sdcard/Download/settings.json
 ```
 
-In MotionAI StereoKit Demo, disconnect any pose session and finish/cancel active requests or capture. Open **MotionAI Engine**, select **Import settings**, pick the JSON file in the Android system file picker, review the URL and TLS warning, then select **Apply imported settings**. Cancel/discard/invalid input leaves the existing saved settings unchanged. The import does not contact the server; use **Check connection** afterwards. The API key is never displayed in the import preview.
+In MotionTester, disconnect any pose session and finish/cancel active requests or capture. Open **MotionAI Engine**, select **Import settings**, pick the JSON file in the Android system file picker, review the URL and TLS warning, then select **Apply imported settings**. Cancel/discard/invalid input leaves the existing saved settings unchanged. The import does not contact the server; use **Check connection** afterwards. The API key is never displayed in the import preview.
 
 Some XR runtimes may not provide a working system picker or may stop the XR session when another activity is opened. In that case use the app-specific external directory (launch the app once first):
 
 ```sh
-adb shell mkdir -p /sdcard/Android/data/jp.takagolab.motionstudio/files
-adb push settings.json /sdcard/Android/data/jp.takagolab.motionstudio/files/settings.json
+adb shell mkdir -p /sdcard/Android/data/jp.takago.motionai.motiontester/files
+adb push settings.json /sdcard/Android/data/jp.takago.motionai.motiontester/files/settings.json
 ```
 
 Select **Import ADB settings**, then review and apply. This path does not open another activity and does not require broad storage permissions. ADB access to that directory depends on device firmware. After successful import, remove any transferred plaintext copies:
 
 ```sh
 adb shell rm -f /sdcard/Download/settings.json
-adb shell rm -f /sdcard/Android/data/jp.takagolab.motionstudio/files/settings.json
+adb shell rm -f /sdcard/Android/data/jp.takago.motionai.motiontester/files/settings.json
 ```
 
 The encrypted internal settings persist across APK updates with the same package ID/signing key; uninstall, clear-data or a lost Keystore key requires reimport. The old private plaintext migration has been removed. Reimport any saved pre-v0.9.8-dev2 flat settings using a new nested settings.json; manually remove obsolete plaintext files. If decryption fails the app opens with default settings and a warning; it does not overwrite stored data until explicitly saved/imported. The external source is not automatically deleted. Do not distribute private settings or embed them in an APK. File picker, ADB path, encryption and XR lifecycle are not yet tested on hardware.
@@ -45,7 +45,7 @@ make doctor-android
 make android-deps ACCEPT_ANDROID_LICENSES=yes
 make apk
 adb devices
-# adb install -r demos/StereoKit/MotionTester.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takagolab.motionstudio-Signed.apk
+# adb install -r samples/MotionTester.Android/bin/Release/net10.0-android/android-arm64/publish/jp.takago.motionai.motiontester-Signed.apk
 ```
 
 Install JDK 21 and Android SDK command-line tools separately. See [development setup](../DEVELOPMENT.md) for SDK selection and [release checklist](../RELEASE.md) for packaging. The APK filename check is not a comprehensive secret scan.

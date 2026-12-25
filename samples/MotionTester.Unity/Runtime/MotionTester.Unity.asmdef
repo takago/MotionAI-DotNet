@@ -1,0 +1,12 @@
+{
+  "name": "MotionTester.Unity",
+  "references": [
+    "MotionAI.Unity",
+    "VoiceEngine.Runtime"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Newtonsoft.Json.dll",
+    "VoiceEngine.Core.dll"
+  ]
+}

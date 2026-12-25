@@ -1,0 +1,19 @@
+{
+  "name": "MotionTester.Unity.Editor",
+  "references": [
+    "MotionAI.Unity",
+    "MotionAI.Unity.Editor",
+    "MotionTester.Unity",
+    "VoiceEngine.Runtime"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Newtonsoft.Json.dll",
+    "MotionAI.Core.dll",
+    "System.Text.Json.dll",
+    "VoiceEngine.Core.dll"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

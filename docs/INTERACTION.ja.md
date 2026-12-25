@@ -1,6 +1,6 @@
 # 自然なインタラクション — v0.9.10 開発版
 
-基準は添付ソースの b064876efeee947b7874dd02e02467dda633277f（v0.9.9）．AEC・VAD・キャリブレーション・設定のスキーマには変更を加えない．dev2では接触発声専用のRealtime要求と応答識別のみ追加．本機能は LLMChat / VoiceAvatar で既定有効．既存の単純モーションサンプルや Motion Tester の動作を変更しない．
+基準は添付ソースの b064876efeee947b7874dd02e02467dda633277f（v0.9.9）．AEC・VAD・キャリブレーション・設定のスキーマには変更を加えない．dev2では接触発声専用のRealtime要求と応答識別のみ追加．本機能は LLMChat / LLMChat で既定有効．既存の単純モーションサンプルや Motion Tester の動作を変更しない．
 
 ## レイヤー構造
 
@@ -12,7 +12,7 @@
 
 ## 共通コア
 
-`src/MotionAI.DotNet/Avatar/AvatarInteraction.cs`．外部物理エンジン・通信・LLMに依存しない．形状は実際の関節位置に追従し，rest hip height を基準に半径を調整．頭・首・胴・腰・左右の腕・手・脚・足に対応．未定義ボーンは省略する．精密なメッシュ衝突判定ではない．レイは最前面のヒットを選択．指先は球・カプセルとの重なりの進入時に反応し，保持では再反応しない．共通クールダウンは0.35秒．
+`src/MotionAI.Core/Avatar/AvatarInteraction.cs`．外部物理エンジン・通信・LLMに依存しない．形状は実際の関節位置に追従し，rest hip height を基準に半径を調整．頭・首・胴・腰・左右の腕・手・脚・足に対応．未定義ボーンは省略する．精密なメッシュ衝突判定ではない．レイは最前面のヒットを選択．指先は球・カプセルとの重なりの進入時に反応し，保持では再反応しない．共通クールダウンは0.35秒．
 
 - タッチ方向は腰の水平前方を基準として前方・側面・背後を分類する．頭の前方は happy，それ以外は surprised を基本に，部位と方向で反応を変える．背後への振り返りは上半身・首・頭に分散する．
 - 視野は基準頭部方向を中心とした半角65度・最大6mの円錐．遮蔽判定は未実装．頭部が腰より十分高い姿勢でのみ追従し，歩行・ダンス等の再生中は追従を約25%に抑え，待機揺れ・呼吸を減衰させる．反応は視覚専用で，生成モーションを中断しない．
@@ -21,9 +21,9 @@
 
 ## レンダラー別
 
-StereoKit：`StereoKitAvatarMotion.NaturalInteraction` を有効にする．LLMChatの simulator ではマウス左クリックまたは約0.8秒のホバー，XRでは `Input.Hand` の人差し指先を使用する．Questの既存Androidサンプルにも同じVoiceAvatarAppを使用．UI操作中は可能な限り抑制する．VRM0/1の描画変換・移動を共通形状へ適用する．
+StereoKit：`StereoKitAvatarMotion.NaturalInteraction` を有効にする．LLMChatの simulator ではマウス左クリックまたは約0.8秒のホバー，XRでは `Input.Hand` の人差し指先を使用する．Questの既存Androidサンプルにも同じLLMChatAppを使用．UI操作中は可能な限り抑制する．VRM0/1の描画変換・移動を共通形状へ適用する．
 
-Unity：LLMChatの `UnityVoiceAvatar` が `UnityAvatarInteraction` を自動追加する．一般のシーンでは明示的にコンポーネントを追加可能．`userCamera`，必要に応じて `reverseForward`，`trackingOrigin` を設定する．legacy mouse と Input System の反射による取得に対応するコードを用意．`CommonUsages.handData` を供給するXRプロバイダでは人差し指先を利用する．XR Hands等のプロバイダで handData がない場合，追跡状態に応じて `leftIndexTip` / `rightIndexTip` の Transform を有効化するか，`SubmitTouchPoint` で世界座標（喪失時 null）を渡す．`SubmitTouchRay` で独自ポインタを接続できる．`BlockMouse` でシーン固有UIを除外する．Unityのデバッグ線は Hidden/Internal-Colored を利用するため，レンダーパイプラインによっては表示されない場合がある．
+Unity：LLMChatの `AvatarSessionBehaviour` が `UnityAvatarInteraction` を自動追加する．一般のシーンでは明示的にコンポーネントを追加可能．`userCamera`，必要に応じて `reverseForward`，`trackingOrigin` を設定する．legacy mouse と Input System の反射による取得に対応するコードを用意．`CommonUsages.handData` を供給するXRプロバイダでは人差し指先を利用する．XR Hands等のプロバイダで handData がない場合，追跡状態に応じて `leftIndexTip` / `rightIndexTip` の Transform を有効化するか，`SubmitTouchPoint` で世界座標（喪失時 null）を渡す．`SubmitTouchRay` で独自ポインタを接続できる．`BlockMouse` でシーン固有UIを除外する．Unityのデバッグ線は Hidden/Internal-Colored を利用するため，レンダーパイプラインによっては表示されない場合がある．
 
 ## 動作確認（開発候補）
 

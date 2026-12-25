@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>MotionTester.Android</AssemblyName>
+    <TargetFramework>net10.0-android</TargetFramework><OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>29</SupportedOSPlatformVersion><RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+    <ApplicationId>jp.takago.motionai.motiontester</ApplicationId><ApplicationTitle>MotionTester</ApplicationTitle>
+    <ApplicationVersion>38</ApplicationVersion><ApplicationDisplayVersion>0.9.18</ApplicationDisplayVersion>
+    <AndroidManifest>Properties/AndroidManifest.xml</AndroidManifest>
+    <AndroidPackageFormats>apk</AndroidPackageFormats><PublishTrimmed>false</PublishTrimmed><RunAOTCompilation>false</RunAOTCompilation>
+    <SKOpenXRLoader>Standard</SKOpenXRLoader>
+    <AndroidEnableMarshalMethods>false</AndroidEnableMarshalMethods>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="StereoKit" Version="0.3.11" />
+    <ProjectReference Include="../../adapters/MotionAI.StereoKit/MotionAI.StereoKit.csproj" />
+    <Compile Include="../../adapters/MotionAI.Android/AndroidXrProcess.cs" Link="AndroidXrProcess.cs" />
+    <Compile Include="../../adapters/MotionAI.Android/EncryptedSettingsStore.cs" Link="EncryptedSettingsStore.cs" />
+    <Compile Include="../MotionTester.StereoKit/*.cs" Exclude="../MotionTester.StereoKit/Program.cs" Link="MotionTester/%(Filename)%(Extension)" />
+    <AndroidAsset Include="../Shared/assets/milo.vrm" Link="milo.vrm" LogicalName="milo.vrm" />
+    <AndroidAsset Include="../Shared/assets/wave.vrma" Link="wave.vrma" LogicalName="wave.vrma" />
+  </ItemGroup>
+</Project>

@@ -20,7 +20,7 @@ Logs/
 __pycache__/
 *.pyc
 
-# Local VoiceAvatar settings
+# Local LLMChat settings
 avatar.json
 avatar.local.json
 avatar.json.*.tmp
@@ -33,7 +33,7 @@ avatar.json.*.tmp
 *.display.json
 *.display.json.*.tmp
 
-# VoiceAvatar local presentation / device state
+# LLMChat local presentation / device state
 avatar.view.json
 avatar.display.json
 avatar.local.json.*.tmp
