@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.20 (development candidate)
+
+- Pin VoiceEngine v0.4.1 and its independent Unity UPM; use standard Realtime events with Gateway v1.6.0.
+- Remove legacy Gateway options from newly saved settings; migrate old settings without activating previously ignored STT models.
+- Expose transcription model and language in Unity settings; preserve them during FusionVRM import and Quest transfer.
+- No intentional changes to motion, avatar rendering, or local audio processing. Runtime/device verification is pending.
+
 ## v0.9.19 (development candidate)
 
 - Upgrade the pinned VoiceEngine source and independent UPM to v0.4.0; migrate all consumers to the new VoiceEngine API.
