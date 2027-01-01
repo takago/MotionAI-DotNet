@@ -1,6 +1,6 @@
 # MotionAI-DotNet
 
-[English](README.md) · [v0.9.19 ダウンロード](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.19) · [MIT License](LICENSE)
+[English](README.md) · [v0.9.20 ダウンロード](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.20) · [MIT License](LICENSE)
 
 **VRMキャラクターと会話し，AIの指示に応じて自然な動作をさせるためのC#/.NET SDKです．** UnityとStereoKitで共通のモーション処理を利用でき，Android/OpenXR向けアプリも用意しています．
 
@@ -18,8 +18,8 @@
 
 | アプリ／サンプル | 用途 | Unity | StereoKit (PC) | Android XR |
 | --- | --- | --- | --- | --- |
-| LLMChat | VRMとの音声対話・インタラクション | ○ | ○ | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.19/MotionAI-LLMChat-v0.9.19-arm64.apk) |
-| MotionTester | VRMA再生・モーション生成・認識の試験 | ○ | ○ | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.19/MotionAI-MotionTester-v0.9.19-arm64.apk) |
+| LLMChat | VRMとの音声対話・インタラクション | ○ | ○ | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.20/MotionAI-LLMChat-v0.9.20-arm64.apk) |
+| MotionTester | VRMA再生・モーション生成・認識の試験 | ○ | ○ | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.20/MotionAI-MotionTester-v0.9.20-arm64.apk) |
 | SimpleMotion | テキストによる単発・連続モーション生成 | ○ | ○ | — |
 | VoiceMotion | 音声によるモーション指示 | ○ | ○ | — |
 
@@ -30,8 +30,8 @@ Unityや.NET SDKの導入は不要です．Questでは開発者モードとUSB�
 ```bash
 adb devices
 # ダウンロードしたAPKを選んでインストール
-adb install -r MotionAI-LLMChat-v0.9.19-arm64.apk
-adb install -r MotionAI-MotionTester-v0.9.19-arm64.apk
+adb install -r MotionAI-LLMChat-v0.9.20-arm64.apk
+adb install -r MotionAI-MotionTester-v0.9.20-arm64.apk
 ```
 
 ヘッドセットのアプリライブラリ（提供元不明のアプリ）から起動します．MotionTesterは同梱VRM・VRMAでオフライン再生を試せます．オンライン機能を利用するには端末から到達できるHTTPS/WSSの接続先と設定が必要です．
@@ -39,7 +39,7 @@ adb install -r MotionAI-MotionTester-v0.9.19-arm64.apk
 LLMChatの接続設定を転送する場合は，次のコマンドで設定ツールを取得します．ソースのビルドは不要です．`settings.json` は [設定例](settings.example.json) を参考に作成し，実際のURL・モデル・APIキーを設定してください．
 
 ```bash
-git clone --branch v0.9.19 https://github.com/takago/MotionAI-DotNet.git
+git clone --branch v0.9.20 https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
 make llmchat-config SETTINGS_CONFIG=/absolute/path/to/settings.json ADB=adb
 adb shell pm grant jp.takago.motionai.llmchat android.permission.RECORD_AUDIO
@@ -51,8 +51,8 @@ adb shell pm grant jp.takago.motionai.llmchat android.permission.RECORD_AUDIO
 
 Unity 6のPackage Managerで **Add package from git URL** を選択し，次の順に追加します．UniVRM 1.0 / UniGLTFも導入してください．
 
-1. VoiceEngine v0.4.0：`https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.4.0`
-2. MotionAI v0.9.19：`https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.19`
+1. VoiceEngine v0.4.1：`https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.4.1`
+2. MotionAI v0.9.20：`https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.20`
 
 **Window > MotionAI > Settings** で非公開の設定ファイルを作成または指定し，**Window > MotionAI** の各サンプルからモデルを選んでシーンを作成します．LLMChatはPlay後に接続を開始します．まず同梱モデルを使い，動作を確認してから任意のVRMへ変更できます．詳細は [Unityガイド](adapters/MotionAI.Unity/README.ja.md)．
 
@@ -62,7 +62,7 @@ Unity 6のPackage Managerで **Add package from git URL** を選択し，次の�
 
 ```bash
 sudo apt install git make curl python3
-git clone --branch v0.9.19 --recurse-submodules https://github.com/takago/MotionAI-DotNet.git
+git clone --branch v0.9.20 --recurse-submodules https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
 make setup
 (umask 077; cp -n settings.example.json settings.json)
@@ -105,9 +105,9 @@ NuGetパッケージはGitHub Releasesで配布しています（NuGet.orgでは
 mkdir MotionDemo && cd MotionDemo
 dotnet new console -f net10.0
 mkdir packages
-gh release download v0.9.19 -R takago/MotionAI-DotNet --pattern '*.nupkg' --dir packages
-gh release download v0.4.0 -R takago/VoiceEngine-DotNet --pattern '*.nupkg' --dir packages
-dotnet add package MotionAI.Core --version 0.9.19 --no-restore
+gh release download v0.9.20 -R takago/MotionAI-DotNet --pattern '*.nupkg' --dir packages
+gh release download v0.4.1 -R takago/VoiceEngine-DotNet --pattern '*.nupkg' --dir packages
+dotnet add package MotionAI.Core --version 0.9.20 --no-restore
 dotnet restore --source "$PWD/packages" --source https://api.nuget.org/v3/index.json
 ```
 

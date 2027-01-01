@@ -11,7 +11,7 @@ VOICE=CORE/'external/VoiceEngine-DotNet'
 VOICE_PROJECT=VOICE/'src/VoiceEngine.Core'
 sys.path.insert(0,str(VOICE/'tools'))
 from unity_distribution import resolve_runtime_assets, stage_runtime_notices
-VOICE_UPM='0.4.0'
+VOICE_UPM='0.4.1'
 VOICE_RUNTIME={'VoiceEngine.Core.dll': 'project', 'Microsoft.Bcl.AsyncInterfaces.dll': 'Microsoft.Bcl.AsyncInterfaces/10.0.16', 'System.IO.Pipelines.dll': 'System.IO.Pipelines/10.0.16', 'System.Runtime.CompilerServices.Unsafe.dll': 'System.Runtime.CompilerServices.Unsafe/6.1.2', 'System.Text.Encodings.Web.dll': 'System.Text.Encodings.Web/10.0.16', 'System.Text.Json.dll': 'System.Text.Json/10.0.16'}
 def need(ok,msg):
     if not ok: raise RuntimeError(msg)

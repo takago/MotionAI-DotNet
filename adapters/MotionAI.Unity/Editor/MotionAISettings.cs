@@ -68,7 +68,11 @@ namespace MotionAI.Unity.Editor
                 if(existing==null)chat[section]=group;
                 return group;
             }
-            Move(apiName,new[]{"url","model","apiKey","voice","instructions","vadThreshold","prefixPaddingMs","silenceDurationMs","gatewayExtensions","speechStartMs","transcriptionLanguage","transcriptionModel"});
+            var api=Move(apiName,new[]{"url","model","apiKey","voice","instructions","vadThreshold","prefixPaddingMs","silenceDurationMs","gatewayExtensions","speechStartMs","transcriptionLanguage","transcriptionModel"});
+            // The legacy Gateway mode ignored the saved STT model. Keep the server default.
+            var legacy=api.GetValue("gatewayExtensions",StringComparison.OrdinalIgnoreCase);
+            bool legacyGateway=legacy!=null && legacy.Type==JTokenType.Boolean && (bool)legacy;
+            foreach(var old in api.Properties().Where(x=>string.Equals(x.Name,"gatewayExtensions",StringComparison.OrdinalIgnoreCase)||string.Equals(x.Name,"speechStartMs",StringComparison.OrdinalIgnoreCase)||(legacyGateway&&string.Equals(x.Name,"transcriptionModel",StringComparison.OrdinalIgnoreCase))).ToArray())old.Remove();
             var client=Move(clientName,new[]{"aecAutoTune","aecRecordWav","aecHoldAdaptationOnDoubleTalk","aecNearEndVadEnabled","aecNearEndVadSensitivity","aecLogEvents","aecOnsetLookaheadMs","playbackBufferSeconds","aecTaps","aecMaxDelayMs","allowInsecureRemoteWs","skipTlsVerification","responseTimeoutSeconds","audioMode"});
             foreach(var old in client.Properties().Where(x=>string.Equals(x.Name,"aecAutoCalibration",StringComparison.OrdinalIgnoreCase)).ToArray())old.Remove();
             foreach(var old in chat.Properties().Where(x=>string.Equals(x.Name,"aecAutoCalibration",StringComparison.OrdinalIgnoreCase)).ToArray())old.Remove();
@@ -111,7 +115,7 @@ namespace MotionAI.Unity.Editor
             var p=MotionAI.MotionConnectionSettings.Load();
             document=new JObject {
                 ["motion"]=new JObject{["baseUrl"]=p!=null?p.baseUrl:"http://127.0.0.1:28003/v1",["apiKey"]="",["language"]="auto",["outputLanguage"]="ja",["stream"]=true},
-                ["chat"]=new JObject{["url"]="wss://localhost:18765/v1/realtime",["model"]="",["apiKey"]="",["voice"]="",["instructions"]="日本語で自然に短く応答してください．",["gatewayExtensions"]=true,["transcriptionLanguage"]="ja"}
+                ["chat"]=new JObject{["url"]="wss://localhost:18765/v1/realtime",["model"]="",["apiKey"]="",["voice"]="",["instructions"]="日本語で自然に短く応答してください．",["transcriptionModel"]="",["transcriptionLanguage"]="ja"}
             }; NormalizeChat(Section(document,"chat")); changed=true; status=T("New configuration; edit and save explicitly.","新規設定です．編集してから保存してください．");
         }
         byte[] Validate()
@@ -232,7 +236,8 @@ namespace MotionAI.Unity.Editor
                     EditorGUILayout.LabelField(RealtimeSettingsConverter.ApiSection,EditorStyles.boldLabel);
                     Text(api,"url","WebSocket URL");Text(api,"model",T("Model / profile","モデル・プロファイル"));Text(api,"apiKey","API key","",true);Text(api,"voice",T("Voice","音声"));
                     EditorGUILayout.LabelField(T("Instructions","会話指示"));var instructions=Value(api,"instructions");var next=EditorGUILayout.TextArea(instructions,GUILayout.MinHeight(50));if(next!=instructions)Put(api,"instructions",new JValue(next));
-                    Toggle(api,"gatewayExtensions",T("Gateway extensions","Gateway拡張"),true);
+                    Text(api,"transcriptionModel",T("Transcription model (empty: default)","文字起こしモデル（空欄：既定）"));
+                    Text(api,"transcriptionLanguage",T("Recognition language (empty: auto)","認識言語（空欄：自動）"),"ja");
                     EditorGUILayout.LabelField(RealtimeSettingsConverter.ClientSection,EditorStyles.boldLabel);
                     var modes=new[]{"aecFullDuplex","halfDuplex","fullDuplex"};
                     int mode=Array.IndexOf(modes,Value(local,"audioMode",modes[0]));

@@ -25,7 +25,7 @@ def migrate(path):
     doc[key] = grouped
     payload = (json.dumps(doc, ensure_ascii=False, indent=2, allow_nan=False)+'\n').encode('utf-8')
     if len(payload) > 65536: raise ValueError('Settings exceed 64 KiB')
-    backup = path.with_name(path.name+'.pre-dev8.bak')
+    backup = path.with_name(path.name+'.pre-v0920.bak')
     with os.fdopen(os.open(backup, os.O_WRONLY|os.O_CREAT|os.O_EXCL, 0o600), 'wb') as f:
         f.write(raw); f.flush(); os.fsync(f.fileno())
     fd, name = tempfile.mkstemp(prefix='.motionai-settings-', dir=path.parent)
@@ -45,6 +45,6 @@ def main():
         changed=migrate(args.path)
     except (OSError, ValueError, TypeError, KeyError):
         print('Migration failed; check settings format, permissions, and whether a backup already exists. No credentials printed.');return 1
-    print('Migrated; original saved as settings.json.pre-dev8.bak (or corresponding input name).' if changed else 'Already grouped; no changes.')
+    print('Migrated; original saved as settings.json.pre-v0920.bak (or corresponding input name).' if changed else 'Already grouped; no changes.')
     return 0
 if __name__=='__main__':raise SystemExit(main())

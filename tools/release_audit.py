@@ -48,12 +48,13 @@ android=ET.parse(root/'samples/MotionTester.Android/MotionTester.Android.csproj'
 need(android.findtext('.//ApplicationDisplayVersion')==version,'Android display version mismatch')
 need((android.findtext('.//ApplicationVersion') or '').isdigit() and int(android.findtext('.//ApplicationVersion'))>0,'Invalid Android versionCode')
 need(set(package['dependencies'])=={'com.unity.nuget.newtonsoft-json','com.unity.ugui','jp.takago.voiceengine'},'Unexpected Unity package dependencies')
-need(package['dependencies']['jp.takago.voiceengine']=='0.4.0','Wrong VoiceEngine UPM version')
+need(package['dependencies']['jp.takago.voiceengine']=='0.4.1','Wrong VoiceEngine UPM version')
 entry=subprocess.check_output(['git','-C',str(root),'ls-files','--stage','--','external/VoiceEngine-DotNet'],text=True).split()
 need(len(entry)==4 and entry[0]=='160000' and entry[2]=='0','Stage the VoiceEngine gitlink first')
+need(entry[1]=='89103629d492c05eac84e013785e245b34dafa3b','Expected published VoiceEngine v0.4.1 commit')
 need(subprocess.check_output(['git','-C',str(voice),'rev-parse','HEAD'],text=True).strip()==entry[1],'Wrong VoiceEngine source commit')
 need(not subprocess.check_output(['git','-C',str(voice),'status','--porcelain','--untracked-files=no'],text=True).strip(),'VoiceEngine has uncommitted tracked changes')
-need(ET.parse(voice_core/'VoiceEngine.Core.csproj').findtext('.//Version')=='0.4.0','Wrong VoiceEngine Core version')
+need(ET.parse(voice_core/'VoiceEngine.Core.csproj').findtext('.//Version')=='0.4.1','Wrong VoiceEngine Core version')
 need(not any((root/'adapters/MotionAI.Unity/Runtime'/name).exists() for name in ('UChat','Realtime')),'Duplicated Unity audio adapter')
 for folder in ('adapters/MotionAI.Unity',*(f'samples/{a}.Unity' for a in ('LLMChat','MotionTester','SimpleMotion','VoiceMotion')),'tools/Unity'):
     for asm in files(folder,'*.asmdef'):

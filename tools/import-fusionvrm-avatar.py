@@ -86,10 +86,9 @@ def convert(raw, half_duplex=False, allow_insecure=False):
             'url': urlunsplit(ru), 'model': model.strip(),
             'apiKey': key(rt.get('api_key') or os.environ.get('VRM_REALTIME_API_KEY', ''), 'realtime.api_key'),
             'voice': voice, 'instructions': prompt, 'halfDuplex': half_duplex, 'aecEnabled': not half_duplex,
-            'gatewayExtensions': ru.hostname != 'api.openai.com',
             'vadThreshold': rt.get('threshold', .45), 'prefixPaddingMs': rt.get('prefix_padding_ms', 1000),
-            'silenceDurationMs': rt.get('silence_duration_ms', 250), 'speechStartMs': rt.get('speech_start_ms', 64),
-            'transcriptionLanguage': 'ja', 'allowInsecureRemoteWs': remote_ws, 'skipTlsVerification': False,
+            'silenceDurationMs': rt.get('silence_duration_ms', 250),
+            'transcriptionLanguage': rt.get('transcription_language', 'ja'), 'transcriptionModel': rt.get('transcription_model', ''), 'allowInsecureRemoteWs': remote_ws, 'skipTlsVerification': False,
         },
     }
     result["chat"] = group_chat(result["chat"])

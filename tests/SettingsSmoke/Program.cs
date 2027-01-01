@@ -66,10 +66,16 @@ var oldChat = System.Text.Json.JsonSerializer.Deserialize<VoiceEngine.Core.Realt
 """)!;
 var groupedJson=System.Text.Json.JsonSerializer.Serialize(oldChat);
 var newChat=System.Text.Json.JsonSerializer.Deserialize<VoiceEngine.Core.Realtime.RealtimeSettings>(groupedJson)!;
-if(newChat.AudioMode!=VoiceEngine.Core.Realtime.RealtimeAudioMode.HalfDuplex||newChat.AecNearEndVadSensitivity!=.85f||newChat.AecOnsetLookaheadMs!=400||!newChat.SkipTlsVerification||!newChat.AllowInsecureRemoteWs||newChat.AecHoldAdaptationOnDoubleTalk||newChat.GatewayExtensions||newChat.ResponseTimeoutSeconds!=70||newChat.ApiKey!="test-key"||newChat.TranscriptionModel!="test-asr"||newChat.PrefixPaddingMs!=900||newChat.SpeechStartMs!=81||newChat.VadThreshold!=.31f)throw new Exception("Grouped chat migration mismatch");
+if(newChat.AudioMode!=VoiceEngine.Core.Realtime.RealtimeAudioMode.HalfDuplex||newChat.AecNearEndVadSensitivity!=.85f||newChat.AecOnsetLookaheadMs!=400||!newChat.SkipTlsVerification||!newChat.AllowInsecureRemoteWs||newChat.AecHoldAdaptationOnDoubleTalk||newChat.ResponseTimeoutSeconds!=70||newChat.ApiKey!="test-key"||newChat.TranscriptionModel!="test-asr"||newChat.PrefixPaddingMs!=900||newChat.VadThreshold!=.31f)throw new Exception("Grouped chat migration mismatch");
 using(var doc=System.Text.Json.JsonDocument.Parse(groupedJson)){
     if(doc.RootElement.EnumerateObject().Count()!=2||!doc.RootElement.TryGetProperty("OpenAI_RealtimeAPI_Param",out _)||!doc.RootElement.TryGetProperty("Client_Internal_Param",out _))throw new Exception("Grouped serialization shape");
 }
+using(var doc=System.Text.Json.JsonDocument.Parse(groupedJson)){
+    var api=doc.RootElement.GetProperty("OpenAI_RealtimeAPI_Param");
+    if(api.TryGetProperty("gatewayExtensions",out _)||api.TryGetProperty("speechStartMs",out _))throw new Exception("Retired Gateway settings serialized");
+}
+var legacyGateway=System.Text.Json.JsonSerializer.Deserialize<VoiceEngine.Core.Realtime.RealtimeSettings>("""{"gatewayExtensions":true,"speechStartMs":64,"transcriptionModel":"whisper-1","transcriptionLanguage":"ja"}""")!;
+if(legacyGateway.TranscriptionModel!=""||legacyGateway.TranscriptionLanguage!="ja")throw new Exception("Legacy Gateway model must remain implicit");
 var mixed=System.Text.Json.JsonSerializer.Deserialize<VoiceEngine.Core.Realtime.RealtimeSettings>("""{"model":"old","halfDuplex":true,"OpenAI_RealtimeAPI_Param":{"model":"new"},"Client_Internal_Param":{"audioMode":"fullDuplex"}}""")!;
 if(mixed.Model!="new"||mixed.AudioMode!=VoiceEngine.Core.Realtime.RealtimeAudioMode.FullDuplex)throw new Exception("Grouped precedence");
 var copied=newChat.WithAudioMode(VoiceEngine.Core.Realtime.RealtimeAudioMode.AecFullDuplex);copied.ApiKey="different";

@@ -22,6 +22,12 @@ def group_chat(chat):
         canonical = {k.lower(): k for k in names}
         return {canonical.get(k, pair[0]): pair[1] for k, pair in found.items()}
     api = group(API_SECTION, API_FIELDS)
+    # Match VoiceEngine v0.4.1: the old Gateway mode never sent its STT model.
+    # Grouped fields override flat fields before migration (including case variants).
+    if api.get('gatewayExtensions') is True:
+        api.pop('transcriptionModel', None)
+    api.pop('gatewayExtensions', None)
+    api.pop('speechStartMs', None)
     client = group(CLIENT_SECTION, CLIENT_FIELDS)
     client = {k:v for k,v in client.items() if k.lower() != 'aecautocalibration'}
     if 'audioMode' not in client:

@@ -10,7 +10,7 @@ PC版の標準設定は `settings.json` です．motion/chat構造を使用し�
 
 ## 1．共通設定
 
-設定は `chat.OpenAI_RealtimeAPI_Param`（Realtime標準・Gateway拡張）と `chat.Client_Internal_Param`（ローカル音声処理・接続制御）の2区分．旧形式も読み込める．明示的な変換は `python3 tools/migrate-chat-settings.py settings.json` で行う（元のファイルを権限0600の `.pre-dev8.bak` に保存）．新旧混在時は新形式の値を優先する．APIキーを含むためバックアップも公開しない．`gatewayExtensions` と `speechStartMs` はOpenAI標準ではない．
+設定は `chat.OpenAI_RealtimeAPI_Param`（Realtime標準）と `chat.Client_Internal_Param`（ローカル音声処理・接続制御）の2区分．旧形式も読み込める．明示的な変換は `python3 tools/migrate-chat-settings.py settings.json` で行う（元のファイルを権限0600の `.pre-v0920.bak` に保存）．新旧混在時は新形式の値を優先する．APIキーを含むためバックアップも公開しない．旧 `gatewayExtensions` と `speechStartMs` は移行時に削除する．Gateway v1.6.0では `transcriptionModel` を空欄にするとプロファイルの既定STTを使う．旧Gatewayモードで無視されていたモデル名は移行時に除去する．発話開始時間はGateway側で設定する．OpenAI本家では対応する文字起こしモデルを明示する．
 
 リポジトリのルートで実行します．既に動作する `settings.json` がある場合は再作成不要です．FusionVRMの設定を移行する場合：
 

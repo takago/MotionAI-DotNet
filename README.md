@@ -1,6 +1,6 @@
 # MotionAI-DotNet
 
-[日本語](README.ja.md) · [Download v0.9.19](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.19) · [MIT License](LICENSE)
+[日本語](README.ja.md) · [Download v0.9.20](https://github.com/takago/MotionAI-DotNet/releases/tag/v0.9.20) · [MIT License](LICENSE)
 
 **A C#/.NET SDK for conversational, naturally moving VRM avatars.** Share motion processing across Unity and StereoKit, with ready-to-use Android/OpenXR applications and examples.
 
@@ -18,8 +18,8 @@ Motion generation and recognition require [VRM-Motion-Engine](https://github.com
 
 | App / example | Purpose | Unity | StereoKit (PC) | Android XR |
 | --- | --- | --- | --- | --- |
-| LLMChat | Realtime conversation and avatar interaction | Yes | Yes | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.19/MotionAI-LLMChat-v0.9.19-arm64.apk) |
-| MotionTester | VRMA playback, motion generation and recognition experiments | Yes | Yes | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.19/MotionAI-MotionTester-v0.9.19-arm64.apk) |
+| LLMChat | Realtime conversation and avatar interaction | Yes | Yes | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.20/MotionAI-LLMChat-v0.9.20-arm64.apk) |
+| MotionTester | VRMA playback, motion generation and recognition experiments | Yes | Yes | [APK](https://github.com/takago/MotionAI-DotNet/releases/download/v0.9.20/MotionAI-MotionTester-v0.9.20-arm64.apk) |
 | SimpleMotion | Single and continuous text-driven motion generation | Yes | Yes | — |
 | VoiceMotion | Spoken motion commands | Yes | Yes | — |
 
@@ -30,8 +30,8 @@ No Unity or .NET SDK installation is required. Enable developer mode and USB deb
 ```bash
 adb devices
 # Install the APK(s) you downloaded.
-adb install -r MotionAI-LLMChat-v0.9.19-arm64.apk
-adb install -r MotionAI-MotionTester-v0.9.19-arm64.apk
+adb install -r MotionAI-LLMChat-v0.9.20-arm64.apk
+adb install -r MotionAI-MotionTester-v0.9.20-arm64.apk
 ```
 
 Launch the app from the headset's app library (Unknown Sources). MotionTester includes a VRM avatar and a VRMA clip for offline playback. Online features require HTTPS/WSS services reachable from the headset and private connection settings.
@@ -39,7 +39,7 @@ Launch the app from the headset's app library (Unknown Sources). MotionTester in
 To provision LLMChat, obtain the settings transfer tool with the following commands; no source build is required. Create a private `settings.json` using [the example](settings.example.json), with your actual URLs, model names and keys.
 
 ```bash
-git clone --branch v0.9.19 https://github.com/takago/MotionAI-DotNet.git
+git clone --branch v0.9.20 https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
 make llmchat-config SETTINGS_CONFIG=/absolute/path/to/settings.json ADB=adb
 adb shell pm grant jp.takago.motionai.llmchat android.permission.RECORD_AUDIO
@@ -51,8 +51,8 @@ Start the conversation in the app. Optional calibration TTS settings can also be
 
 In Unity 6 Package Manager, choose **Add package from git URL** and install these packages in order. Install UniVRM 1.0 / UniGLTF as well.
 
-1. VoiceEngine v0.4.0: `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.4.0`
-2. MotionAI v0.9.19: `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.19`
+1. VoiceEngine v0.4.1: `https://github.com/takago/VoiceEngine-DotNet.git#upm-v0.4.1`
+2. MotionAI v0.9.20: `https://github.com/takago/MotionAI-DotNet.git#upm-v0.9.20`
 
 Open **Window > MotionAI > Settings** to create or select a private settings file. Use the examples under **Window > MotionAI** to select a model and create a scene. For LLMChat, enter Play mode and start the connection. Try the bundled model before switching to your own VRM. See the [Unity guide](adapters/MotionAI.Unity/README.md).
 
@@ -62,7 +62,7 @@ You need the .NET 10 SDK and a graphics environment supported by StereoKit. `mak
 
 ```bash
 sudo apt install git make curl python3
-git clone --branch v0.9.19 --recurse-submodules https://github.com/takago/MotionAI-DotNet.git
+git clone --branch v0.9.20 --recurse-submodules https://github.com/takago/MotionAI-DotNet.git
 cd MotionAI-DotNet
 make setup
 (umask 077; cp -n settings.example.json settings.json)
@@ -105,9 +105,9 @@ NuGet packages are distributed on GitHub Releases, not NuGet.org. With the .NET 
 mkdir MotionDemo && cd MotionDemo
 dotnet new console -f net10.0
 mkdir packages
-gh release download v0.9.19 -R takago/MotionAI-DotNet --pattern '*.nupkg' --dir packages
-gh release download v0.4.0 -R takago/VoiceEngine-DotNet --pattern '*.nupkg' --dir packages
-dotnet add package MotionAI.Core --version 0.9.19 --no-restore
+gh release download v0.9.20 -R takago/MotionAI-DotNet --pattern '*.nupkg' --dir packages
+gh release download v0.4.1 -R takago/VoiceEngine-DotNet --pattern '*.nupkg' --dir packages
+dotnet add package MotionAI.Core --version 0.9.20 --no-restore
 dotnet restore --source "$PWD/packages" --source https://api.nuget.org/v3/index.json
 ```
 

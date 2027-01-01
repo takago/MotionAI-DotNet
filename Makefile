@@ -54,6 +54,8 @@ test-audio-parity: sdk-check voiceengine-check
 test-interaction: sdk-check
 	"$(DOTNET)" run -c "$(CONFIGURATION)" --project tests/InteractionSmoke
 test: sdk-check voiceengine-check
+	python3 tools/test-chat-settings.py
+	python3 tools/test-android-tts-config.py
 	"$(DOTNET)" build MotionAI-DotNet.slnx -c "$(CONFIGURATION)"
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/AecSmoke
 	"$(DOTNET)" run --no-build -c "$(CONFIGURATION)" --project external/VoiceEngine-DotNet/tests/AudioParity

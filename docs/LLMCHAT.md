@@ -6,7 +6,7 @@ Unity and StereoKit use the same RealtimeEngine and AvatarSession. The existing 
 
 ## Configure and run
 
-Chat settings are grouped into `chat.OpenAI_RealtimeAPI_Param` (standard Realtime and Gateway extensions) and `chat.Client_Internal_Param` (local audio and transport controls). Flat legacy files remain readable; grouped values take precedence. Explicit migration: `python3 tools/migrate-chat-settings.py settings.json` (owner-only `.pre-dev8.bak` backup). Keep both files private. `gatewayExtensions` and `speechStartMs` are not standard OpenAI fields.
+Chat settings are grouped into `chat.OpenAI_RealtimeAPI_Param` (standard Realtime) and `chat.Client_Internal_Param` (local audio and transport controls). Flat legacy files remain readable; grouped values take precedence. Explicit migration: `python3 tools/migrate-chat-settings.py settings.json` (owner-only `.pre-v0920.bak` backup). Keep both files private. Legacy `gatewayExtensions` and `speechStartMs` are removed by migration. For Gateway v1.6.0 leave `transcriptionModel` empty to use the profile default; an explicit supported model selects that STT. Legacy Gateway-mode model values are dropped because they were previously ignored. Configure speech onset on the Gateway. Direct OpenAI connections need a supported transcription model.
 
 Reuse a working `settings.json`. To migrate local FusionVRM settings, run `python3 tools/import-fusionvrm-avatar.py` (creates a private file without overwriting an existing one). See the Japanese guide for the complete field/override table. Otherwise use the example below.
 

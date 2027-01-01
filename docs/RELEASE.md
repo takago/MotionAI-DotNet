@@ -17,6 +17,9 @@ Check Unity Editor compilation and tests with the generated `dist/Unity/package.
 
 ## 2. Build distribution files
 
+For v0.9.20 and later, `bash publish.sh prepare` runs the audit, smoke tests, local NuGet/UPM builds and both Android builds and stages the five assets in `dist/release-vX.Y.Z/`. It does not push or create a release. Run this from a clean committed source tree, with the Android SDK configured and the VoiceEngine submodule initialized. Review the asset authorization and run device tests before publication. `bash publish.sh publish --verified` then publishes the prepared commit, generated UPM and assets; the flag records the maintainer's review, not an automated device test. If an immutable tag already exists, the script stops rather than rewriting it.
+
+
 ```sh
 make release
 # If Android environment is already configured:
